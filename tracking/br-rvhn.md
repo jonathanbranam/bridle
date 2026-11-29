@@ -2,9 +2,9 @@
 id = "br-rvhn"
 title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor inbox and lost"
 kind = "incident"
-state = "open"
+state = "planned"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T13:18:35.162951Z"
+updated_at = "2026-11-29T13:30:43.500745Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
 +++

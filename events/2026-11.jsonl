@@ -248,3 +248,4 @@
 {"actor":"human","at":"2026-11-29T03:26:52.145Z","from":"","task":"br-rvhn","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-11-29T13:17:55.753189Z","from":"pending","task":"br-rvhn","to":"open"}
 {"actor":"agent:project-manager-1","at":"2026-11-29T13:30:25.005013Z","queue":"reprioritized"}
+{"actor":"external:orchestrator","at":"2026-11-29T13:30:43.500745Z","from":"open","task":"br-rvhn","to":"planned"}
