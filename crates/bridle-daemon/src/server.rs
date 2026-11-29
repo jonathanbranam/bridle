@@ -3598,6 +3598,11 @@ async fn edit_task(
         .as_deref()
         .map(|c| state.manager.normalize_components(c))
         .transpose()?;
+    // A request that also sets `ticket` is `ticket new --from-task` linking the row to its new
+    // file, which puts the pointer in the body.
+    if req.body.is_some() && req.ticket.is_none() {
+        state.tasks.refuse_body_over_file(&id)?;
+    }
     let edited_notice_text = req.title.is_some() || req.body.is_some();
     let task = state
         .tasks

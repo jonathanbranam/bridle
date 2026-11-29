@@ -833,6 +833,45 @@ impl TicketManager {
         Ok(self.put(task))
     }
 
+    /// Refuses a new body for a task whose ticket has a file (br-v4rj): the ticket's text is
+    /// in the file, and the row's body is only the pointer to it. The pointer counts on its
+    /// own too, for a file this checkout doesn't have yet.
+    pub fn refuse_body_over_file(&self, id: &str) -> Result<(), TicketError> {
+        // An unknown id is `edit_task`'s to report.
+        let Some(task) = self.get_task(id) else {
+            return Ok(());
+        };
+        let key = task.ticket.as_deref().unwrap_or(&task.id);
+        let file = self.tickets_dir.as_deref().and_then(|dir| {
+            ["open", "resolved"]
+                .iter()
+                .find_map(|sub| crate::ticket_file::find_by_id(&dir.join(sub), key).ok())
+        });
+        let pointer = task
+            .body
+            .lines()
+            .next()
+            .filter(|l| l.starts_with("docs/tickets/"));
+        let shown = match (file, pointer) {
+            (Some(file), _) => {
+                let root = self
+                    .tickets_dir
+                    .as_deref()
+                    .and_then(|d| d.parent()?.parent());
+                root.and_then(|r| file.strip_prefix(r).ok())
+                    .unwrap_or(&file)
+                    .display()
+                    .to_string()
+            }
+            (None, Some(pointer)) => pointer.to_string(),
+            (None, None) => return Ok(()),
+        };
+        Err(TicketError::Conflict(format!(
+            "{id} has a ticket file, so its text is not set with --body or --body-file: \
+             edit the file {shown} and commit it"
+        )))
+    }
+
     /// Changes `title`, `body`, `components` and/or `size`. Neither changes the task's state.
     /// A human edit of the title or body is recorded as a thread note, which
     /// restarts the settle clock.

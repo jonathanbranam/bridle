@@ -1594,6 +1594,49 @@ async fn a_workers_open_questions_omit_other_tasks_but_the_humans_do_not() {
 }
 
 #[tokio::test]
+async fn editing_the_body_of_a_ticket_with_a_file_is_refused() {
+    let (daemon, tmp) = start_daemon(None).await;
+    let c = &daemon.client;
+    let open = tmp.path().join("repo/docs/tickets/open");
+    std::fs::create_dir_all(&open).expect("tickets dir");
+    let file = open.join("x-k7tm.md");
+    std::fs::write(&file, "---\nid: re-k7tm\n---\n\n## The ask\n\nold\n").expect("ticket");
+    let body_edit = EditTicketRequest {
+        title: Some("Renamed".to_string()),
+        body: Some("new brief".to_string()),
+        ..Default::default()
+    };
+
+    // One row found by its file, one by the pointer alone (the file is not in this checkout).
+    for (ticket, body) in [
+        ("k7tm", "docs/tickets/open/x-k7tm.md"),
+        ("zzzz", "docs/tickets/open/y-zzzz.md"),
+    ] {
+        let mut req = new_req("From a ticket", TicketKind::Feature);
+        req.ticket = Some(ticket.to_string());
+        req.body = body.to_string();
+        let task = c.new_task(&req).await.expect("new task");
+
+        let err = c
+            .edit_task(&task.id, &body_edit)
+            .await
+            .expect_err("refused");
+        assert!(err.to_string().contains("edit the file"), "{err}");
+        let fetched = c.get_task(&task.id).await.expect("get");
+        assert_eq!(fetched.body, body);
+        assert_eq!(fetched.title, "From a ticket", "nothing is half applied");
+    }
+
+    // A row with no file keeps taking a body.
+    let plain = c
+        .new_task(&new_req("No file", TicketKind::Feature))
+        .await
+        .expect("new task");
+    let edited = c.edit_task(&plain.id, &body_edit).await.expect("edit");
+    assert_eq!(edited.body, "new brief");
+}
+
+#[tokio::test]
 async fn the_ticket_field_round_trips_through_the_api_and_survives_an_edit() {
     let (daemon, _tmp) = start_daemon(None).await;
     let c = &daemon.client;
@@ -1609,7 +1652,7 @@ async fn the_ticket_field_round_trips_through_the_api_and_survives_an_edit() {
         .edit_task(
             &task.id,
             &EditTicketRequest {
-                body: Some("new brief".to_string()),
+                title: Some("Renamed".to_string()),
                 ..Default::default()
             },
         )
@@ -1618,7 +1661,7 @@ async fn the_ticket_field_round_trips_through_the_api_and_survives_an_edit() {
     assert_eq!(edited.ticket.as_deref(), Some("k7tm"));
     let fetched = c.get_task(&task.id).await.expect("get");
     assert_eq!(fetched.ticket.as_deref(), Some("k7tm"));
-    assert_eq!(fetched.body, "new brief");
+    assert_eq!(fetched.body, "docs/tickets/open/x-k7tm.md");
 
     let relinked = c
         .edit_task(

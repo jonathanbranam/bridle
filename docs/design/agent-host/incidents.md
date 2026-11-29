@@ -84,7 +84,8 @@ acks apply unchanged. `when idle` because a notice mustn't interrupt a tool call
   first message (or as its first message if it has none). A notice is **not** put in the system
   prompt: `render_system_prompt` is shared and cache-stable ([[agents]]), and a prompt can't be
   retracted.
-- **Update** (`task edit` of the body of an active incident) rewrites the body of any notice
+- **Update** (`task edit` of the body of an active incident; an incident with a ticket file
+  refuses a new body, br-v4rj, so only a `--title` edit updates its notices) rewrites the body of any notice
   still `pending` or `held` (the agent sees only the latest) and sends a fresh
   `Incident <id> updated: …` note to agents whose notice is already written or delivered. A
   thread comment sends nothing: agents read the thread with `bridle ticket show`.

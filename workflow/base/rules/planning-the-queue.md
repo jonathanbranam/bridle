@@ -11,8 +11,9 @@ as PM on a small project with none) plans like this:
   reading or changes than that, split it into tickets that merge independently. Say which tickets
   touch the same files, so they run one after another.
 - **Write briefs into ticket bodies, not messages.** `bridle ticket new "<title>" --kind <kind> --body
-  "<brief>"`; `bridle ticket edit <id> --body "<brief>"` updates one (`--body-file <path>` or `-`
-  for long ones). A brief stands alone: the goal, the files and design docs likely involved,
+  "<brief>"` (`--body-file <path>` or `-` for long ones). To update a brief, edit the ticket's file
+  and commit it; `bridle ticket edit <id> --body` is only for a ticket with no file, and is refused
+  otherwise. A brief stands alone: the goal, the files and design docs likely involved,
   the acceptance check, the model (Haiku for light, mechanical work; Sonnet for real design or
   tricky code), and what's out of scope.
 - **`bridle ticket plan <id>` makes a ticket ready to build** (`open -> planned`); an unplanned

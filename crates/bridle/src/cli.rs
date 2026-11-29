@@ -2110,9 +2110,10 @@ pub struct RowEditArgs {
     pub task: String,
     #[arg(long)]
     pub title: Option<String>,
+    /// New body for a ticket with no file. Refused for one with a file: edit the file.
     #[arg(long)]
     pub body: Option<String>,
-    /// Read the ticket body from a file (or `-` for stdin).
+    /// As --body, read from a file (or `-` for stdin).
     #[arg(long)]
     pub body_file: Option<PathBuf>,
     /// Replace the ticket's components with these (repeatable).

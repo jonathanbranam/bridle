@@ -620,6 +620,11 @@ bridle ticket comment <id> [TEXT | --text-file FILE] [--notify AGENT]  plain com
   `ticket` and in the JSON; `ticket check` reads it. `task edit` never touches it (the body is
   free text). Old tasks that had an `original id: <ticket>` first body line are migrated at daemon
   start (docs/design/storage.md).
+- **`--body`/`--body-file` on `ticket edit`** set the row's body, never a file under
+  `docs/tickets/`. They are for a ticket with no file. When the ticket has one (found by id in
+  `docs/tickets/open` or `resolved`, or named by the body's first line) the daemon refuses the
+  whole edit and names the file: edit and commit it (br-v4rj). `ticket new --from-task`, which
+  sets `ticket` in the same request, still writes the pointer.
 - **`--size S|M|L|none`** on `task new`/`task edit` sets the task's optional estimated size
   (case-insensitive), so small tasks can be picked when budget runs short. `--size none`
   on `task edit` clears the task's size. It's informational: nothing selects on it and the
