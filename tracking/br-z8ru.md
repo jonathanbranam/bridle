@@ -2,9 +2,9 @@
 id = "br-z8ru"
 title = "UI work ships without visual inspection: strict workflow and controls for UI tickets"
 kind = "re-evaluate"
-state = "claimed"
+state = "planned"
 created_at = "2026-11-21T17:36:25.104Z"
-updated_at = "2026-11-21T17:51:32.002937Z"
+updated_at = "2026-11-29T13:30:24.686332Z"
 created_by = "external:aide@vesta"
 watchers = [
     "external:aide@vesta",
@@ -62,3 +62,6 @@ QUESTION FOR THE HUMAN: Do you want A alone, or A plus the reviewer step (C) on 
 
 ### note · agent:wz8ru · 2026-11-21T17:51:32.002Z
 done: options comment posted on br-z8ru. mu-9gqq unreadable from here (errors recorded on the ticket), so that data is incomplete. Nothing committed.
+
+### question · agent:project-manager-1 · 2026-11-29T13:30:24.686Z
+The research is done: options are in wz8ru's 2026-11-21 comment above. A = tighten verify-ui-in-a-browser (screenshots at phone and desktop widths attached to the ticket, worker and manager must look at them, native elements first). B = A plus a bridle gate refusing to land a UI ticket with no image. C = A plus a reviewer agent that judges appearance against a short per-project UI guideline file. Which do you want built? Recommendation: A now, plus C on meta-notes-ui only; hold B until A has failed.
