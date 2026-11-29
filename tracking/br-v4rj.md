@@ -2,9 +2,9 @@
 id = "br-v4rj"
 title = "ticket edit --body-file left the ticket body unchanged"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-11-29T16:08:32.464Z"
-updated_at = "2026-11-29T16:09:07.166217Z"
+updated_at = "2026-11-29T16:20:14.081144Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 +++
