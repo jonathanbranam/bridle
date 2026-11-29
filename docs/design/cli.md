@@ -553,8 +553,9 @@ bridle ticket comment <id> [TEXT | --text-file FILE] [--notify AGENT]  plain com
   role — one delivered message per matching agent, same as sending to each
   individually; `external:advisor/<name>` (`@machine` allowed) addresses one advisor session: if
   it isn't running the message still waits in the name's own inbox for its next session, and `send`
-  adds "<name> isn't running; waiting in its inbox" (an `@machine` address goes to `external:advisor`,
-  marked "(originally for advisor/<name>)"); `bridle send` prints one `sent <id> -> <to>` line per recipient.
+  adds "<name> isn't running; waiting in its inbox on <project>". With `@machine` it is sent on to
+  that advisor's own daemon, or fails, or is noted as left in a shared inbox
+  (`docs/design/agent-host/messages.md`, br-rvhn); `bridle send` prints one `sent <id> -> <to>` line per recipient.
   A role with no live agents is an error, same as an unknown agent name. `external:aide` on a daemon
   with no aide is the same not_found, but the error names the fallback: `bridle send human`, or a
   `--for-human` ticket (`bridle send human` needs no aide).

@@ -49,8 +49,9 @@ replace that.
 `external:advisor/<name>` lands in that principal's inbox whether or not the session is registered
 (`POST /v1/sessions`): unread mail stays there when the session ends, and the next session of that
 name reads it. The send response carries `recipient_note` ("<name> isn't running; waiting in its
-inbox") when no session of that name runs. An `@machine` address, which the local registry can't
-vouch for, goes to `external:advisor` with "(originally for advisor/<name>)" put before the body.
+inbox on <project>") when no session of that name runs. An `@machine` address goes to that
+advisor's own daemon; with no route it is refused or left in the machine's visitor inbox here,
+marked "(originally for advisor/<name>)" (br-rvhn, `docs/design/agent-host/messages.md`).
 Registering a named session moves any unread mail so marked in the shared inbox to its own inbox
 and takes the mark off (the recovery for mail the earlier move-on-end stranded; hwek). An unknown
 owner before the `/` is a 404.

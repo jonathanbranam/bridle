@@ -1260,6 +1260,131 @@ async fn a_plain_send_to_a_label_never_forwarded_from_keeps_default_routing() {
     assert!(err.contains("no such recipient"), "{err}");
 }
 
+/// A named advisor `gift-puzzle` on A writes to B's aide; returns B's aide client and the id of
+/// the message as B holds it. No session is registered anywhere: the advisor isn't "running".
+async fn named_advisor_writes_to_b(p: &Pair) -> (Client, String) {
+    p.point_b_at_a().await;
+    let advisor =
+        p.a.external_client("advisor")
+            .await
+            .with_advisor(Some("gift-puzzle".to_string()));
+    let aide = p.b.external_client("aide").await;
+    advisor
+        .send_outbox(&out(&p.b_project, "external:aide", "question"))
+        .await
+        .expect("queued");
+    wait_for_bodies(&p.b, "external:aide", 1).await;
+    let original = aide
+        .list_messages(&MessageQuery {
+            to: Some("me".to_string()),
+            ..Default::default()
+        })
+        .await
+        .expect("inbox")
+        .remove(0);
+    assert_eq!(original.from, "external:advisor/gift-puzzle@m1");
+    (aide, original.id)
+}
+
+/// B holds the visitor `external:advisor@m1`, with the machine's default project as its home.
+async fn advisor_visitor_on_b(p: &Pair, home: Option<String>) {
+    p.b.client
+        .create_token(&TokenCreateRequest {
+            name: "advisor".to_string(),
+            machine: Some("m1".to_string()),
+            home,
+        })
+        .await
+        .expect("visitor");
+}
+
+/// br-rvhn: every way of addressing the reply reaches the named advisor's own inbox on its own
+/// daemon, not a shared inbox, though the advisor isn't running.
+#[tokio::test]
+async fn a_reply_to_a_named_advisor_reaches_its_own_inbox_however_it_is_addressed() {
+    let p = pair().await;
+    let (aide, id) = named_advisor_writes_to_b(&p).await;
+    advisor_visitor_on_b(&p, Some(p.a.running.info.project.clone())).await;
+    let full = "external:advisor/gift-puzzle@m1";
+    let sends = [
+        (Some(full), None),
+        (Some(full), Some(id.as_str())),
+        (Some("advisor/gift-puzzle@m1"), None),
+        (Some("external:advisor/gift-puzzle"), Some(id.as_str())),
+        (None, Some(id.as_str())),
+    ];
+    for (n, (to, reply_to)) in sends.into_iter().enumerate() {
+        let sent = aide
+            .send(&bridle_api::types::SendRequest {
+                to: to.map(str::to_string),
+                reply_to: reply_to.map(str::to_string),
+                ..reply(&format!("answer {n}"), "")
+            })
+            .await
+            .expect("routed");
+        assert_eq!(sent[0].to, "external:advisor/gift-puzzle");
+        let got = wait_for_bodies(&p.a, "external:advisor/gift-puzzle", n + 1).await;
+        assert_eq!(got[n].1, format!("answer {n}"));
+    }
+    assert!(inbox_bodies(&p.a, "external:advisor").await.is_empty());
+}
+
+/// br-rvhn: nothing has been forwarded from that advisor, and its machine's visitor home is some
+/// other project's shared inbox: refused with the command that works, not moved there.
+#[tokio::test]
+async fn an_unroutable_named_advisor_is_refused_rather_than_sent_to_a_shared_inbox() {
+    let p = pair().await;
+    p.point_b_at_a().await;
+    p.a.external_client("advisor").await;
+    let aide = p.b.external_client("aide").await;
+    advisor_visitor_on_b(&p, Some(p.a.running.info.project.clone())).await;
+    let err = aide
+        .send(&plain("external:advisor/gift-puzzle@m1", "answer"))
+        .await
+        .expect_err("refused")
+        .to_string();
+    assert!(
+        err.contains("bridle send --project <project> external:advisor/gift-puzzle"),
+        "{err}"
+    );
+    // The same through another daemon's outbox: nothing is stored or passed on.
+    p.peer_client()
+        .forward(&fwd(
+            "o-0001",
+            "external:aide@m1",
+            "external:advisor/gift-puzzle@m1",
+            "answer",
+        ))
+        .await
+        .expect_err("refused");
+    assert!(inbox_bodies(&p.a, "external:advisor").await.is_empty());
+    assert!(inbox_bodies(&p.b, "external:advisor@m1").await.is_empty());
+}
+
+/// br-rvhn: a visitor with no home reads its mail on this daemon, so it stays here, and the
+/// sender is told where.
+#[tokio::test]
+async fn a_named_advisor_kept_on_this_daemon_is_noted_with_the_inbox_and_daemon() {
+    let p = pair().await;
+    let aide = p.b.external_client("aide").await;
+    advisor_visitor_on_b(&p, None).await;
+    let sent = aide
+        .send(&plain("external:advisor/gift-puzzle@m1", "answer"))
+        .await
+        .expect("kept");
+    assert_eq!(
+        sent[0].recipient_note.as_deref(),
+        Some(
+            format!(
+                "no route to gift-puzzle's own daemon; left in external:advisor@m1 on {}, \
+                 marked for advisor/gift-puzzle",
+                p.b.running.info.project
+            )
+            .as_str()
+        )
+    );
+}
+
 fn remote_submit(project: &str, title: &str) -> RemoteSubmitRequest {
     RemoteSubmitRequest {
         project: project.to_string(),
