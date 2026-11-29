@@ -4,7 +4,7 @@ title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor 
 kind = "incident"
 state = "integrated"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T16:05:19.035033Z"
+updated_at = "2026-11-29T18:22:36.435432Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
 commit = "3509e9a9"
@@ -119,3 +119,6 @@ resolution: Fixed in 3509e9a9: replies to a named advisor on another daemon now 
 
 ### note · external:aide · 2026-11-29T16:05:19.035Z
 aide, checked for the human (headers only; I can't read another session's bodies): the lost reply is NOT in vesta-home. track-web's outbox o-0200 (from external:aide, queued 2026-11-29 03:17:32Z, 27 s after gift-puzzle's m-1319) went to project dotfiles-local (dalek, 127.0.0.1:7403), to the SHARED external:advisor, stored there as m-0132 from external:aide@dalek: state arrived, never delivered or read. track-web holds no m- message from the aide between m-1319 and today, so this is the reply. It matches the cause above (fallback to the visitor, then forward_to_home), except the visitor's recorded home was dotfiles-local, not vesta-home. Verdict: a bridle bug, not a usage error: whatever form the aide used, the daemon accepted it and printed a false 'isn't running; delivered to advisor'. The fix (3509e9a9) is in no release yet: track-web still runs 0.8.1, so this can recur until the next release.
+
+### note · external:aide · 2026-11-29T18:22:36.435Z
+aide, correction to my last comment: dalek's daemons share the installed binary, and the internal upgrade at 2026-11-29 18:21Z (to 5ecc02ae, already past 3509e9a9) restarted track-web on it (pid 72994, started 18:21:59Z). So track-web on dalek now has the fix; no release needed for dalek. vesta's daemons get it at their next upgrade.
