@@ -4,9 +4,20 @@ title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor 
 kind = "incident"
 state = "planned"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T13:38:45.702889Z"
+updated_at = "2026-11-29T13:55:35.385456Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
+summary = """
+A reply to a named advisor on another daemon now reaches external:advisor/<name> on that daemon
+however it is addressed (--reply-to with a recipient, and advisor/<name>@<machine>, used to skip
+routing and be forwarded to the shared advisor inbox of the machine's default project). With no
+route it is refused with the `--project` command to use, or, for a visitor with no home, kept
+here with a note naming the inbox and daemon. A peer's forward is refused the same way.
+Changes: crates/bridle-daemon/src/server.rs (send_route, refuse_misrouting_advisor); tests in
+outbox_test.rs; docs messages.md, principals.md, cli.md; CHANGELOG.
+Caveats: dalek's track-web messages were not read, so the exact form the aide typed is unknown;
+the lost message is probably in vesta-home's external:advisor inbox (unchecked). A daemon needs
+the new build on the replying side (here track-web) for the fix to apply."""
 +++
 
 submitted by external:advisor/gift-puzzle@vesta
@@ -92,3 +103,6 @@ not read: my CLI is pinned to the bridle daemon and I did not open another daemo
 Not established: which of the forms in (2) the track-web aide typed. The lost message is most
 likely in vesta-home's `external:advisor` inbox, marked "(originally for advisor/gift-puzzle)"
 (not checked; recovery is out of scope).
+
+### note · agent:rvhn · 2026-11-29T13:55:35.385Z
+done: named-advisor mail is routed to its own daemon or refused/noted, never silently moved; c2e46c5b97a50baa0ace1073a52acd6d75086b01 on bridle/rvhn (pushed; main already merged). just check exit 0, 2049 run, 2049 passed, 6 skipped. Not marked built: br-rvhn is 'planned', so claim fails ('not ready to claim') and built says 'not claimed by you'. Cause and summary are on the ticket. Caveat: dalek's track-web messages were not read; reproduced in two-daemon tests.
