@@ -257,3 +257,4 @@
 {"actor":"agent:project-manager-1","at":"2026-11-29T14:07:11.145322Z","queue":"reprioritized"}
 {"actor":"agent:euka","at":"2026-11-29T14:33:48.433821Z","from":"claimed","task":"br-euka","to":"built"}
 {"actor":"agent:manager-1","at":"2026-11-29T14:33:57.579955Z","from":"built","task":"br-euka","to":"integrated"}
+{"actor":"human","at":"2026-11-29T16:08:32.464Z","from":"","task":"br-v4rj","to":"pending"}
