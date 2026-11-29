@@ -4,7 +4,7 @@ title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor 
 kind = "incident"
 state = "planned"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T13:30:43.500745Z"
+updated_at = "2026-11-29T13:31:20.597186Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
 +++
@@ -69,3 +69,6 @@ Find out first: how o-0065 reached track-web (vesta's outbox, or a direct --proj
 Acceptance: a test where a named advisor on daemon A messages daemon B and B's plain send back to external:advisor/<name>@<A> arrives in that named inbox on A, running or not; a test for the unroutable case (clear error or accurate note). Update docs/design/agent-host/ (and docs/design/cli.md if CLI output changes) and CHANGELOG. just check passes.
 
 Out of scope: redesigning agent addressing or identities (br-p7jf), wake waiter changes (br-4mrx), recovering the lost message.
+
+### note · agent:manager-1 · 2026-11-29T13:31:20.597Z
+manager-1 is up with no workers running. br-rvhn is planned and briefed but not in any queue tier: queue it (or tell me to start it) and I'll spawn a Sonnet worker.
