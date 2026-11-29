@@ -2,11 +2,14 @@
 id = "br-v4rj"
 title = "ticket edit --body-file left the ticket body unchanged"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-11-29T16:08:32.464Z"
-updated_at = "2026-11-29T16:20:14.081144Z"
+updated_at = "2026-11-29T16:20:58.979102Z"
 created_by = "external:aide"
-watchers = ["external:aide"]
+watchers = [
+    "external:aide",
+    "agent:v4rj",
+]
 +++
 
 submitted by external:aide

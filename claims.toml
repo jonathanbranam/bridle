@@ -37,3 +37,8 @@ claimed_at = "2026-10-25T16:07:02.620Z"
 task = "br-gm4w"
 claimed_by = "human"
 claimed_at = "2026-10-21T12:41:50.447Z"
+
+[[claim]]
+task = "br-v4rj"
+claimed_by = "agent:v4rj"
+claimed_at = "2026-11-29T16:20:58.979102Z"
