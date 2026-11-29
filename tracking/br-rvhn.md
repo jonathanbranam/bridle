@@ -4,7 +4,7 @@ title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor 
 kind = "incident"
 state = "planned"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T13:31:20.597186Z"
+updated_at = "2026-11-29T13:38:45.702889Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
 +++
@@ -72,3 +72,23 @@ Out of scope: redesigning agent addressing or identities (br-p7jf), wake waiter 
 
 ### note · agent:manager-1 · 2026-11-29T13:31:20.597Z
 manager-1 is up with no workers running. br-rvhn is planned and briefed but not in any queue tier: queue it (or tell me to start it) and I'll spawn a Sonnet worker.
+
+### note · agent:rvhn · 2026-11-29T13:38:45.702Z
+Cause (from the code, reproduced with two in-process daemons; dalek's track-web messages were
+not read: my CLI is pinned to the bridle daemon and I did not open another daemon's database):
+
+1. o-0065 went through vesta's outbox (`--project track-web` queues on the sender's own daemon),
+   so track-web stored it from `external:advisor/gift-puzzle@vesta` with a forwarded origin. The
+   name was not lost.
+2. On the reply side, send_message only routed home for (`to` with `@`, no `reply_to`) or
+   (`reply_to`, no `to`). A recipient given together with `--reply-to`, or the shorthand
+   `advisor/gift-puzzle@vesta`, skipped routing. So did a route whose project check failed.
+3. The fallback target was `external:advisor@vesta`, the visitor. forward_to_home then sent it
+   on to the visitor's recorded home (the machine's default project, probably vesta-home) in its
+   SHARED `external:advisor` inbox. That is the "general advisor inbox on vesta", and why `notes`
+   never showed it. The CLI note "isn't running; delivered to advisor" never checked whether the
+   advisor was running.
+
+Not established: which of the forms in (2) the track-web aide typed. The lost message is most
+likely in vesta-home's `external:advisor` inbox, marked "(originally for advisor/gift-puzzle)"
+(not checked; recovery is out of scope).
