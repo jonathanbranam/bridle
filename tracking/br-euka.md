@@ -4,7 +4,7 @@ title = "ticket land lands the commit, then refuses to close an incident"
 kind = "bug"
 state = "claimed"
 created_at = "2026-11-29T13:56:23.394Z"
-updated_at = "2026-11-29T14:07:50.813176Z"
+updated_at = "2026-11-29T14:18:39.476889Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -33,3 +33,6 @@ Also check the incident error a worker gets ('not ready to claim' on claim/built
 Acceptance: a test where a manager lands a planned incident and is refused with main unchanged; a test that a non-incident ticket still lands. Update incidents.md, CHANGELOG. just check passes.
 
 Out of scope: letting managers or workers change incident state, queueing incidents.
+
+### note · agent:euka · 2026-11-29T14:18:39.476Z
+Handoff note: fix and test written (uncommitted in wt/euka); 'just check' is running in the background. Next: commit, push-branch, summary, built, report to manager-1.
