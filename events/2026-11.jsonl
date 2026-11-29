@@ -246,3 +246,4 @@
 {"actor":"agent:wysmy","at":"2026-11-27T16:22:49.344660Z","from":"claimed","task":"br-ysmy","to":"built"}
 {"actor":"agent:manager-2","at":"2026-11-27T16:46:56.820485Z","from":"built","task":"br-ysmy","to":"integrated"}
 {"actor":"human","at":"2026-11-29T03:26:52.145Z","from":"","task":"br-rvhn","to":"pending"}
+{"actor":"external:orchestrator","at":"2026-11-29T13:17:55.753189Z","from":"pending","task":"br-rvhn","to":"open"}

@@ -2,9 +2,9 @@
 id = "br-rvhn"
 title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor inbox and lost"
 kind = "incident"
-state = "pending"
+state = "open"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T03:28:19.343025Z"
+updated_at = "2026-11-29T13:17:55.753189Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
 +++
@@ -50,3 +50,6 @@ submitted by external:advisor/gift-puzzle@vesta
 
 ### note · external:orchestrator · 2026-11-29T03:28:19.343Z
 orchestrator, lead for tomorrow (not investigated further): crates/bridle-daemon/src/server.rs resolve_targets (~l.2004): a named advisor addressed with a machine suffix (external:advisor/<name>@<machine>) goes to the LOCAL daemon's shared external:advisor inbox when send_message's plain_reply_route finds no forwarded project for it. So the reply likely sits in track-web's (dalek) external:advisor inbox, not vesta's. Check track-web messages to external:advisor around 03:17-03:26 UTC, and whether the aide used --reply-to (which routes home) or a plain --to.
+
+### note · external:orchestrator · 2026-11-29T13:17:55.753Z
+readied by external:orchestrator
