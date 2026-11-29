@@ -43,6 +43,10 @@ for work to build, and an incident is nobody's to claim): the queue filters `kin
   duplicate is dropped with a reason pointing at the original.
 - **Who may promote, resolve, drop:** the orchestrator and the human only (403 otherwise, as for
   lifecycle endpoints, [[principals]]). Commenting is open to all.
+- **Not built or landed by others:** `ticket land` ends by marking the ticket done, so for anyone
+  else it is refused on an incident before anything is merged or pushed (br-euka). `claim` and
+  `built` are refused too. Each error says what to do: file a fix ticket linked to the incident
+  and build that, or ask the orchestrator.
 - **Retention:** incidents are tasks, so they live on the state branch and survive a lost
   database like any task.
 - **The daemon files none in v1.** Candidates are a budget hold, a failed push, and a `main`

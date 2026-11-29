@@ -4,8 +4,10 @@
 mod support;
 use support::ClientExt as _;
 
-use bridle_api::types::{LandRequest, NewTicketRequest, TicketKind, TicketState};
-use support::{TestDaemon, start_daemon, start_daemon_with_config};
+use bridle_api::types::{
+    AgentState, LandRequest, NewTicketRequest, SpawnRequest, TicketKind, TicketState, Workdir,
+};
+use support::{TestDaemon, start_daemon, start_daemon_with_config, wait_for_state};
 
 fn git(dir: &std::path::Path, args: &[&str]) -> String {
     let out = std::process::Command::new("git")
@@ -560,4 +562,58 @@ async fn a_branch_without_a_changelog_line_is_refused_unless_exempt() {
         .land_task(&research, &req("b1", None))
         .await
         .expect("exempt kind lands");
+}
+
+/// br-euka: the land used to reach main and only then refuse to close the incident.
+#[tokio::test]
+async fn a_manager_landing_an_incident_is_refused_with_main_unchanged() {
+    let (d, _tmp) = start_daemon(None).await;
+    branch_with(&d, "b1", "f.txt", "x\n");
+    let id = task(&d, TicketKind::Incident).await;
+    d.client.plan_task(&id).await.expect("activate");
+    let fix = task(&d, TicketKind::Fix).await;
+    let manager = d
+        .client
+        .spawn(&SpawnRequest {
+            ticket: None,
+            components: Vec::new(),
+            role: "manager".to_string(),
+            name: Some("mgr".to_string()),
+            prompt: None,
+            workdir: Some(Workdir::Repo),
+            model: None,
+            extra_allowed_tools: Vec::new(),
+            extra_env: Vec::new(),
+            ignore_budget: false,
+        })
+        .await
+        .expect("spawn manager");
+    wait_for_state(&d.client, &manager.id, AgentState::Idle).await;
+    let manager = d.agent_client(&manager.id);
+    let before = git(&d.repo, &["rev-parse", "main"]);
+
+    let err = manager
+        .land_task(&id, &req("b1", None))
+        .await
+        .expect_err("land refused")
+        .to_string();
+    assert!(err.contains("nothing was landed"), "{err}");
+    assert!(err.contains("fix ticket"), "{err}");
+    let err = manager
+        .claim_task(&id)
+        .await
+        .expect_err("claim refused")
+        .to_string();
+    assert!(err.contains("fix ticket"), "{err}");
+
+    assert_eq!(git(&d.repo, &["rev-parse", "main"]), before);
+    let t = d.client.get_task(&id).await.expect("task");
+    assert_eq!(t.state, TicketState::Planned);
+
+    // The same manager still lands a ticket that is not an incident.
+    let r = manager
+        .land_task(&fix, &req("b1", None))
+        .await
+        .expect("land the fix");
+    assert_eq!(r.task.state, TicketState::Integrated);
 }

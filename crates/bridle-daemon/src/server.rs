@@ -4297,6 +4297,15 @@ async fn land_task_inner(
             }));
         }
     }
+    // Landing ends by marking the ticket done, so a caller who may not change an incident is
+    // refused here: never land and then refuse (br-euka).
+    require_incident_owner(&state, &principal, &id).map_err(|_| {
+        ApiError::forbidden(format!(
+            "{id} is an incident and only the human or external:orchestrator may change its \
+             state, so nothing was landed; {}",
+            crate::tasks::INCIDENT_HINT
+        ))
+    })?;
     let branch = match req
         .branch
         .as_deref()
@@ -4764,6 +4773,12 @@ async fn built_task(
     Json(req): Json<bridle_api::types::BuiltTicketRequest>,
 ) -> Result<Json<Ticket>, ApiError> {
     require_not_visitor(&principal)?;
+    require_incident_owner(&state, &principal, &id).map_err(|_| {
+        ApiError::forbidden(format!(
+            "{id} is an incident, which is not built; {}",
+            crate::tasks::INCIDENT_HINT
+        ))
+    })?;
     let before = state.tasks.get_task(&id);
     let own_claim = before
         .as_ref()

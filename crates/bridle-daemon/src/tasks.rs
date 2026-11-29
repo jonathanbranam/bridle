@@ -46,6 +46,9 @@ const SETTLE_READY_PREFIX: &str = "readied by ";
 
 /// The human's principal id; their comments and edits restart the settle clock.
 const HUMAN: &str = "human";
+/// What to do instead of claiming, building or landing an incident (incidents.md).
+pub(crate) const INCIDENT_HINT: &str =
+    "file a fix ticket linked to the incident and build that, or ask the orchestrator";
 
 use bridle_api::types::settle_clock_text;
 
@@ -1731,6 +1734,11 @@ impl TicketManager {
         let mut task = self
             .get_task(id)
             .ok_or_else(|| TicketError::NotFound(format!("no such task: {id}")))?;
+        if task.kind == TicketKind::Incident {
+            return Err(TicketError::Conflict(format!(
+                "{id} is an incident, which is nobody's to claim; {INCIDENT_HINT}"
+            )));
+        }
         if !self.is_ready_unsettled(&task) {
             return Err(TicketError::Conflict(format!(
                 "task {id} is not ready to claim"
