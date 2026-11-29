@@ -2002,7 +2002,8 @@ async fn resolve_targets_in(store: &Store, to_raw: &str) -> Result<Vec<ToTarget>
             )));
         }
         // A named advisor's mail waits in its own inbox, running or not (hwek). A machine
-        // suffix is another daemon's session: that mail goes to the shared inbox, marked.
+        // suffix is another daemon's session, normally routed there before this (`send_route`);
+        // what is left goes to that machine's shared visitor inbox, marked.
         match advisor {
             Some(_) if to_raw.contains('@') => {
                 vec![ToTarget::External(format!("external:{owner}"))]
@@ -2239,19 +2240,97 @@ async fn plain_reply_route(
     Ok(Some((Some(project), name.to_string())))
 }
 
+/// Where a send goes when not simply to a recipient on this daemon: a reply with no `to`
+/// follows the original's sender; a `to` naming a sender on another daemon goes back there, with
+/// or without `reply_to` (br-rvhn). `None` leaves `to` to be resolved here.
+async fn send_route(
+    state: &AppState,
+    to: Option<&str>,
+    reply_to: Option<&str>,
+) -> Result<Option<(Option<String>, String)>, ApiError> {
+    let Some(to) = to else {
+        return match reply_to {
+            Some(id) => Ok(Some(reply_route(state, id).await?)),
+            None => Ok(None),
+        };
+    };
+    if !to.starts_with("external:") {
+        return Ok(None);
+    }
+    if let Some(id) = reply_to
+        && let Some(original) = state.store.get_message(id).await?
+        && state.store.forwarded_origin(id).await?.is_some()
+    {
+        // `to` is the original's sender: its full label, or for a named advisor (never
+        // ambiguous with a role every daemon has) the name without the machine.
+        let named_without_machine = to.contains('/')
+            && original
+                .from
+                .strip_prefix(to)
+                .is_some_and(|rest| rest.starts_with('@'));
+        if (original.from == to && to.contains('@')) || named_without_machine {
+            return Ok(Some(reply_route(state, id).await?));
+        }
+    }
+    if to.contains('@') {
+        return plain_reply_route(state, to).await;
+    }
+    Ok(None)
+}
+
+/// A named advisor on another machine (`external:advisor/<name>@<machine>`) that no route
+/// reached. Fails rather than let the mail be moved to a shared inbox on some other daemon, which
+/// the advisor never reads (br-rvhn). `Ok` for any other address, and where the mail would stay
+/// on this daemon with no better place known.
+async fn refuse_misrouting_advisor(state: &AppState, to: &str) -> Result<(), ApiError> {
+    let Some((owner, name)) = to.strip_prefix("external:").and_then(split_named) else {
+        return Ok(());
+    };
+    if !owner.contains('@') {
+        return Ok(());
+    }
+    let how = format!(
+        "name the project it runs in: `bridle send --project <project> external:advisor/{name} \
+         <text>`"
+    );
+    if let Some(project) = state.store.forwarded_project_of(to).await?
+        && project != state.project
+        && let Err(why) = state.outbox.check_destination(&project)
+    {
+        return Err(ApiError::bad_request(format!(
+            "can't deliver to {to}: it last wrote from project '{project}', which can't be \
+             reached from '{}': {why}; fix that, or {how}",
+            state.project
+        )));
+    }
+    if let Some(home) = state
+        .store
+        .visitor_home(&format!("external:{owner}"))
+        .await?
+        && home != state.project
+        && state.outbox.check_destination(&home).is_ok()
+    {
+        return Err(ApiError::bad_request(format!(
+            "can't deliver to {to}: no message from it has reached '{}', so its project is \
+             unknown (nothing was sent to the shared advisor inbox on '{home}'); {how}",
+            state.project
+        )));
+    }
+    Ok(())
+}
+
 async fn send_message(
     State(state): State<AppState>,
     Extension(principal): Extension<Principal>,
     Json(req): Json<SendRequest>,
 ) -> Result<Json<Vec<Message>>, ApiError> {
     require_body(&req)?;
-    let routed = match (req.to.as_deref(), req.reply_to.as_deref()) {
-        (None, Some(id)) => Some(reply_route(&state, id).await?),
-        (Some(to), None) if to.starts_with("external:") && to.contains('@') => {
-            plain_reply_route(&state, to).await?
-        }
-        _ => None,
+    // `advisor/<name>@<machine>` means the same as with `external:` in front, routing included.
+    let to = match req.to.as_deref() {
+        Some(to) => Some(canonical_target(&state.store, to).await?),
+        None => None,
     };
+    let routed = send_route(&state, to.as_deref(), req.reply_to.as_deref()).await?;
     if let Some((Some(project), to)) = &routed {
         if req.task.is_some() {
             return Err(ApiError::bad_request(
@@ -2263,7 +2342,7 @@ async fn send_message(
         let oid = enqueue_to_home(&state, project, &from, to, msg.clone()).await?;
         return Ok(Json(vec![pending_forward(oid, from, to.clone(), msg)]));
     }
-    let to_raw = match (&routed, req.to.as_deref()) {
+    let to_raw = match (&routed, to.as_deref()) {
         (Some((_, to)), _) => to.as_str(),
         (None, Some(to)) => to,
         (None, None) => {
@@ -2272,10 +2351,13 @@ async fn send_message(
             ));
         }
     };
+    refuse_misrouting_advisor(&state, to_raw).await?;
     let targets = resolve_targets(&state, to_raw).await?;
     let named = to_raw.strip_prefix("external:").and_then(split_named);
     let fell_back = match (&named, targets.first()) {
-        (Some((_, name)), Some(ToTarget::External(to))) if !to.contains('/') => Some(name.clone()),
+        (Some((_, name)), Some(ToTarget::External(to))) if !to.contains('/') => {
+            Some((name.clone(), to.clone()))
+        }
         _ => None,
     };
     let not_running = match &named {
@@ -2303,7 +2385,7 @@ async fn send_message(
         None => req.body.clone(),
     };
     let body = match &fell_back {
-        Some(name) => crate::sessions::originally_for(name, &body),
+        Some((name, _)) => crate::sessions::originally_for(name, &body),
         None => body,
     };
     let mut msgs = Vec::with_capacity(targets.len());
@@ -2342,8 +2424,14 @@ async fn send_message(
         }
     }
     let note = match (not_running, fell_back) {
-        (Some(name), _) => Some(format!("{name} isn't running; waiting in its inbox")),
-        (None, Some(name)) => Some(format!("{name} isn't running; delivered to advisor")),
+        (Some(name), _) => Some(format!(
+            "{name} isn't running; waiting in its inbox on {}",
+            state.project
+        )),
+        (None, Some((name, inbox))) => Some(format!(
+            "no route to {name}'s own daemon; left in {inbox} on {}, marked for advisor/{name}",
+            state.project
+        )),
         _ => None,
     };
     if let Some(note) = note {
@@ -2744,10 +2832,22 @@ async fn forward(
     if let Some(message_ids) = state.store.forwarded_seen(&origin).await? {
         return Ok(Json(ForwardAck { message_ids }));
     }
-    let targets = resolve_targets(&state, &req.to).await?;
+    let to = canonical_target(&state.store, &req.to).await?;
+    refuse_misrouting_advisor(&state, &to).await?;
+    let targets = resolve_targets(&state, &to).await?;
+    // A named advisor left in a shared inbox keeps its name in the body, as a local send does.
+    let body = match (
+        to.strip_prefix("external:").and_then(split_named),
+        targets.first(),
+    ) {
+        (Some((_, name)), Some(ToTarget::External(id))) if !id.contains('/') => {
+            crate::sessions::originally_for(&name, &req.body)
+        }
+        _ => req.body.clone(),
+    };
     let mut message_ids = Vec::with_capacity(targets.len());
     for target in targets {
-        let home_req = (&req.kind, req.body.as_str(), req.when, &req.reply_to);
+        let home_req = (&req.kind, body.as_str(), req.when, &req.reply_to);
         if let Some(msg) = forward_to_home(&state, &req.from, &target, home_req).await? {
             message_ids.push(msg.id);
             continue;
@@ -2758,7 +2858,7 @@ async fn forward(
                 req.from.clone(),
                 target,
                 req.kind,
-                req.body.clone(),
+                body.clone(),
                 req.when,
                 req.reply_to.clone(),
             )

@@ -1020,7 +1020,13 @@ async fn named_advisor_addressing_and_delivery_fallbacks() {
     assert_eq!(m.body, "hello");
     assert_eq!(
         m.recipient_note.as_deref(),
-        Some("research isn't running; waiting in its inbox")
+        Some(
+            format!(
+                "research isn't running; waiting in its inbox on {}",
+                daemon.running.info.project
+            )
+            .as_str()
+        )
     );
     assert!(inbox(&shared).await.is_empty());
     assert_eq!(inbox(&research).await.len(), 1);

@@ -50,6 +50,22 @@ already carries the sending project (`origin_daemon`, recorded in `forwarded_in`
 under, goes to the project that sender last forwarded from, not to the machine's default project.
 With no forwarded message from that label (or a project that can't be forwarded to) routing is
 unchanged, so a peer is never required to send anything new and no payload field was added.
+Named advisors are the exception, below.
+
+**A named advisor's mail is never silently moved (br-rvhn).** A reply to
+`external:advisor/<name>@<machine>` was left in a shared inbox the advisor never reads: giving
+`--reply-to` together with a recipient skipped the br-3sta routing, and so did the shorthand
+`advisor/<name>@<machine>`. Now both route, and so does `external:advisor/<name> --reply-to <id>`
+when `<id>` was forwarded from that advisor: all land in `external:advisor/<name>` on its own
+daemon, running or not. When no route exists:
+
+- the machine's visitor `external:advisor@<machine>` has a reachable home: refused, because that is
+  the home project's shared inbox and the advisor may be in another project. The same applies
+  when the project it last wrote from can't be reached. The error gives
+  `bridle send --project <project> external:advisor/<name> <text>`. A peer's forward is refused
+  the same way, and its sender is told.
+- otherwise the mail stays on this daemon in `external:advisor@<machine>`, marked
+  "(originally for advisor/<name>)", and the send's note names that inbox and this project.
 
 **A delegate's reply closes the human's question.** A message whose `reply_to` names a message
 addressed to the human, sent by a principal in `[messages] answer_for_human` (default
