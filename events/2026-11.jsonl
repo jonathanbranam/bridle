@@ -261,3 +261,4 @@
 {"actor":"external:orchestrator","at":"2026-11-29T16:09:03.855059Z","from":"pending","task":"br-v4rj","to":"open"}
 {"actor":"agent:project-manager-1","at":"2026-11-29T16:20:14.081144Z","from":"open","task":"br-v4rj","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-11-29T16:20:15.541283Z","queue":"reprioritized"}
+{"actor":"agent:v4rj","at":"2026-11-29T19:23:52.909074Z","from":"claimed","task":"br-v4rj","to":"built"}

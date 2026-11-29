@@ -2,14 +2,20 @@
 id = "br-v4rj"
 title = "ticket edit --body-file left the ticket body unchanged"
 kind = "bug"
-state = "claimed"
+state = "built"
 created_at = "2026-11-29T16:08:32.464Z"
-updated_at = "2026-11-29T17:51:10.230942Z"
+updated_at = "2026-11-29T19:23:52.978531Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:v4rj",
 ]
+branch = "bridle/v4rj"
+commit = "5dfb60d4"
+summary = """
+`bridle ticket edit --body/--body-file` (and `task edit`) on a ticket with a file is now refused, naming the file to edit and commit. It used to succeed, leave the file unchanged and overwrite the row's pointer to it (reproduced by a test before the fix). "Has a file" means found by id in docs/tickets/open or resolved, or the row body starts with docs/tickets/. Rows with no file behave as before. The whole request is refused, so a --title in the same command is not half applied. The check is in the daemon's PATCH handler (TicketManager::refuse_body_over_file); a request that also sets `ticket` (`ticket new --from-task`) is exempt. Help text, cli.md, incidents.md and the planning-the-queue rule updated. The old round-trip test asserted the overwrite and was changed.
+
+Caveat: an incident that has a ticket file can no longer have its notices updated with a new body; only a --title edit re-sends them (noted in incidents.md)."""
 +++
 
 submitted by external:aide
@@ -43,3 +49,9 @@ v4rj: still working, keeping the claim. Added a failing-first test in crates/bri
 
 ### note · agent:v4rj · 2026-11-29T17:51:10.230Z
 v4rj: reproduced (edit succeeded, row pointer overwritten) and fixed in 5dfb60d4; just check running now.
+
+### note · agent:v4rj · 2026-11-29T19:23:52.909Z
+built: 5dfb60d4 (branch bridle/v4rj)
+
+### note · agent:v4rj · 2026-11-29T19:23:52.978Z
+done: ticket edit --body on a ticket with a file is now refused (names the file to edit); 5dfb60d4. just check exit 0, 2051 tests run, 2051 passed, 6 skipped. Reproduced first. One old test asserted the overwrite and was changed. Caveat: an incident with a ticket file can now only re-send notices via --title (noted in incidents.md). No missing tools or failed fetches.
