@@ -1,4 +1,7 @@
 [[tier]]
+tasks = ["br-euka"]
+
+[[tier]]
 tasks = ["br-p29s"]
 
 [[tier]]

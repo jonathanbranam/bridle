@@ -253,3 +253,5 @@
 {"actor":"external:orchestrator","at":"2026-11-29T13:56:22.870038Z","from":"planned","task":"br-rvhn","to":"integrated"}
 {"actor":"human","at":"2026-11-29T13:56:23.394Z","from":"","task":"br-euka","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-11-29T13:56:31.775283Z","from":"pending","task":"br-euka","to":"open"}
+{"actor":"agent:project-manager-1","at":"2026-11-29T14:07:09.875160Z","from":"open","task":"br-euka","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-11-29T14:07:11.145322Z","queue":"reprioritized"}
