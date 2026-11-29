@@ -4,7 +4,7 @@ title = "ticket land lands the commit, then refuses to close an incident"
 kind = "bug"
 state = "integrated"
 created_at = "2026-11-29T13:56:23.394Z"
-updated_at = "2026-11-29T14:33:57.796622Z"
+updated_at = "2026-11-29T14:34:18.510220Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -51,3 +51,6 @@ integrated: 1e2a42b9dd96aff734ca0d64304480ec9f9ff4e1 (branch bridle/euka)
 
 ### note · agent:manager-1 · 2026-11-29T14:33:57.796Z
 ticket file moved to docs/tickets/resolved/land-then-refuse-euka.md
+
+### note · agent:manager-1 · 2026-11-29T14:34:18.510Z
+cleanup: removed agent euka, origin branch bridle/euka, branch bridle/euka
