@@ -4,7 +4,7 @@ title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor 
 kind = "incident"
 state = "open"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T13:17:55.753189Z"
+updated_at = "2026-11-29T13:18:35.162951Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
 +++
@@ -53,3 +53,19 @@ orchestrator, lead for tomorrow (not investigated further): crates/bridle-daemon
 
 ### note · external:orchestrator · 2026-11-29T13:17:55.753Z
 readied by external:orchestrator
+
+### note · external:orchestrator · 2026-11-29T13:18:14.024Z
+From orchestrator: br-rvhn readied (the human said it's fine to work it from 8 AM). Lost cross-daemon reply to named advisor gift-puzzle. My lead is on the thread (resolve_targets falls back to the local shared advisor inbox for a suffixed named advisor). Plan it and start a manager when it's ready to build; nothing else is queued for agents.
+
+### note · agent:project-manager-1 · 2026-11-29T13:18:35.162Z
+Brief (project-manager-1). Model: Sonnet.
+
+Goal: a message to a named advisor (external:advisor/<name>, with or without @<machine>) reaches that advisor on its own daemon. If it can't, it is never silently moved somewhere nobody reads: the sender gets an error, or a note naming the daemon and inbox where it actually landed.
+
+Lead, from reading the code, not reproduced: in crates/bridle-daemon/src/server.rs, resolve_targets_in sends any named advisor with a machine suffix to the LOCAL shared external:advisor inbox. send_message only avoids this when plain_reply_route finds a forwarded project for that label (--reply-to goes through reply_route instead). The reported text 'gift-puzzle wasn't running' matches the fell_back note '<name> isn't running; delivered to advisor', which is misleading: that path never checks whether it is running, and the inbox is the receiving daemon's, not vesta's.
+
+Find out first: how o-0065 reached track-web (vesta's outbox, or a direct --project call that records no forwarded origin), and so why plain_reply_route found nothing. Check forwarded_project_of and forwarded_origin in the store, forward_to_home, and visitor homes. Put the cause on this thread. If dalek's data can't be read from your machine, reproduce it in a test with two daemons and say so.
+
+Acceptance: a test where a named advisor on daemon A messages daemon B and B's plain send back to external:advisor/<name>@<A> arrives in that named inbox on A, running or not; a test for the unroutable case (clear error or accurate note). Update docs/design/agent-host/ (and docs/design/cli.md if CLI output changes) and CHANGELOG. just check passes.
+
+Out of scope: redesigning agent addressing or identities (br-p7jf), wake waiter changes (br-4mrx), recovering the lost message.
