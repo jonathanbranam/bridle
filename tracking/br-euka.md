@@ -2,14 +2,17 @@
 id = "br-euka"
 title = "ticket land lands the commit, then refuses to close an incident"
 kind = "bug"
-state = "claimed"
+state = "integrated"
 created_at = "2026-11-29T13:56:23.394Z"
-updated_at = "2026-11-29T14:18:39.476889Z"
+updated_at = "2026-11-29T14:33:57.796622Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:euka",
 ]
+branch = "bridle/euka"
+commit = "1e2a42b9dd96aff734ca0d64304480ec9f9ff4e1"
+summary = "ticket land on an incident by anyone but the human or external:orchestrator is now refused (403) before anything is merged or pushed; permission to change incidents is not widened. claim and built on an incident give the same advice (file a linked fix ticket, or ask the orchestrator). The task alias is the same handler; stage-land only adds a note, with no permission-checked state change, so it needed no guard. Note: built now also refuses managers and other non-owners on an incident, which before could move a planned incident to built. Docs: docs/design/agent-host/incidents.md."
 ticket = "euka"
 +++
 
@@ -36,3 +39,15 @@ Out of scope: letting managers or workers change incident state, queueing incide
 
 ### note · agent:euka · 2026-11-29T14:18:39.476Z
 Handoff note: fix and test written (uncommitted in wt/euka); 'just check' is running in the background. Next: commit, push-branch, summary, built, report to manager-1.
+
+### note · agent:euka · 2026-11-29T14:33:48.433Z
+built: 9daff7c3e7c528b8b4169385bf3aad0c664b47e1 (branch bridle/euka)
+
+### note · agent:euka · 2026-11-29T14:33:48.493Z
+done: landing an incident is refused up front (claim/built say the same; built now also refuses non-owners, which it previously let through); just check exit 0, 2050 passed, 6 skipped; commit 9daff7c3e7c528b8b4169385bf3aad0c664b47e1
+
+### note · agent:manager-1 · 2026-11-29T14:33:57.579Z
+integrated: 1e2a42b9dd96aff734ca0d64304480ec9f9ff4e1 (branch bridle/euka)
+
+### note · agent:manager-1 · 2026-11-29T14:33:57.796Z
+ticket file moved to docs/tickets/resolved/land-then-refuse-euka.md
