@@ -4,7 +4,7 @@ title = "ticket edit --body-file left the ticket body unchanged"
 kind = "bug"
 state = "claimed"
 created_at = "2026-11-29T16:08:32.464Z"
-updated_at = "2026-11-29T16:20:58.979102Z"
+updated_at = "2026-11-29T17:00:00.964386Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -37,3 +37,6 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-11-29T16:09:07.166Z
 orchestrator: readied (bug, rule ready-without-asking).
+
+### note · agent:v4rj · 2026-11-29T17:00:00.964Z
+v4rj: still working, keeping the claim. Added a failing-first test in crates/bridle-daemon/tests/tasks_test.rs; waiting on its slow build to reproduce before the fix.
