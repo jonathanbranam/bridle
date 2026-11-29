@@ -2,11 +2,14 @@
 id = "br-euka"
 title = "ticket land lands the commit, then refuses to close an incident"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-11-29T13:56:23.394Z"
-updated_at = "2026-11-29T14:07:09.875160Z"
+updated_at = "2026-11-29T14:07:50.813176Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:euka",
+]
 ticket = "euka"
 +++
 
