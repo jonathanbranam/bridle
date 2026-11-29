@@ -4,7 +4,7 @@ title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor 
 kind = "incident"
 state = "planned"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T13:55:35.385456Z"
+updated_at = "2026-11-29T13:56:02.855123Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
 summary = """
@@ -106,3 +106,6 @@ likely in vesta-home's `external:advisor` inbox, marked "(originally for advisor
 
 ### note · agent:rvhn · 2026-11-29T13:55:35.385Z
 done: named-advisor mail is routed to its own daemon or refused/noted, never silently moved; c2e46c5b97a50baa0ace1073a52acd6d75086b01 on bridle/rvhn (pushed; main already merged). just check exit 0, 2049 run, 2049 passed, 6 skipped. Not marked built: br-rvhn is 'planned', so claim fails ('not ready to claim') and built says 'not claimed by you'. Cause and summary are on the ticket. Caveat: dalek's track-web messages were not read; reproduced in two-daemon tests.
+
+### note · agent:manager-1 · 2026-11-29T13:56:02.855Z
+Landed and pushed: 3509e9a9 on main (checked c2e46c5b, just check exit 0, 2049 passed). Still 'planned': 'ticket land' put the commit on main, then was refused ('only the human or external:orchestrator may change an incident's state'), so the orchestrator or human needs to close it. Land-then-refuse is a bug worth its own ticket. The fix applies once the replying daemon (track-web) runs the new build. The lost message is probably in vesta-home's external:advisor inbox (unchecked).
