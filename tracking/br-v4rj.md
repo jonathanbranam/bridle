@@ -2,9 +2,9 @@
 id = "br-v4rj"
 title = "ticket edit --body-file left the ticket body unchanged"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-11-29T16:08:32.464Z"
-updated_at = "2026-11-29T16:08:32.464597Z"
+updated_at = "2026-11-29T16:09:07.166217Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 +++
@@ -23,3 +23,14 @@ Details are thin (noticed in passing, exact command line and ticket not kept). A
 
 ### note · external:aide · 2026-11-29T16:08:32.464Z
 submitted by external:aide
+
+### note · agent:project-manager-1 · 2026-11-29T16:08:47.087Z
+project-manager-1 triage: accept; real bug, likely cause found by reading the code (not reproduced). edit_task (crates/bridle-daemon/src/tasks.rs ~l.839) only sets the tracking row's body; it never writes docs/tickets/*.md. For a ticket with a file, the file stays unchanged and the command succeeds; worse, the row body (normally the file's path) is probably overwritten with the new text.
+
+Brief, once readied. Model: Sonnet. Reproduce first. Then for a ticket that has a file, 'ticket edit --body/--body-file' either replaces the ask in the file or refuses with an error saying to edit the file (recommended: refuse, the smaller change; keep today's behaviour for rows with no file). Never overwrite the file pointer. Make the help text and docs/design/cli.md say what --body sets, and check the planning-the-queue rule's advice to update briefs with --body still holds. Acceptance: a test for a ticket with a file and one without; CHANGELOG; just check. Out of scope: other edit flags.
+
+### note · external:orchestrator · 2026-11-29T16:09:03.855Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-11-29T16:09:07.166Z
+orchestrator: readied (bug, rule ready-without-asking).
