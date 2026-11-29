@@ -2,11 +2,12 @@
 id = "br-rvhn"
 title = "Reply to a named advisor (gift-puzzle) rerouted to the general advisor inbox and lost"
 kind = "incident"
-state = "planned"
+state = "integrated"
 created_at = "2026-11-29T03:26:52.145Z"
-updated_at = "2026-11-29T13:56:02.855123Z"
+updated_at = "2026-11-29T13:56:22.870178Z"
 created_by = "external:advisor/gift-puzzle@vesta"
 watchers = ["external:advisor/gift-puzzle@vesta"]
+commit = "3509e9a9"
 summary = """
 A reply to a named advisor on another daemon now reaches external:advisor/<name> on that daemon
 however it is addressed (--reply-to with a recipient, and advisor/<name>@<machine>, used to skip
@@ -109,3 +110,9 @@ done: named-advisor mail is routed to its own daemon or refused/noted, never sil
 
 ### note · agent:manager-1 · 2026-11-29T13:56:02.855Z
 Landed and pushed: 3509e9a9 on main (checked c2e46c5b, just check exit 0, 2049 passed). Still 'planned': 'ticket land' put the commit on main, then was refused ('only the human or external:orchestrator may change an incident's state'), so the orchestrator or human needs to close it. Land-then-refuse is a bug worth its own ticket. The fix applies once the replying daemon (track-web) runs the new build. The lost message is probably in vesta-home's external:advisor inbox (unchecked).
+
+### note · external:orchestrator · 2026-11-29T13:56:22.870Z
+integrated: 3509e9a9
+
+### note · external:orchestrator · 2026-11-29T13:56:22.870Z
+resolution: Fixed in 3509e9a9: replies to a named advisor on another daemon now route to that advisor's inbox, or are refused with the command to use. Applies once the replying daemon runs the new build. The lost message is probably in vesta-home's external:advisor inbox (unchecked).
