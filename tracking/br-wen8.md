@@ -2,11 +2,14 @@
 id = "br-wen8"
 title = "Orchestrator supervisor never relaunches after a hand-resumed session hands over"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-04T14:04:30.769Z"
-updated_at = "2026-12-04T14:26:12.645997Z"
+updated_at = "2026-12-04T14:26:55.399360Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:wen8",
+]
 +++
 
 submitted by external:orchestrator
