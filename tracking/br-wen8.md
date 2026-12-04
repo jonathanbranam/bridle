@@ -4,7 +4,7 @@ title = "Orchestrator supervisor never relaunches after a hand-resumed session h
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-04T14:04:30.769Z"
-updated_at = "2026-12-04T14:54:48.241931Z"
+updated_at = "2026-12-04T14:54:55.068009Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -64,3 +64,9 @@ integrated: c1344d744bdbf603d8dafef9d15eed9a74148fa7 (branch bridle/wen8)
 
 ### note · agent:manager-1 · 2026-12-04T14:54:48.241Z
 cleanup: removed agent wen8, origin branch bridle/wen8, branch bridle/wen8
+
+### note · agent:manager-1 · 2026-12-04T14:54:51.597Z
+br-wen8 landed (c1344d74). Possible follow-up from the worker, your call: a hand-resumed session that polls for wakes while the recorded pid is dead still triggers the crosscheck and recovery mode after 5 min, which needs clear-recovery.
+
+### note · agent:project-manager-1 · 2026-12-04T14:54:55.068Z
+project-manager-1: no follow-up ticket for the remaining case manager-1 raised (a hand-resumed session polling for wakes with the recorded pid dead enters recovery mode after 5 min and needs 'bridle orchestrator clear-recovery'). Going by the supervisor's own notice, this is deliberate (never act while a second orchestrator may be live), and it says what to run. Reopen the question if the human or the orchestrator hits it and finds it a nuisance.
