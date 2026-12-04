@@ -26,6 +26,8 @@ const PANE_TAG: &str = "orchestrator";
 const SHELLS: &[&str] = &["zsh", "bash", "sh", "fish"];
 /// The pane must show a shell on two checks at least this far apart.
 const SHELL_RECHECK: Duration = Duration::from_secs(5);
+/// A down orchestrator whose pane has run something other than a shell this long is reported.
+const BUSY_WAIT: Duration = Duration::from_secs(120);
 /// A launch is confirmed when the pid file changes to a live pid within this long.
 const CONFIRM_WITHIN: Duration = Duration::from_secs(60);
 /// After SIGTERM, a process still alive this long gets SIGKILL.
@@ -162,7 +164,7 @@ impl Handover {
 /// The interim "record an incident" (section 8): one function nc7r replaces.
 pub trait Incidents: Send + Sync {
     async fn record(&self, text: &str);
-    /// A message to `external:orchestrator`: the cross-check asking it to confirm its own pid.
+    /// A message to `external:orchestrator`: the cross-check, and the busy-pane notice.
     async fn ask_orchestrator(&self, text: &str);
 }
 
@@ -225,6 +227,10 @@ struct State {
     given_up: bool,
     /// When the pane first showed a shell for the current relaunch.
     shell_seen: Option<DateTime<Utc>>,
+    /// Since when the pane has kept a due relaunch waiting by running something.
+    busy_since: Option<DateTime<Utc>>,
+    /// The busy pane has been reported; the value says whether that notice knew of a handover.
+    busy_noted: Option<bool>,
     /// The death of this session has been reported.
     dead_noted: bool,
     /// The pid is a live `bridle session` whose start time doesn't match: reported once.
@@ -259,6 +265,8 @@ impl State {
         self.pending = None;
         self.given_up = false;
         self.shell_seen = None;
+        self.busy_since = None;
+        self.busy_noted = None;
         self.dead_noted = false;
         self.last_incident = None;
     }
@@ -360,6 +368,8 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
             st.given_up = false;
             st.pending = None;
             st.shell_seen = None;
+            st.busy_since = None;
+            st.busy_noted = None;
             st.dead_noted = false;
             st.mismatch_noted = false;
             st.last_incident = None;
@@ -498,13 +508,11 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
             }
             Ok(cmd) if !SHELLS.contains(&cmd.trim()) => {
                 st.shell_seen = None;
-                let text = format!(
-                    "The orchestrator is down but pane {pane} is running {:?}, not a shell; not typing into it.",
-                    cmd.trim()
-                );
-                return self.report(&mut st, text).await;
+                self.pane_busy(&mut st, now, rec.launched, &pane, cmd.trim())
+                    .await;
+                return;
             }
-            Ok(_) => {}
+            Ok(_) => st.busy_since = None,
         }
         match st.shell_seen {
             None => {
@@ -545,6 +553,37 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
                     .await
             }
         }
+    }
+
+    /// A pane running something is left alone, but not silently: the human and the orchestrator
+    /// are told once, and once more if a handover is marked afterwards. That is the hand-resumed
+    /// session (br-wen8): its pid isn't the launcher's, so a handover doesn't stop it.
+    async fn pane_busy(
+        &self,
+        st: &mut State,
+        now: DateTime<Utc>,
+        launched: i64,
+        pane: &str,
+        cmd: &str,
+    ) {
+        let since = *st.busy_since.get_or_insert(now);
+        let handed_over = self.handover.done_since(launched);
+        if now - since < chrono_dur(BUSY_WAIT)
+            || st.busy_noted.is_some_and(|knew| knew || !handed_over)
+        {
+            return;
+        }
+        st.busy_noted = Some(handed_over);
+        let why = if handed_over {
+            "A handover is marked done, but the "
+        } else {
+            "The "
+        };
+        let text = format!(
+            "{why}orchestrator is not being relaunched: its recorded session is not running and pane {pane} is running {cmd:?}, not a shell (a session resumed by hand?). The supervisor won't type into it or stop it; exit it and the relaunch follows."
+        );
+        self.incidents.record(&text).await;
+        self.incidents.ask_orchestrator(&text).await;
     }
 
     /// Emit a context event on the first reading, on a lower reading (compact), or after 10
@@ -1655,11 +1694,57 @@ mod tests {
         r.relaunch(0).await;
         r.relaunch(20).await;
         assert_eq!(r.typed(), 0);
-        let inc = r.incidents();
-        assert_eq!(inc.iter().filter(|t| t.contains("not a shell")).count(), 1);
-        // The human leaves vim: back at a shell, it relaunches.
+        assert!(r.tmux.respawned.lock().unwrap().is_empty());
+        assert!(r.asks().is_empty(), "not before the bound");
+        // The human leaves vim: back at a shell, it relaunches, once.
         *r.tmux.command.lock().unwrap() = "bash".into();
         r.relaunch(40).await;
+        r.tick(60).await;
+        assert_eq!(r.typed(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_pane_still_busy_after_a_handover_is_one_notice_to_both() {
+        let r = Rig::new();
+        r.write_pid(10, r.t0.timestamp() - 1000);
+        // A session resumed by hand: the recorded pid is gone, the pane runs claude.
+        *r.tmux.command.lock().unwrap() = "2.1.336".into();
+        r.handover.mark(r.t0);
+        for secs in (0..600).step_by(10) {
+            r.tick(secs).await;
+        }
+        let notices = |v: Vec<String>| {
+            v.into_iter()
+                .filter(|t| t.contains("not a shell"))
+                .collect::<Vec<_>>()
+        };
+        let human = notices(r.incidents());
+        assert_eq!(human.len(), 1);
+        assert!(human[0].starts_with("A handover is marked done"));
+        assert_eq!(r.asks(), human);
+        assert_eq!(r.typed(), 0);
+        assert!(r.signals().is_empty());
+        assert!(r.tmux.respawned.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_handover_after_the_busy_notice_is_told_once_more() {
+        let r = Rig::new();
+        r.write_pid(10, r.t0.timestamp() - 1000);
+        *r.tmux.command.lock().unwrap() = "2.1.336".into();
+        r.tick(0).await;
+        r.tick(120).await;
+        r.tick(130).await;
+        assert_eq!(r.asks().len(), 1);
+        r.handover.mark(r.t0 + chrono::Duration::seconds(200));
+        r.tick(200).await;
+        r.tick(210).await;
+        assert_eq!(r.asks().len(), 2);
+        assert!(r.asks()[1].starts_with("A handover is marked done"));
+        // Then the human exits it: relaunched once.
+        *r.tmux.command.lock().unwrap() = "zsh".into();
+        r.relaunch(220).await;
+        r.tick(240).await;
         assert_eq!(r.typed(), 1);
     }
 

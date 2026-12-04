@@ -145,8 +145,12 @@ tagging the pane fixes it. The pane is looked up only when a relaunch is due, ne
 **Safe to type** = the session is dead **and** `#{pane_current_command}` for that pane is a shell
 (`zsh`, `bash`, `sh`, `fish`) on two checks 5 s apart (spike #8; the command is the version
 string while `claude` runs, so match on shell, not on `claude`). If something else is in the
-foreground, don't type; record an incident and retry next tick. tmux missing or not running:
-same incident.
+foreground, don't type, and retry next tick. If it is still not a shell 2 minutes later, tell the
+human (an incident) and `external:orchestrator` why, once; and once more if a handover is marked
+done after that notice (br-wen8). This is the case of a session resumed by hand in the pane: its
+pid isn't the recorded launcher's, so a handover neither stops it nor leads to a relaunch until
+someone exits it. The supervisor never types into or kills it. tmux missing or not running: an
+incident.
 
 ## 4. Relaunch and crash-loop prevention
 
