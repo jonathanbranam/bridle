@@ -1,0 +1,42 @@
++++
+id = "br-wen8"
+title = "Orchestrator supervisor never relaunches after a hand-resumed session hands over"
+kind = "bug"
+state = "pending"
+created_at = "2026-12-04T14:04:30.769Z"
+updated_at = "2026-12-04T14:04:43.593385Z"
+created_by = "external:orchestrator"
+watchers = ["external:orchestrator"]
++++
+
+submitted by external:orchestrator
+
+Reported by the human (via the dalek orchestrator session), 2026-12-04: "the automatic restart did not happen, possibly due to the failed connection with my resume".
+
+What happened (dalek-home daemon, all UTC):
+- 13:24:11 the launcher-owned orchestrator (pid 3601) exited 0 (orchestrator.exits). The human resumed that Claude session by hand in the same tmux pane %18.
+- 13:24:19 supervisor: "The orchestrator session (pid 3601) is not running; found dead".
+- 13:24:21 supervisor: "The orchestrator is down but pane %18 is running "2.1.336", not a shell; not typing into it."
+- 13:25 on: the daemon sent the "pid file and what the daemon sees disagree" note every 20s (m-1050..m-1053) while the resumed session's waiter polled.
+- ~13:27 the resumed session wrote handover h-0066 and stopped, expecting a relaunch.
+- After that the daemon log shows no supervisor action at all: no relaunch, no "not running" note. The human launched the orchestrator by hand at 14:02.
+
+Expected: after the hand-resumed session ends (or after its handover), the pane is back to a shell (or a new window is used) and the supervisor relaunches, or at least tells the human it could not.
+
+Likely areas: bridle_daemon::orchestrator (the pane check gives up once and never retries; recovery mode may have been entered silently). No ~/.bridle/orchestrator.recovery file existed at 14:02.
+
+Evidence: /Volumes/Data/work/dalek-home-work/.bridle/daemon.log on dalek, ~/.bridle/orchestrator.exits, messages m-1050..m-1053 on dalek-home.
+
+## Thread
+
+### note · external:orchestrator · 2026-12-04T14:04:30.778Z
+submitted by external:orchestrator
+
+### note · agent:project-manager-1 · 2026-12-04T14:04:43.593Z
+project-manager-1 triage: accept. Not a duplicate (br-4zfa is a SIGTERM with no relaunch; br-nxkj is a second session overwriting orchestrator.pid; both related).
+
+Brief, once readied. Model: Sonnet. In crates/bridle-daemon/src/orchestrator.rs (the tick around l.370-548) and docs/design/agent-host/orchestrator-supervision.md. Reproduce with the tmux/procs fakes first. Unverified leads from reading the code: the 'not a shell' branch returns and is retried each tick, so silence afterwards may be report() suppressing a repeated text while the pane still ran the hand-resumed claude (it may never have exited: pid not the launcher's, so handover done does not stop it), or recovery mode entered from the waiter disagreement. Say which it was; check daemon.log on dalek if reachable.
+
+Expected: after a hand-resumed session hands over or ends, the supervisor relaunches once the pane is a shell, and if it cannot act within a bounded time it tells the human and the orchestrator why (once, not every tick). Never start a second orchestrator, never type into or kill a pane running something the supervisor did not start.
+
+Acceptance: tests for (a) pane busy, then a shell: relaunched; (b) pane stays busy after a handover: one clear notice; CHANGELOG; design doc updated; just check. Out of scope: moving the orchestrator to the background (br-z485).
