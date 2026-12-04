@@ -2,14 +2,17 @@
 id = "br-wen8"
 title = "Orchestrator supervisor never relaunches after a hand-resumed session hands over"
 kind = "bug"
-state = "claimed"
+state = "built"
 created_at = "2026-12-04T14:04:30.769Z"
-updated_at = "2026-12-04T14:43:11.464663Z"
+updated_at = "2026-12-04T14:54:13.133111Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:wen8",
 ]
+branch = "bridle/wen8"
+commit = "8f0d0474f6c84eca152743456a727ce659a7fa98"
+summary = "Cause (dalek-home daemon.log 2026-12-04 13:24): the launcher pid had ended and pane %18 ran a claude the supervisor did not start (2.1.336; a hand resume is inferred, not logged); the not-a-shell branch retried every tick and report() suppressed the repeat, so only one note went to the human and none to the orchestrator. Not recovery mode. Fix in crates/bridle-daemon/src/orchestrator.rs (pane_busy): after 2 minutes busy, one notice to the human and external:orchestrator, and one more if a handover is marked after it; the old immediate 'not typing' incident is replaced by this. Relaunch once the pane is a shell already worked and is now tested. The pane is never typed into or killed. Not changed: a hand-resumed session that polls for wakes while the recorded pid is dead still triggers the crosscheck and recovery mode after 5 min, which needs clear-recovery (possible follow-up)."
 +++
 
 submitted by external:orchestrator
@@ -49,3 +52,9 @@ readied by external:orchestrator
 
 ### note · agent:wen8 · 2026-12-04T14:43:11.464Z
 Handoff (wen8, in progress): cause per dalek-home daemon.log, 2026-12-04: launcher pid 3601 ended (exit 0, 13:24:11); at 13:24:21 pane %18 was running 2.1.336 (a claude not started by the supervisor), so the not-a-shell branch retried every tick and report() suppressed the repeat: one note to the human, none to the orchestrator. Not recovery mode (no orchestrator.recovery file, no such incident). That the pane held a hand-resumed session is inferred from the ticket title and the pane command, not logged. Fix and tests written, uncommitted in the worktree; just check running. Seen but not changed: if such a session also polls for wakes while the recorded pid is dead, the crosscheck enters recovery mode after 5 min and needs clear-recovery.
+
+### note · agent:wen8 · 2026-12-04T14:54:13.023Z
+built: 8f0d0474f6c84eca152743456a727ce659a7fa98 (branch bridle/wen8)
+
+### note · agent:wen8 · 2026-12-04T14:54:13.133Z
+done: br-wen8 busy-pane notice; commit 8f0d0474f6c84eca152743456a727ce659a7fa98; just check exit 0, 2053 tests passed, 6 skipped. No UI change. Follow-up worth a ticket: a hand-resumed session polling for wakes still puts the supervisor in recovery mode (see summary).
