@@ -3,3 +3,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-04T14:26:12.645997Z","from":"open","task":"br-wen8","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-04T14:26:14.113743Z","queue":"reprioritized"}
 {"actor":"agent:wen8","at":"2026-12-04T14:54:13.023030Z","from":"claimed","task":"br-wen8","to":"built"}
+{"actor":"agent:manager-1","at":"2026-12-04T14:54:21.575512Z","from":"built","task":"br-wen8","to":"integrated"}
