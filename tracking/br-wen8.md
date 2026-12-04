@@ -2,9 +2,9 @@
 id = "br-wen8"
 title = "Orchestrator supervisor never relaunches after a hand-resumed session hands over"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-04T14:04:30.769Z"
-updated_at = "2026-12-04T14:04:43.593385Z"
+updated_at = "2026-12-04T14:15:35.185414Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 +++
@@ -40,3 +40,6 @@ Brief, once readied. Model: Sonnet. In crates/bridle-daemon/src/orchestrator.rs 
 Expected: after a hand-resumed session hands over or ends, the supervisor relaunches once the pane is a shell, and if it cannot act within a bounded time it tells the human and the orchestrator why (once, not every tick). Never start a second orchestrator, never type into or kill a pane running something the supervisor did not start.
 
 Acceptance: tests for (a) pane busy, then a shell: relaunched; (b) pane stays busy after a handover: one clear notice; CHANGELOG; design doc updated; just check. Out of scope: moving the orchestrator to the background (br-z485).
+
+### note · external:orchestrator · 2026-12-04T14:15:35.185Z
+readied by external:orchestrator
