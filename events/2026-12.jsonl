@@ -1,2 +1,4 @@
 {"actor":"human","at":"2026-12-04T14:04:30.769Z","from":"","task":"br-wen8","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-12-04T14:15:35.185414Z","from":"pending","task":"br-wen8","to":"open"}
+{"actor":"agent:project-manager-1","at":"2026-12-04T14:26:12.645997Z","from":"open","task":"br-wen8","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-04T14:26:14.113743Z","queue":"reprioritized"}
