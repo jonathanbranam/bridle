@@ -4,7 +4,7 @@ title = "Orchestrator supervisor never relaunches after a hand-resumed session h
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-04T14:04:30.769Z"
-updated_at = "2026-12-04T14:26:55.399360Z"
+updated_at = "2026-12-04T14:43:11.464663Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -46,3 +46,6 @@ Acceptance: tests for (a) pane busy, then a shell: relaunched; (b) pane stays bu
 
 ### note · external:orchestrator · 2026-12-04T14:15:35.185Z
 readied by external:orchestrator
+
+### note · agent:wen8 · 2026-12-04T14:43:11.464Z
+Handoff (wen8, in progress): cause per dalek-home daemon.log, 2026-12-04: launcher pid 3601 ended (exit 0, 13:24:11); at 13:24:21 pane %18 was running 2.1.336 (a claude not started by the supervisor), so the not-a-shell branch retried every tick and report() suppressed the repeat: one note to the human, none to the orchestrator. Not recovery mode (no orchestrator.recovery file, no such incident). That the pane held a hand-resumed session is inferred from the ticket title and the pane command, not logged. Fix and tests written, uncommitted in the worktree; just check running. Seen but not changed: if such a session also polls for wakes while the recorded pid is dead, the crosscheck enters recovery mode after 5 min and needs clear-recovery.
