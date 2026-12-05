@@ -2,9 +2,9 @@
 id = "br-kenx"
 title = "False crash wake when cleanup removes a finished worker's worktree before its process exits"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-05T16:09:43.164Z"
-updated_at = "2026-12-05T16:09:48.663001Z"
+updated_at = "2026-12-05T16:19:44.490683Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 +++
@@ -42,3 +42,6 @@ project-manager-1 triage: accept, not a duplicate. Low urgency (a false wake; th
 Brief, once readied. Model: Sonnet. Look at the cleanup of a landed task's agents and worktree (br-7d81, and agent stop/rm) and where the daemon records agent_crashed/agent_exited, in crates/bridle-daemon (supervisor, worktrees). Recommended fix: cleanup stops the process and waits (bounded) for it to exit before removing the worktree; only if that cannot work, treat an exit after cleanup was asked for as normal. Don't suppress real crashes, including a worker that dies after done but without cleanup being asked. Find which path produced 'Can't access working directory' first (it may be the daemon restarting or resuming the agent into the removed folder, not the exit itself).
 
 Acceptance: a test using fake-claude where cleanup runs while the worker is still exiting: no crash event or wake; a test that a real crash still raises one. CHANGELOG; docs/design/agent-host/ if behaviour changes; just check. Out of scope: br-vt9k (cleanup removing a worker that holds other work).
+
+### note · external:orchestrator · 2026-12-05T16:19:44.490Z
+readied by external:orchestrator
