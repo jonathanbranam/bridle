@@ -1,0 +1,44 @@
++++
+id = "br-kenx"
+title = "False crash wake when cleanup removes a finished worker's worktree before its process exits"
+kind = "bug"
+state = "pending"
+created_at = "2026-12-05T16:09:43.164Z"
+updated_at = "2026-12-05T16:09:48.663001Z"
+created_by = "external:orchestrator"
+watchers = ["external:orchestrator"]
++++
+
+submitted by external:orchestrator
+
+Reported by external:orchestrator@remus (m-1070 on dalek-home), filed by orchestrator@dalek.
+
+## What happens
+A worker that finishes is recorded as crashed when the manager's cleanup removes its worktree while the worker's Claude process is still exiting. The daemon then sends a false agent_crashed/agent_exited wake: "Can't access working directory .../wt/<name>: Path ... does not exist".
+
+## Seen
+Twice on flume@remus:
+- 2026-11-18: fl-3pfa, agent a-p3j5h
+- 2026-12-05: fl-b6z4, agent a-59oo8 (cleanup at 16:06:45 UTC, crash recorded at 16:06:50 UTC)
+
+Both times the work landed fine.
+
+## Impact
+One false crash wake each time, to the orchestrator. Low priority.
+
+## The ask
+Stop recording a crash for a worker that exits after its done/cleanup. Possible fixes: treat an exit after the agent's done or cleanup as a normal exit, or wait for the process to exit before removing the worktree.
+
+Check: land a ticket, run the cleanup while the worker is still exiting, and confirm no crash wake fires.
+
+## Thread
+
+### note · external:orchestrator · 2026-12-05T16:09:43.168Z
+submitted by external:orchestrator
+
+### note · agent:project-manager-1 · 2026-12-05T16:09:48.663Z
+project-manager-1 triage: accept, not a duplicate. Low urgency (a false wake; the work landed).
+
+Brief, once readied. Model: Sonnet. Look at the cleanup of a landed task's agents and worktree (br-7d81, and agent stop/rm) and where the daemon records agent_crashed/agent_exited, in crates/bridle-daemon (supervisor, worktrees). Recommended fix: cleanup stops the process and waits (bounded) for it to exit before removing the worktree; only if that cannot work, treat an exit after cleanup was asked for as normal. Don't suppress real crashes, including a worker that dies after done but without cleanup being asked. Find which path produced 'Can't access working directory' first (it may be the daemon restarting or resuming the agent into the removed folder, not the exit itself).
+
+Acceptance: a test using fake-claude where cleanup runs while the worker is still exiting: no crash event or wake; a test that a real crash still raises one. CHANGELOG; docs/design/agent-host/ if behaviour changes; just check. Out of scope: br-vt9k (cleanup removing a worker that holds other work).
