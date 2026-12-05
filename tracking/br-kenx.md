@@ -2,9 +2,9 @@
 id = "br-kenx"
 title = "False crash wake when cleanup removes a finished worker's worktree before its process exits"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-05T16:09:43.164Z"
-updated_at = "2026-12-05T16:19:44.490683Z"
+updated_at = "2026-12-05T16:30:15.317509Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 +++
