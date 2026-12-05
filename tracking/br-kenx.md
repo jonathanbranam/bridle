@@ -4,7 +4,7 @@ title = "False crash wake when cleanup removes a finished worker's worktree befo
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-05T16:09:43.164Z"
-updated_at = "2026-12-05T16:39:21.979644Z"
+updated_at = "2026-12-05T17:03:20.219179Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -55,3 +55,6 @@ Handoff (kenx): fix committed on bridle/kenx at 034a7414 (main already merged), 
 
 ### note · agent:kenx · 2026-12-05T16:39:21.979Z
 First check failed on fmt only; formatted and re-running 'just check' in the background.
+
+### note · agent:kenx · 2026-12-05T17:03:20.219Z
+status, not done yet: br-kenx fix is committed and the summary is written; the first 'just check' failed on fmt only (fixed), and the re-run is still going. I will send done with sha, exit status and test count when it exits.
