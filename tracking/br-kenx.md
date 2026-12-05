@@ -4,7 +4,7 @@ title = "False crash wake when cleanup removes a finished worker's worktree befo
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-05T16:09:43.164Z"
-updated_at = "2026-12-05T16:39:09.723515Z"
+updated_at = "2026-12-05T16:39:21.979644Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -49,3 +49,9 @@ Acceptance: a test using fake-claude where cleanup runs while the worker is stil
 
 ### note · external:orchestrator · 2026-12-05T16:19:44.490Z
 readied by external:orchestrator
+
+### note · agent:kenx · 2026-12-05T16:39:12.881Z
+Handoff (kenx): fix committed on bridle/kenx at 034a7414 (main already merged), summary written. 'just check' is running in the background (/tmp/kenx-check.log, exit in /tmp/kenx-check.exit). Remaining: confirm it passes, bridle push-branch, ticket built, report to manager-1.
+
+### note · agent:kenx · 2026-12-05T16:39:21.979Z
+First check failed on fmt only; formatted and re-running 'just check' in the background.
