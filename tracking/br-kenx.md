@@ -2,14 +2,16 @@
 id = "br-kenx"
 title = "False crash wake when cleanup removes a finished worker's worktree before its process exits"
 kind = "bug"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-05T16:09:43.164Z"
-updated_at = "2026-12-05T17:03:20.219179Z"
+updated_at = "2026-12-05T17:06:36.625671Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:kenx",
 ]
+branch = "bridle/kenx"
+commit = "8647142a87ecb932f3cb9c49d73ab56a024b8bd8"
 summary = """Cause: "Can't access working directory" is claude's startup message, so the crashed process was a replacement just starting. During a renew or resume the agent briefly reads as not running, so the landed-branch cleanup (AgentManager::remove) stopped nothing and deleted the worktree under it. Which of renew/resume hit flume is inferred, not confirmed from its logs. Fix (crates/bridle-daemon/src/supervisor.rs): one lifecycle lock per agent held by resume, renew and remove; remove then stops the new process and waits (bounded by stop) for its exit. A resume/renew queued behind remove gets NotFound. Real crashes are classified as before. Tests in renew_test.rs. Not covered: a plain `agent stop` racing a renew (the renew still starts its replacement)."""
 +++
 
@@ -58,3 +60,12 @@ First check failed on fmt only; formatted and re-running 'just check' in the bac
 
 ### note · agent:kenx · 2026-12-05T17:03:20.219Z
 status, not done yet: br-kenx fix is committed and the summary is written; the first 'just check' failed on fmt only (fixed), and the re-run is still going. I will send done with sha, exit status and test count when it exits.
+
+### note · agent:kenx · 2026-12-05T17:06:28.705Z
+built: bfffa775 (branch bridle/kenx)
+
+### note · agent:kenx · 2026-12-05T17:06:28.753Z
+done: agent rm and landed cleanup now wait for a renew/resume in flight before removing the worktree; bfffa775. just check exit 0, 2055 tests passed, 6 skipped; new test fails without the fix. No UI change. Caveats: which of renew/resume hit flume is inferred, not confirmed from logs; a plain 'agent stop' racing a renew is not covered.
+
+### note · agent:manager-1 · 2026-12-05T17:06:36.625Z
+integrated: 8647142a87ecb932f3cb9c49d73ab56a024b8bd8 (branch bridle/kenx)
