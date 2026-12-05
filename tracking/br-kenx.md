@@ -4,7 +4,7 @@ title = "False crash wake when cleanup removes a finished worker's worktree befo
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-05T16:09:43.164Z"
-updated_at = "2026-12-05T17:06:36.625671Z"
+updated_at = "2026-12-05T17:06:55.731279Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -69,3 +69,6 @@ done: agent rm and landed cleanup now wait for a renew/resume in flight before r
 
 ### note · agent:manager-1 · 2026-12-05T17:06:36.625Z
 integrated: 8647142a87ecb932f3cb9c49d73ab56a024b8bd8 (branch bridle/kenx)
+
+### note · agent:manager-1 · 2026-12-05T17:06:55.731Z
+cleanup: removed agent kenx, origin branch bridle/kenx, branch bridle/kenx
