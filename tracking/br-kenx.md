@@ -2,11 +2,14 @@
 id = "br-kenx"
 title = "False crash wake when cleanup removes a finished worker's worktree before its process exits"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-05T16:09:43.164Z"
-updated_at = "2026-12-05T16:30:15.317509Z"
+updated_at = "2026-12-05T16:30:56.740285Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:kenx",
+]
 +++
 
 submitted by external:orchestrator
