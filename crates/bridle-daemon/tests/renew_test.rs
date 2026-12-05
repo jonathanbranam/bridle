@@ -5,7 +5,8 @@
 mod support;
 
 use bridle_api::types::{
-    AgentState, MessageQuery, RenewRequest, SpawnRequest, StopRequest, Workdir, event_kind,
+    AgentState, EventQuery, MessageKind, MessageQuery, RemoveQuery, RenewRequest, SendRequest,
+    SpawnRequest, StopRequest, Workdir, event_kind,
 };
 use bridle_daemon::Overrides;
 use support::{
@@ -478,4 +479,113 @@ async fn resume_of_a_dead_session_falls_back_to_a_fresh_one() {
     )
     .await;
     assert!(ev.data["stderr_tail"].is_array(), "got {ev:?}");
+}
+
+/// The cleanup of a landed branch arriving while the finished worker is being renewed (its
+/// process still exiting, the replacement not yet registered) must stop the replacement before
+/// deleting the worktree, not delete it under a starting `claude` (kenx).
+#[tokio::test]
+async fn remove_during_a_renew_waits_for_it_and_reports_no_crash() {
+    let (daemon, _tmp) = start_daemon(None).await;
+    let c = &daemon.client;
+    let agent = c
+        .spawn(&SpawnRequest {
+            ticket: None,
+            components: Vec::new(),
+            role: "worker".to_string(),
+            name: Some("w1".to_string()),
+            prompt: Some("SLEEP 3".to_string()),
+            workdir: Some(Workdir::Worktree { base: None }),
+            model: None,
+            extra_allowed_tools: Vec::new(),
+            extra_env: Vec::new(),
+            ignore_budget: false,
+        })
+        .await
+        .expect("spawn");
+
+    let worktree = agent.worktree.clone().expect("worktree path");
+
+    let renew_req = RenewRequest {
+        ignore_budget: false,
+    };
+    let remove_query = RemoveQuery {
+        force: true,
+        ..Default::default()
+    };
+    let (renewed, removed) = tokio::join!(c.renew(&agent.id, &renew_req), async {
+        wait_for_event(c, event_kind::AGENT_STOP_REQUESTED, Some(&agent.id), |_| {
+            true
+        })
+        .await;
+        c.remove(&agent.id, &remove_query).await
+    });
+    renewed.expect("renew");
+    removed.expect("rm");
+    assert!(!std::path::Path::new(&worktree).exists());
+
+    let events = c
+        .events(&EventQuery {
+            agent: Some(agent.id.clone()),
+            limit: Some(1000),
+            ..Default::default()
+        })
+        .await
+        .expect("events");
+    assert!(
+        !events
+            .iter()
+            .any(|e| e.data["to"] == AgentState::Crashed.as_str()),
+        "{events:?}"
+    );
+    let exits: Vec<_> = events
+        .iter()
+        .filter(|e| e.kind == event_kind::AGENT_EXITED)
+        .map(|e| e.data["reason"].as_str().unwrap_or("").to_string())
+        .collect();
+    // Both processes had exited before `rm` returned, each on request: the wake ignores
+    // `stdin_closed`.
+    assert_eq!(exits, ["stdin_closed", "stdin_closed"]);
+}
+
+/// A worker that dies after finishing its work, with no cleanup asked, is still a crash.
+#[tokio::test]
+async fn a_finished_worker_that_dies_unasked_is_still_a_crash() {
+    let (daemon, _tmp) = start_daemon(None).await;
+    let c = &daemon.client;
+    let agent = c
+        .spawn(&SpawnRequest {
+            ticket: None,
+            components: Vec::new(),
+            role: "worker".to_string(),
+            name: Some("w1".to_string()),
+            prompt: Some("done".to_string()),
+            workdir: Some(Workdir::Worktree { base: None }),
+            model: None,
+            extra_allowed_tools: Vec::new(),
+            extra_env: Vec::new(),
+            ignore_budget: false,
+        })
+        .await
+        .expect("spawn");
+
+    wait_for_state(c, &agent.id, AgentState::Idle).await;
+    c.send_to_agent(
+        &agent.id,
+        &SendRequest {
+            to: None,
+            body: "CRASH".to_string(),
+            kind: MessageKind::Note,
+            when: bridle_api::types::When::Now,
+            reply_to: None,
+            task: None,
+        },
+    )
+    .await
+    .expect("send");
+    wait_for_state(c, &agent.id, AgentState::Crashed).await;
+    wait_for_event(c, event_kind::AGENT_STATE, Some(&agent.id), |e| {
+        e.data["to"] == AgentState::Crashed.as_str()
+    })
+    .await;
 }

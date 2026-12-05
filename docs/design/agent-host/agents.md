@@ -209,6 +209,12 @@ Stopping an agent that isn't running does nothing and succeeds.
 `bridle agent rm <agent>` stops the agent if it's running, then removes its
 worktree:
 
+- It first waits for a `resume` or `renew` of the agent that is in flight, then stops the
+  replacement (the three take one lock per agent; kenx). Between the old process ending and
+  the new one being registered the agent reads as not running, and removing then would delete
+  the worktree under a starting `claude`, which exits "Can't access working directory" and is
+  recorded as a crash. A `resume` or `renew` that waited for an `rm` gets 404. This covers the
+  landed-branch cleanup too. A process that dies unasked is still a crash.
 - It refuses if the worktree has uncommitted changes, unless `--force`. It
   checks before stopping a running agent, and again after, since the agent's
   last turn may leave changes.

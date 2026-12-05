@@ -217,6 +217,10 @@ struct Inner {
     /// turn is already on the way, so the quiet-point checks count these as busy.
     spawning: std::sync::Mutex<Vec<(u64, SpawnHolder)>>,
     spawn_seq: std::sync::atomic::AtomicU64,
+    /// One lock per agent id, held by `resume`, `renew` and `remove`: between a process ending
+    /// and its replacement being registered the agent reads as not running, and a `remove` then
+    /// would delete the worktree under the starting `claude` (kenx).
+    lifecycle: std::sync::Mutex<HashMap<String, Arc<AsyncMutex<()>>>>,
     /// Bound on a whole `spawn` (see `AgentManager::spawn`); a drain also stops waiting on a
     /// holder older than this.
     spawn_timeout: std::sync::Mutex<Duration>,
@@ -328,6 +332,7 @@ impl AgentManager {
             runtimes: std::sync::Mutex::new(HashMap::new()),
             spawning: std::sync::Mutex::new(Vec::new()),
             spawn_seq: std::sync::atomic::AtomicU64::new(0),
+            lifecycle: Default::default(),
             spawn_timeout: std::sync::Mutex::new(SPAWN_TIMEOUT),
             load: std::sync::Mutex::new(None),
             upgrade_waiting: std::sync::Mutex::new(None),
@@ -2791,6 +2796,7 @@ impl AgentManager {
         ignore_budget: bool,
         principal: &Principal,
     ) -> Result<Agent, SupervisorError> {
+        let _lifecycle = self.lock_lifecycle(id_or_name).await?;
         let agent = self
             .0
             .store
@@ -2999,6 +3005,7 @@ impl AgentManager {
         id_or_name: &str,
         principal: &Principal,
     ) -> Result<Agent, SupervisorError> {
+        let _lifecycle = self.lock_lifecycle(id_or_name).await?;
         let mut agent = self
             .0
             .store
@@ -3200,6 +3207,30 @@ impl AgentManager {
         Ok(())
     }
 
+    /// Waits out any resume, renew or remove of this agent. Read the agent row again after
+    /// this: whoever held the lock may have changed or deleted it.
+    async fn lock_lifecycle(
+        &self,
+        id_or_name: &str,
+    ) -> Result<tokio::sync::OwnedMutexGuard<()>, SupervisorError> {
+        let id = self
+            .0
+            .store
+            .get_agent(id_or_name)
+            .await?
+            .ok_or_else(|| SupervisorError::NotFound(id_or_name.to_string()))?
+            .id;
+        let lock = self
+            .0
+            .lifecycle
+            .lock()
+            .expect("lifecycle mutex poisoned")
+            .entry(id)
+            .or_default()
+            .clone();
+        Ok(lock.lock_owned().await)
+    }
+
     pub async fn remove(
         &self,
         id_or_name: &str,
@@ -3207,6 +3238,7 @@ impl AgentManager {
         delete_branch: bool,
         principal: &Principal,
     ) -> Result<(), SupervisorError> {
+        let _lifecycle = self.lock_lifecycle(id_or_name).await?;
         let mut agent = self
             .0
             .store
