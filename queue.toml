@@ -9,3 +9,6 @@ tasks = ["br-p29s"]
 
 [[tier]]
 tasks = ["br-6p6r"]
+
+[[tier]]
+tasks = ["br-b28q"]

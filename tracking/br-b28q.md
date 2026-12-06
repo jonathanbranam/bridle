@@ -2,9 +2,9 @@
 id = "br-b28q"
 title = "Flaky CI: dev_site_test two_sites_... times out waiting for the gateway (120s)"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-06T19:45:59.192Z"
-updated_at = "2026-12-06T19:46:28.318449Z"
+updated_at = "2026-12-06T19:57:14.841940Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "b28q"
