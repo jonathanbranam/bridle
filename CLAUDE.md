@@ -100,6 +100,16 @@ blocked until a dialog is answered, and `socketfilterfw --getappblocked` still s
 daemon logs `installed binary signature before restart` and raises an incident if it cannot reach
 its own tailnet address after a start.
 
+Stale firewall entry after a self-upgrade (br-xs25, found on br-ptu8): the gateway logs `cannot connect
+to its own address <tailnet ip>:7878`, other machines time out, yet `socketfilterfw --listapps` says
+bridle is "Allow incoming connections" and `socketfilterfw --getappblocked` says permitted. The entry
+no longer matches the new binary (each self-upgrade is a new inode, and the cert is still untrusted),
+so the firewall blocks it silently with no dialog. Recovery, by the human at the Mac (sudo): remove
+the entry with `/usr/libexec/ApplicationFirewall/socketfilterfw --remove ~/.cargo/bin/bridle`, then
+`--add` and `--unblockapp` on the same path, then `launchctl kickstart -k gui/$(id -u)/dev.bridle.gateway`.
+Since doing this on 2026-11-21, self-upgrades have not prompted. There is no doctor check for it yet
+(YAGNI until it recurs).
+
 Self-upgrade restarts only the gateway and mail bridge launchd jobs onto the new binary (`launchctl
 kickstart -k`). It never kickstarts a job running `bridle serve` (another project's daemon): that
 would SIGTERM it with no drain (br-b399). Those daemons upgrade themselves, drained.
