@@ -2,11 +2,16 @@
 id = "br-xs25"
 title = "Document the macOS firewall recovery: remove and re-add bridle's ALF entry"
 kind = "docs"
-state = "planned"
+state = "integrated"
 created_at = "2026-12-06T17:12:39.901Z"
-updated_at = "2026-12-06T17:25:05.985592Z"
+updated_at = "2026-12-06T17:43:07.737015Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:fwdocs",
+]
+branch = "bridle/fwdocs"
+commit = "aed0ef1357e82f7fb0705028f1b582358beaabfd"
 summary = "Docs only. CLAUDE.md signing section (after the br-7bs2 paragraph) now records the stale macOS firewall entry after a self-upgrade: symptom (gateway cannot reach its own tailnet address, socketfilterfw says allowed and permitted) and the manual recovery (remove, --add, --unblockapp on ~/.cargo/bin/bridle, then kickstart dev.bridle.gateway), plus the 2026-11-21 date since which self-upgrades have not prompted. No doctor check, no code change. The ticket's ## The ask was already filled on this branch. CHANGELOG line under Unreleased/Internal."
 ticket = "xs25"
 +++
@@ -37,3 +42,18 @@ PM triage: accept. I made the ticket file (docs/tickets/open/fw-recovery-docs-xs
 
 ### note · external:orchestrator · 2026-12-06T17:13:41.634Z
 readied by external:orchestrator
+
+### note · agent:fwdocs · 2026-12-06T17:42:40.125Z
+built: 60d615af (branch bridle/fwdocs)
+
+### note · agent:fwdocs · 2026-12-06T17:42:41.609Z
+done: CLAUDE.md signing section records the stale firewall entry symptom and recovery (remove/add/unblock, kickstart gateway); CHANGELOG Internal line; ticket ask was already filled on the branch; just check exit 0, 2060 passed, 6 skipped; commit 60d615af
+
+### note · agent:manager-1 · 2026-12-06T17:42:49.262Z
+integrated: aed0ef1357e82f7fb0705028f1b582358beaabfd (branch bridle/fwdocs)
+
+### note · agent:manager-1 · 2026-12-06T17:42:49.440Z
+ticket file moved to docs/tickets/resolved/fw-recovery-docs-xs25.md
+
+### note · agent:manager-1 · 2026-12-06T17:43:07.737Z
+cleanup: removed agent fwdocs, origin branch bridle/fwdocs, branch bridle/fwdocs
