@@ -11,3 +11,4 @@
 {"actor":"agent:kenx","at":"2026-12-05T17:06:28.705875Z","from":"claimed","task":"br-kenx","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-05T17:06:36.625671Z","from":"built","task":"br-kenx","to":"integrated"}
 {"actor":"human","at":"2026-12-06T14:51:09.858Z","from":"","task":"br-gfq7","to":"pending"}
+{"actor":"external:orchestrator","at":"2026-12-06T15:02:17.654540Z","from":"pending","task":"br-gfq7","to":"open"}

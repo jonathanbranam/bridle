@@ -2,9 +2,9 @@
 id = "br-gfq7"
 title = "Daemons never restart into a newer installed binary built by another daemon"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-06T14:51:09.858Z"
-updated_at = "2026-12-06T14:51:21.508856Z"
+updated_at = "2026-12-06T15:02:17.654540Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 +++
@@ -51,3 +51,6 @@ Build: the 'is there something newer' test compares the RUNNING daemon's version
 Not a code bug, so not in this ticket: cause 1 (dalek's ~/.bridle/config.toml has self_upgrade = false, the human's setting). Say in the closing note that the human chose it; don't change the config.
 
 Acceptance: a test with a running version older than the installed binary: restart --upgrade restarts, and the loop restarts at a quiet point; a test that equal versions still print 'nothing to upgrade to'. CHANGELOG, upgrade docs, just check. Out of scope: other machines' config, gateway upgrades.
+
+### note · external:orchestrator · 2026-12-06T15:02:17.654Z
+readied by external:orchestrator
