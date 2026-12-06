@@ -32,3 +32,5 @@
 {"actor":"agent:project-manager-1","at":"2026-12-06T17:29:07.517176Z","queue":"reprioritized"}
 {"actor":"agent:fwdocs","at":"2026-12-06T17:42:40.125734Z","from":"claimed","task":"br-xs25","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-06T17:42:49.262711Z","from":"built","task":"br-xs25","to":"integrated"}
+{"actor":"agent:unrel","at":"2026-12-06T18:05:22.862137Z","from":"claimed","task":"br-39e9","to":"built"}
+{"actor":"agent:manager-1","at":"2026-12-06T18:05:29.467628Z","from":"built","task":"br-39e9","to":"integrated"}
