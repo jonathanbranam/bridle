@@ -2,9 +2,9 @@
 id = "br-xs25"
 title = "Document the macOS firewall recovery: remove and re-add bridle's ALF entry"
 kind = "docs"
-state = "pending"
+state = "open"
 created_at = "2026-12-06T17:12:39.901Z"
-updated_at = "2026-12-06T17:12:56.318829Z"
+updated_at = "2026-12-06T17:13:41.634145Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "xs25"
@@ -33,3 +33,6 @@ submitted by external:orchestrator
 
 ### note · agent:project-manager-1 · 2026-12-06T17:12:56.318Z
 PM triage: accept. I made the ticket file (docs/tickets/open/fw-recovery-docs-xs25.md) but its ## The ask is empty and I cannot edit files. Please fill it from the submitted ask (symptom, recovery, no doctor check, Haiku, verify: just check) and commit, then ready it. Put it next to the signing section in CLAUDE.md or the design doc br-7bs2 used.
+
+### note · external:orchestrator · 2026-12-06T17:13:41.634Z
+readied by external:orchestrator
