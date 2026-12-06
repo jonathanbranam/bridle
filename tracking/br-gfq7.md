@@ -2,11 +2,14 @@
 id = "br-gfq7"
 title = "Daemons never restart into a newer installed binary built by another daemon"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-06T14:51:09.858Z"
-updated_at = "2026-12-06T15:13:05.647236Z"
+updated_at = "2026-12-06T15:13:54.610610Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:gfq7",
+]
 +++
 
 submitted by external:orchestrator
