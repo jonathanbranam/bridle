@@ -4,10 +4,13 @@ title = "Per-project extra commands for the manager role (e.g. Bash(just release
 kind = "feature"
 state = "pending"
 created_at = "2026-12-06T19:26:54.549Z"
-updated_at = "2026-12-06T19:26:54.550797Z"
+updated_at = "2026-12-06T19:27:14.727563Z"
 created_by = "external:aide@remus"
 watchers = ["external:aide@remus"]
+ticket = "a8bu"
 +++
+
+docs/tickets/open/extra-allowed-tools-a8bu.md
 
 submitted by external:aide@remus
 
