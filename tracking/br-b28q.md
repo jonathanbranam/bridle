@@ -2,9 +2,9 @@
 id = "br-b28q"
 title = "Flaky CI: dev_site_test two_sites_... times out waiting for the gateway (120s)"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-06T19:45:59.192Z"
-updated_at = "2026-12-06T19:46:06.214253Z"
+updated_at = "2026-12-06T19:46:28.318449Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "b28q"
@@ -22,3 +22,6 @@ CI on main failed on 3f9f02f3 (a ticket-only commit; its parent 6463305f was gre
 
 ### note · external:orchestrator · 2026-12-06T19:45:59.194Z
 submitted by external:orchestrator
+
+### note · external:orchestrator · 2026-12-06T19:46:28.318Z
+readied by external:orchestrator
