@@ -11,7 +11,7 @@ For this project, the docs to check are:
 - `docs/design/agent-host/` and related design docs
 - `docs/design/cli.md` and `docs/design/storage.md` (the database)
 - `docs/briefs/` (product briefs)
-- `CHANGELOG` (every landed task gets a line under "Unreleased", under `### Added`, `### Changed`, `### Fixed` or `### Internal`, at the top of that section, written on the branch; `bridle ticket land` refuses without one)
+- `CHANGELOG` (every landed task gets a line under "Unreleased", under `### Added`, `### Changed`, `### Fixed` or `### Internal`, at the top of that section, written on the branch; `bridle ticket land` refuses without one. "Unreleased" is the section for changes not yet released; the release step renames it to "## <version> - <date>" and leaves a fresh empty "## Unreleased")
 
 Include doc edits in the commit for your change, so they travel together.
 

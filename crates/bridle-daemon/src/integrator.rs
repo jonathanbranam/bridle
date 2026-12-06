@@ -242,7 +242,10 @@ async fn changelog_missing(wt: &Path, exempt: bool, old: &str) -> Option<String>
     Some(
         "the branch adds no line under \"## Unreleased\" in CHANGELOG.md (under ### Added, Changed, Fixed or Internal); every landed task gets \
          one, written on its branch (only question/research/explore/incident tickets and \
-         changes confined to docs/tickets/ are exempt)"
+         changes confined to docs/tickets/ are exempt). \
+         \"## Unreleased\" is the section collecting changes not yet released; a release step \
+         renames it to \"## <version> - <date>\" (at a release cut, or right after each landing \
+         for release-per-landing projects) and leaves a fresh empty \"## Unreleased\" for the next branch"
             .to_string(),
     )
 }

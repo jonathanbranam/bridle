@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- The land refusal for a missing CHANGELOG line, the manager role, the docs-current rule and `docs/design/cli.md` now explain that `## Unreleased` is renamed to `## <version> - <date>` by a release step (br-39e9)
+
 ### Fixed
 
 - Self-upgrade no longer SIGTERMs other projects' daemons with `launchctl kickstart -k` (no drain, could kill a mid-turn worker): only the gateway and mail bridge are restarted; a job running `bridle serve` is skipped, found by its launchd arguments rather than `ps comm`. Other daemons take the new binary via their own drained self-upgrade or `bridle daemon restart` (br-b399).

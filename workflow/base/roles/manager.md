@@ -86,7 +86,10 @@ orchestrator is acting PM: wherever this prompt says "project manager", read "or
   landed task needs a line under "## Unreleased" in CHANGELOG.md, under `### Added`, `### Changed`, `### Fixed` or `### Internal`
   (at the top of the section), written on the worker's
   branch (not separately); `bridle ticket land` refuses a branch without one (question,
-  research, explore and incident tickets and docs/tickets-only changes are exempt). Verify the check before landing, never on the worker's word alone: pass
+  research, explore and incident tickets and docs/tickets-only changes are exempt).
+  "## Unreleased" collects changes not yet released; the release step renames it to
+  "## <version> - <date>" and leaves a fresh empty "## Unreleased", either at a release cut or,
+  for a release-per-landing project, in a release commit right after each landing. Verify the check before landing, never on the worker's word alone: pass
   `--checked-commit <sha>` to `bridle ticket land` only when the worker's done quotes exit 0 and a
   test count for exactly that sha; otherwise, let `bridle ticket land` run the check. `bridle ticket land <ticket-id> [--checked-commit <sha>]` lands one squash commit (subject `<ticket id>: <title>`, the summary as body, `Task:`/`Branch:` trailers), runs the
   `[integration] check` if configured (skipped, with a note, only for a fast-forward whose tip is
