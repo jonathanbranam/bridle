@@ -382,6 +382,8 @@ lift a drain: claims and spawns stay refused while one is pending, so postpone b
 
 #### Upgrade
 
+**An installed binary newer than the running daemon** (br-gfq7). Another daemon's upgrade (or `just install`) replaces the one installed `bridle` for every project. So before the CI or release lookup, both `restart --upgrade` and an enabled `self_upgrade` (at its tick, honoring the drain, `self_upgrade_min_interval`, postponement and the one-upgrade-at-a-time claim) ask whether the installed binary was modified after this daemon started (the binary carries no commit, so the file's modification time against `started_at` is the comparison). If so, it restarts into it with no build: the same self-check as a built binary, the same drain, and the same post-start health check and rollback. An earlier upgrade's `bridle.prev` is kept as the rollback target; with none, the installed binary itself is (the running one is gone from disk), so a failed start retries the same binary. It is recorded as `installed`, never as the last built commit; a failure is not retried until the daemon restarts. `nothing to upgrade to` is said only when this and the CI or release lookup both find nothing. Whether a daemon self-upgrades at all stays the machine's `self_upgrade` setting.
+
 With `[daemon] self_upgrade = "release"`, `restart --upgrade` does not look at CI: it asks `release_repo` for its newest release and, if that is newer than the running binary, installs it as the automatic path does (reply `installing release <tag> ...`); otherwise the reply says no release is newer (br-9a7b). The rest of this section is the commit mode.
 
 `bridle daemon restart --upgrade` (`upgrade: true` in the request) builds before it restarts. The daemon

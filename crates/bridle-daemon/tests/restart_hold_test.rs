@@ -236,6 +236,7 @@ async fn cancel_ends_an_upgrade_drain_quietly() {
         build: Some(vec!["true".to_string()]),
         preflight: None,
         releases: None,
+        installed: None,
     };
     o.ci_tick_interval = Duration::from_millis(100);
     let (daemon, _tmp) =

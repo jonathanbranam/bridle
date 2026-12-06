@@ -54,6 +54,9 @@ pub struct UpgradeHooks {
     pub preflight: Option<Vec<String>>,
     /// Stand-in for GitHub's releases (`self_upgrade = "release"`).
     pub releases: Option<Arc<dyn crate::release::ReleaseSource>>,
+    /// Stand-in for the installed binary's path, whose modification time is compared with the
+    /// daemon's start. With `build` set and this not, the comparison never says "newer".
+    pub installed: Option<std::path::PathBuf>,
 }
 
 impl fmt::Debug for UpgradeHooks {
@@ -63,6 +66,7 @@ impl fmt::Debug for UpgradeHooks {
             .field("build", &self.build)
             .field("preflight", &self.preflight)
             .field("releases", &self.releases.is_some())
+            .field("installed", &self.installed)
             .finish()
     }
 }
@@ -84,7 +88,15 @@ pub struct Upgrader {
     last_poll: Arc<Mutex<Option<std::time::Instant>>>,
     /// The last candidate held back by the minimum interval (memory only), so it's logged once.
     deferred: Arc<Mutex<Option<String>>>,
+    /// Where the installed binary is looked at; `None` is the live path (`exe_path`).
+    installed: Option<std::path::PathBuf>,
+    /// Whether the installed-binary comparison is on (off for a test's stand-in build).
+    compare_installed: bool,
 }
+
+/// What an upgrade to the already-installed binary (built by another daemon) is recorded as.
+/// Not a commit, so it never becomes the "last built" commit.
+pub const INSTALLED: &str = "installed";
 
 /// How a freshly built binary is checked before the daemon execs it.
 #[derive(Clone)]
@@ -101,7 +113,9 @@ impl Upgrader {
         build: Option<Vec<String>>,
         preflight: Option<Vec<String>>,
         releases: Option<Arc<dyn crate::release::ReleaseSource>>,
+        installed: Option<std::path::PathBuf>,
     ) -> Self {
+        let compare_installed = installed.is_some() || build.is_none();
         let preflight = match (preflight, build.is_some()) {
             (Some(c), _) => Preflight::Command(c),
             (None, true) => Preflight::Skip,
@@ -124,7 +138,26 @@ impl Upgrader {
             releases: releases.unwrap_or_else(|| Arc::new(crate::release::CurlSource)),
             last_poll: Default::default(),
             deferred: Default::default(),
+            installed,
+            compare_installed,
         }
+    }
+
+    /// Whether the installed binary is newer than this running process: another daemon's
+    /// upgrade (or `just install`) replaced it after this one started. The commit isn't
+    /// embedded in the binary, so the file's modification time against the daemon's start is the
+    /// comparison; an unreadable file is "not newer".
+    pub fn installed_is_newer(&self, started_at: DateTime<Utc>) -> bool {
+        if !self.compare_installed {
+            return false;
+        }
+        let Ok(path) = self.installed_path() else {
+            return false;
+        };
+        std::fs::metadata(path)
+            .and_then(|m| m.modified())
+            .map(|m| DateTime::<Utc>::from(m) > started_at)
+            .unwrap_or(false)
     }
 
     pub fn releases(&self) -> Arc<dyn crate::release::ReleaseSource> {
@@ -231,6 +264,20 @@ impl Upgrader {
         };
         let _ = worktree::remove(&ws.repo, &dir, true).await;
         result
+    }
+
+    /// The path the installed binary is looked at: the test hook, else the live path.
+    fn installed_path(&self) -> std::io::Result<std::path::PathBuf> {
+        match &self.installed {
+            Some(p) => Ok(p.clone()),
+            None => crate::exe_path(),
+        }
+    }
+
+    /// Makes the rollback marker armable for an upgrade that builds nothing.
+    pub fn keep_previous_for_installed(&self, ws: &Workspace) -> Result<(), String> {
+        let path = self.installed_path().map_err(|e| e.to_string())?;
+        crate::rollback::keep_previous_or(ws, &path).map_err(|e| format!("{e:#}"))
     }
 
     /// Runs the new binary's self-check. `Err` means the daemon must stay as it is.
@@ -418,6 +465,7 @@ mod tests {
             None,
             None,
             None,
+            None,
         );
         assert!(u.poll_due());
         assert!(!u.poll_due());
@@ -451,6 +499,7 @@ mod tests {
             Arc::new(crate::ci::RealGh::new(dir.to_path_buf())),
             None,
             Some(vec!["sh".into(), script.to_string_lossy().into_owned()]),
+            None,
             None,
         );
         up.check_timeout = Duration::from_millis(500);

@@ -37,6 +37,16 @@ pub fn stash_previous(ws: &Workspace, exe: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// For an upgrade to a binary that is already installed: the running binary is gone from disk
+/// (replaced by whoever installed the new one), so keep what an earlier upgrade stashed, and with
+/// none, keep `installed` itself, so arming works and a failed start retries the same binary.
+pub fn keep_previous_or(ws: &Workspace, installed: &Path) -> anyhow::Result<()> {
+    if prev_path(ws).exists() {
+        return Ok(());
+    }
+    stash_previous(ws, installed)
+}
+
 /// Marks the coming restart as an upgrade that may need rolling back.
 pub fn arm(ws: &Workspace) -> anyhow::Result<()> {
     anyhow::ensure!(prev_path(ws).exists(), "no previous binary was kept");

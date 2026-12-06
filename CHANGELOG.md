@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A daemon older than the installed binary (another daemon built it) now restarts into it on `restart --upgrade` and, with `self_upgrade` on, at its next quiet point, with no build; "nothing to upgrade to" is said only when the installed binary isn't newer either (br-gfq7).
 - `agent rm` and the landed-branch cleanup wait for a `renew` or `resume` of the agent in flight and stop the replacement before removing the worktree, instead of deleting it under a starting `claude` and raising a false crash wake (br-kenx).
 - The orchestrator supervisor tells the human and the orchestrator when it cannot relaunch because the pane still runs something (such as a session resumed by hand), instead of going silent (br-wen8).
 - `bridle ticket edit --body`/`--body-file` on a ticket with a file is refused with the file to edit, instead of succeeding while the file stayed unchanged and the row lost its pointer to it; rows with no file take a body as before (br-v4rj).

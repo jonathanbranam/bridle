@@ -39,6 +39,7 @@ fn hooks(conclusion: &'static str, build: &str) -> bridle_daemon::Overrides {
         build: Some(vec!["sh".to_string(), "-c".to_string(), build.to_string()]),
         preflight: None,
         releases: None,
+        installed: None,
     };
     o
 }
@@ -896,6 +897,78 @@ async fn a_hung_ci_watch_does_not_stop_the_release_check() {
         (!ev.is_empty()).then_some(())
     })
     .await;
+    daemon.running.shutdown();
+    daemon.running.join().await.expect("join");
+}
+
+/// A stand-in for the installed binary, modified `offset_secs` from now (negative: before the
+/// daemon started). Never the real installed binary.
+fn installed_file(dir: &std::path::Path, offset_secs: i64) -> std::path::PathBuf {
+    let path = dir.join("installed-bridle");
+    let f = std::fs::File::create(&path).expect("create");
+    let now = std::time::SystemTime::now();
+    let when = if offset_secs >= 0 {
+        now + Duration::from_secs(offset_secs as u64)
+    } else {
+        now - Duration::from_secs((-offset_secs) as u64)
+    };
+    f.set_modified(when).expect("set mtime");
+    path
+}
+
+/// CI is red, so only the installed-binary comparison can find something newer.
+fn installed_hooks(path: std::path::PathBuf) -> bridle_daemon::Overrides {
+    let mut o = auto("true");
+    o.upgrade.gh = Some(Arc::new(FakeGh("failure")));
+    o.upgrade.installed = Some(path);
+    o
+}
+
+#[tokio::test]
+async fn restart_upgrade_goes_to_an_installed_binary_newer_than_the_running_daemon() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let o = installed_hooks(installed_file(dir.path(), 3600));
+    let (daemon, _tmp) = support::start_daemon(Some(o)).await;
+    let reply = daemon.client.restart(&upgrade()).await.expect("reply");
+    assert!(reply.message.unwrap().contains("installed binary is newer"));
+    support::wait_for("the restart", || async {
+        daemon.running.restart_requested().then_some(())
+    })
+    .await;
+    daemon.running.join().await.expect("join");
+}
+
+#[tokio::test]
+async fn restart_upgrade_with_the_installed_binary_not_newer_says_nothing_to_upgrade_to() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let o = installed_hooks(installed_file(dir.path(), -3600));
+    let (daemon, _tmp) = support::start_daemon(Some(o)).await;
+    let reply = daemon.client.restart(&upgrade()).await.expect("reply");
+    assert!(reply.message.unwrap().contains("nothing to upgrade to"));
+    assert!(!daemon.running.restart_requested());
+    daemon.running.shutdown();
+    daemon.running.join().await.expect("join");
+}
+
+#[tokio::test]
+async fn self_upgrade_restarts_into_a_newer_installed_binary_at_a_quiet_point() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let o = installed_hooks(installed_file(dir.path(), 3600));
+    let (daemon, _tmp) = support::start_daemon_with_config(Some(o), Some(SELF_UPGRADE)).await;
+    support::wait_for("the restart", || async {
+        daemon.running.restart_requested().then_some(())
+    })
+    .await;
+    daemon.running.join().await.expect("join");
+}
+
+#[tokio::test]
+async fn self_upgrade_stays_put_when_the_installed_binary_is_not_newer() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let o = installed_hooks(installed_file(dir.path(), -3600));
+    let (daemon, _tmp) = support::start_daemon_with_config(Some(o), Some(SELF_UPGRADE)).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(!daemon.running.restart_requested());
     daemon.running.shutdown();
     daemon.running.join().await.expect("join");
 }

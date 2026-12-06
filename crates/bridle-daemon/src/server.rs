@@ -5684,6 +5684,12 @@ async fn restart(
             "an upgrade is already under way",
         ));
     }
+    // A binary another daemon installed after this one started: restart into it, no build.
+    if installed_upgrade_due(&state) {
+        return Ok(Json(
+            start_installed_upgrade(&state, principal.id.clone()).await,
+        ));
+    }
     if state.self_upgrade == crate::config::SelfUpgrade::Release {
         return restart_upgrade_release(&state).await.map(Json);
     }
@@ -5721,6 +5727,49 @@ async fn restart(
         upgrade_in_background(bg, who, sha).await;
     });
     Ok(Json(reply))
+}
+
+/// The installed binary is newer than this process and hasn't already failed its self-check
+/// or restart.
+fn installed_upgrade_due(state: &AppState) -> bool {
+    state.upgrader.installed_is_newer(state.started_at)
+        && !state.upgrader.failed_before(crate::upgrade::INSTALLED)
+}
+
+/// With the upgrade slot claimed: restart into the installed binary (no build), after the same
+/// self-check a built one gets, the same drain and the same post-start check and rollback.
+async fn start_installed_upgrade(
+    state: &AppState,
+    who: String,
+) -> bridle_api::types::RestartResponse {
+    let reply = upgrade_reply(
+        state,
+        false,
+        "the installed binary is newer than the running daemon; restarting into it (no build)"
+            .to_string(),
+    )
+    .await;
+    let bg = state.clone();
+    tokio::spawn(async move {
+        let built = match bg.upgrader.keep_previous_for_installed(&bg.workspace) {
+            Ok(()) => bg
+                .upgrader
+                .check_built(&bg.workspace)
+                .await
+                .map_err(|e| format!("installed binary refused: {e}")),
+            Err(e) => Err(format!("keeping a binary to roll back to: {e}")),
+        };
+        restart_after_install(
+            &bg,
+            &who,
+            crate::upgrade::INSTALLED,
+            "installed",
+            built,
+            false,
+        )
+        .await;
+    });
+    reply
 }
 
 /// `restart --upgrade` under `self_upgrade = "release"`, with the upgrade slot claimed: the same
@@ -5798,6 +5847,16 @@ pub async fn self_upgrade_tick_at(state: &AppState, now: DateTime<Utc>) {
         return;
     }
     if !state.upgrader.claim() {
+        return;
+    }
+    if installed_upgrade_due(state) {
+        let last = crate::upgrade::last_built_at(&state.store).await;
+        if crate::upgrade::interval_passed(last, now, state.self_upgrade_min_interval) {
+            tracing::info!("self-upgrade: the installed binary is newer than this daemon");
+            start_installed_upgrade(state, "system".to_string()).await;
+        } else {
+            state.upgrader.release();
+        }
         return;
     }
     if state.self_upgrade == crate::config::SelfUpgrade::Release {
@@ -6316,7 +6375,10 @@ async fn drain_and_restart(
                 format!("not restarted: {e:#}"),
             )
         })?;
-        crate::upgrade::record_built(&state.store, sha).await;
+        // An already-installed binary has no commit to remember.
+        if sha != crate::upgrade::INSTALLED {
+            crate::upgrade::record_built(&state.store, sha).await;
+        }
     }
     // After the new binary is in place: record what it is signed as (evidence for a firewall
     // outage), and restart the other launchd jobs onto it (ticket 7bs2).

@@ -772,6 +772,7 @@ async fn start_inner(
         overrides.upgrade.build.clone(),
         overrides.upgrade.preflight.clone(),
         overrides.upgrade.releases.clone(),
+        overrides.upgrade.installed.clone(),
     );
     let ci = ci::CiWatcher::new(
         config.ci.github,
