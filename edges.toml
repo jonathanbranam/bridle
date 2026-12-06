@@ -4683,3 +4683,9 @@ from = "br-vrrc"
 to = "br-5akm"
 kind = "related"
 created_at = "2026-11-26T17:13:16.857Z"
+
+[[edge]]
+from = "br-xs25"
+to = "br-ptu8"
+kind = "related"
+created_at = "2026-12-06T17:13:33.567Z"

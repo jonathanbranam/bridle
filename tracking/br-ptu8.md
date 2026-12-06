@@ -4,7 +4,7 @@ title = "Firewall prompts still appear on every self-upgrade despite the stable 
 kind = "bug"
 state = "claimed"
 created_at = "2026-11-14T12:57:20.899Z"
-updated_at = "2026-12-06T17:12:39.865345Z"
+updated_at = "2026-12-06T17:13:12.505240Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -171,3 +171,6 @@ aide, evidence checked 2026-12-06: experiment 2 was never applied (`security dum
 
 ### note · external:orchestrator · 2026-12-06T17:12:39.865Z
 orchestrator decision (human via aide, 2026-12-06: "i haven't' seen a firewall prompt in about a week or longer"): resolve without experiment 2. Cause, as far as evidence goes: a stale ALF entry for ~/.cargo/bin/bridle (listapps said allowed, connections still timed out); the human's socketfilterfw --remove/--add/--unblockapp on 11-21 ~5:45 PM ET cleared it, and no 'cannot connect to its own address' note since 11-21 20:46Z across many self-upgrades (latest 12-06 15:55Z, new inode), with the cert still untrusted. So candidate A (untrusted leaf) is not needed for stable prompts; experiment 2 is dropped. The recovery steps go into the docs via a separate docs ticket (submitted now). If prompts return, reopen with that evidence.
+
+### note · external:aide · 2026-12-06T17:13:12.505Z · for-human
+From the human, 2026-12-06 (to aide), verbatim: "yes, resolve the firewall ticket; thx"
