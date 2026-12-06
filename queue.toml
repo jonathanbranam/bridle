@@ -1,14 +1,11 @@
 [[tier]]
-tasks = ["br-b399"]
+tasks = ["br-39e9"]
+
+[[tier]]
+tasks = ["br-xs25"]
 
 [[tier]]
 tasks = ["br-p29s"]
 
 [[tier]]
 tasks = ["br-6p6r"]
-
-[[tier]]
-tasks = ["br-ptu8"]
-
-[[tier]]
-tasks = ["br-xs25"]

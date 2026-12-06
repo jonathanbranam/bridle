@@ -29,3 +29,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-06T17:24:05.805143Z","from":"open","task":"br-xs25","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-06T17:24:07.055099Z","queue":"reprioritized"}
 {"actor":"agent:project-manager-1","at":"2026-12-06T17:29:05.939256Z","from":"open","task":"br-39e9","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-06T17:29:07.517176Z","queue":"reprioritized"}
