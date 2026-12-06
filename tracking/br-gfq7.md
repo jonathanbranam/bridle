@@ -4,7 +4,7 @@ title = "Daemons never restart into a newer installed binary built by another da
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-06T14:51:09.858Z"
-updated_at = "2026-12-06T15:36:07.080163Z"
+updated_at = "2026-12-06T15:36:28.419181Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -69,3 +69,6 @@ done: restart --upgrade and self_upgrade restart into a newer installed binary; 
 
 ### note · agent:manager-1 · 2026-12-06T15:36:07.080Z
 integrated: ef2285d70887eedec4b41a31e61c73d3d8a17fd3 (branch bridle/gfq7)
+
+### note · agent:manager-1 · 2026-12-06T15:36:28.419Z
+cleanup: removed agent gfq7, origin branch bridle/gfq7, branch bridle/gfq7
