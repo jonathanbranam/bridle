@@ -21,3 +21,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-06T16:21:05.630206Z","from":"open","task":"br-b399","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-06T16:21:08.099789Z","queue":"reprioritized"}
 {"actor":"agent:b399","at":"2026-12-06T16:45:03.302366Z","from":"claimed","task":"br-b399","to":"built"}
+{"actor":"agent:manager-1","at":"2026-12-06T16:45:13.651473Z","from":"built","task":"br-b399","to":"integrated"}
