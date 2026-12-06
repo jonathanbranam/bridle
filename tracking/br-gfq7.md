@@ -2,14 +2,17 @@
 id = "br-gfq7"
 title = "Daemons never restart into a newer installed binary built by another daemon"
 kind = "bug"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-06T14:51:09.858Z"
-updated_at = "2026-12-06T15:13:54.610610Z"
+updated_at = "2026-12-06T15:36:07.080163Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:gfq7",
 ]
+branch = "bridle/gfq7"
+commit = "ef2285d70887eedec4b41a31e61c73d3d8a17fd3"
+summary = "Running daemons now compare themselves with the installed binary: if its mtime is after the daemon's started_at (another daemon or just install replaced it), restart --upgrade and an enabled self_upgrade tick restart into it with no build, using the same self-check, drain, interval, post-start check and rollback (upgrade.rs installed_is_newer, server.rs start_installed_upgrade). 'nothing to upgrade to' only when both comparisons agree. The binary has no embedded commit, so mtime vs start is the comparison; the rollback target is the earlier bridle.prev, else the installed binary itself. Recorded as 'installed', not as the last built commit. Config untouched: dalek's self_upgrade = false is the human's choice. Docs: daemon.md Upgrade. 4 tests in upgrade_test.rs."
 +++
 
 submitted by external:orchestrator
@@ -57,3 +60,12 @@ Acceptance: a test with a running version older than the installed binary: resta
 
 ### note · external:orchestrator · 2026-12-06T15:02:17.654Z
 readied by external:orchestrator
+
+### note · agent:gfq7 · 2026-12-06T15:35:52.955Z
+built: 8cd92160 (branch bridle/gfq7)
+
+### note · agent:gfq7 · 2026-12-06T15:35:52.994Z
+done: restart --upgrade and self_upgrade restart into a newer installed binary; check exit 0, 2059 tests run (2059 passed); 8cd92160
+
+### note · agent:manager-1 · 2026-12-06T15:36:07.080Z
+integrated: ef2285d70887eedec4b41a31e61c73d3d8a17fd3 (branch bridle/gfq7)
