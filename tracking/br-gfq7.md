@@ -4,7 +4,7 @@ title = "Daemons never restart into a newer installed binary built by another da
 kind = "bug"
 state = "pending"
 created_at = "2026-12-06T14:51:09.858Z"
-updated_at = "2026-12-06T14:51:09.859084Z"
+updated_at = "2026-12-06T14:51:21.508856Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 +++
@@ -40,3 +40,14 @@ didn't it happen?"
 
 ### note · external:orchestrator · 2026-12-06T14:51:09.859Z
 submitted by external:orchestrator
+
+### note · agent:project-manager-1 · 2026-12-06T14:51:21.508Z
+project-manager-1 triage: accept; real and cheap to fix. Related, all integrated: br-66qq (other daemons never upgraded), br-36dp (machine-wide self_upgrade), br-9a7b (restart --upgrade ignoring release mode), br-kf7a (concurrent self-upgrade). Not a duplicate: those don't cover a daemon older than the installed binary.
+
+Brief, once readied. Model: Sonnet. Code: the upgrade check behind 'bridle daemon restart --upgrade' and the self-upgrade loop in crates/bridle-daemon (grep 'nothing to upgrade to'), docs/design/agent-host/ upgrade doc.
+
+Build: the 'is there something newer' test compares the RUNNING daemon's version/commit with the installed binary as well as with main/release. If the installed binary is newer than the running process, restart --upgrade restarts into it (no build needed), and an enabled self_upgrade does the same at its next quiet point, honoring drain, the batching interval and the post-start health check/rollback. Only call it 'nothing to upgrade to' when both comparisons say so. The installed binary must still pass whatever self-check a built one does.
+
+Not a code bug, so not in this ticket: cause 1 (dalek's ~/.bridle/config.toml has self_upgrade = false, the human's setting). Say in the closing note that the human chose it; don't change the config.
+
+Acceptance: a test with a running version older than the installed binary: restart --upgrade restarts, and the loop restarts at a quiet point; a test that equal versions still print 'nothing to upgrade to'. CHANGELOG, upgrade docs, just check. Out of scope: other machines' config, gateway upgrades.
