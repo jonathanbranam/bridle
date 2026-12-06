@@ -2,14 +2,17 @@
 id = "br-b28q"
 title = "Flaky CI: dev_site_test two_sites_... times out waiting for the gateway (120s)"
 kind = "bug"
-state = "claimed"
+state = "built"
 created_at = "2026-12-06T19:45:59.192Z"
-updated_at = "2026-12-06T19:57:59.006844Z"
+updated_at = "2026-12-06T20:18:38.463157Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:flake",
 ]
+branch = "bridle/flake"
+commit = "3504b062"
+summary = "Dev site gateway port is now probed just before the gateway starts (a port probed before the daemons could be handed to one of them, which bind port 0, so the gateway failed to bind), and the readiness wait fails fast when the gateway exits. Change in crates/bridle/src/dev_site.rs; no test changes. Root cause inferred from code, not reproduced. 12/12 local runs passed."
 ticket = "b28q"
 +++
 
@@ -28,3 +31,12 @@ submitted by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-06T19:46:28.318Z
 readied by external:orchestrator
+
+### note · agent:flake · 2026-12-06T20:18:35.868Z
+built: 3504b062 (branch bridle/flake)
+
+### note · agent:flake · 2026-12-06T20:18:35.921Z
+done: dev site gateway port probed just before gateway start + fail-fast if it exits; check exit 0, 2060 tests passed; 3504b062
+
+### note · agent:flake · 2026-12-06T20:18:38.463Z
+Root cause: build() probed the gateway port (bind 0, release) BEFORE starting the fixture daemons, which bind 127.0.0.1:0. The OS can hand that port to a daemon (likelier on a loaded runner), so the gateway fails to bind and exits; wait_for then polled health for the full 120s because it never checked the child. Fix: probe and write config.toml just before spawning the gateway, and the wait fails at once (naming gateway.log) if the gateway exited. Inferred from the code path; not reproduced locally (CI gateway log unavailable). 12/12 local runs passed with --retries 0.
