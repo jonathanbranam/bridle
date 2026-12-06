@@ -99,3 +99,7 @@ path is never linker-signed (`bridle-<hash>`) or misnamed. A launch with another
 blocked until a dialog is answered, and `socketfilterfw --getappblocked` still says permitted. The
 daemon logs `installed binary signature before restart` and raises an incident if it cannot reach
 its own tailnet address after a start.
+
+Self-upgrade restarts only the gateway and mail bridge launchd jobs onto the new binary (`launchctl
+kickstart -k`). It never kickstarts a job running `bridle serve` (another project's daemon): that
+would SIGTERM it with no drain (br-b399). Those daemons upgrade themselves, drained.

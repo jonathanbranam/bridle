@@ -212,9 +212,23 @@ pub fn running_bridle_jobs(launchctl_list: &str) -> Vec<(u32, String)> {
         .collect()
 }
 
+/// Whether `launchctl list <label>` output shows a job running `bridle serve`, i.e. a project
+/// daemon. Decided by the job's `ProgramArguments`, not by how its process was started
+/// (`ps comm`). The gateway (`gateway`) and mail bridge (`mail run`) are not daemons.
+pub fn runs_serve(job_info: &str) -> bool {
+    let Some(rest) = job_info.split("\"ProgramArguments\" = (").nth(1) else {
+        return false;
+    };
+    let args = rest.split(");").next().unwrap_or("");
+    args.lines()
+        .any(|l| l.trim().trim_end_matches(';').trim_matches('"') == "serve")
+}
+
 /// Restarts the launchd jobs that run `exe` (gateway, mail bridge, ...) except this process,
-/// which execs itself. Called after the new binary is in place, so they start from it. Returns
-/// the labels restarted. macOS only; failures are logged, not fatal.
+/// which execs itself. Called after the new binary is in place, so they start from it. Other
+/// projects' daemons are never kickstarted: that SIGTERMs them with no drain (ticket b399);
+/// they take the new binary through their own drained self-upgrade or `bridle daemon restart`.
+/// Returns the labels restarted. macOS only; failures are logged, not fatal.
 pub fn restart_launchd_jobs(exe: &Path) -> Vec<String> {
     if !cfg!(target_os = "macos") {
         return Vec::new();
@@ -230,6 +244,14 @@ pub fn restart_launchd_jobs(exe: &Path) -> Vec<String> {
     let mut done = Vec::new();
     for (pid, label) in running_bridle_jobs(&String::from_utf8_lossy(&list.stdout)) {
         if pid == std::process::id() {
+            continue;
+        }
+        let info = Command::new("launchctl")
+            .args(["list", &label])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+            .unwrap_or_default();
+        if runs_serve(&info) {
             continue;
         }
         let comm = Command::new("ps")
@@ -400,6 +422,32 @@ mod tests {
             Some("bridle-8a9cb0")
         );
         assert_eq!(identifier_of("nothing"), None);
+    }
+
+    #[test]
+    fn project_daemons_are_told_from_gateway_and_mail_by_their_arguments() {
+        let job = |args: &[&str]| {
+            let a: String = args.iter().map(|x| format!("\t\t\"{x}\";\n")).collect();
+            format!(
+                "{{\n\t\"Label\" = \"dev.bridle.x\";\n\t\"ProgramArguments\" = (\n{a}\t);\n}}\n"
+            )
+        };
+        assert!(runs_serve(&job(&["/opt/bridle", "serve"])));
+        assert!(runs_serve(&job(&[
+            "/odd/path/not-bridle",
+            "--project",
+            "p",
+            "serve"
+        ])));
+        assert!(!runs_serve(&job(&["/opt/bridle", "gateway"])));
+        assert!(!runs_serve(&job(&[
+            "/opt/bridle",
+            "--project",
+            "p",
+            "mail",
+            "run"
+        ])));
+        assert!(!runs_serve("no such job"));
     }
 
     #[test]
