@@ -8,8 +8,17 @@ repos: [bridle]
 changes: []
 specs: []
 blocked_by: []
-related: []
+related: [br-ptu8]
 ---
 
 ## The ask
 
+Record, where the signing chain is described (CLAUDE.md signing section or docs/design, wherever br-7bs2 put it), the symptom and the recovery found on br-ptu8:
+
+- Symptom: after a self-upgrade the gateway logs "cannot connect to its own address <tailnet ip>:7878", other machines time out, yet `socketfilterfw --listapps` says bridle is "Allow incoming connections" and `--getappblocked` says permitted.
+- Recovery (the human at dalek, sudo): `/usr/libexec/ApplicationFirewall/socketfilterfw --remove ~/.cargo/bin/bridle`, then `--add` and `--unblockapp` on the same path, then `launchctl kickstart -k gui/$(id -u)/dev.bridle.gateway`.
+- Since doing that on 2026-11-21, self-upgrades (new inode each time, cert still untrusted) have not prompted.
+
+Docs only; no doctor check (YAGNI until it recurs). Model: Haiku. Out of scope: any change to signing or install code.
+
+The human, 2026-12-06 (via aide): "i haven't' seen a firewall prompt in about a week or longer". Follows br-ptu8 (resolved).
