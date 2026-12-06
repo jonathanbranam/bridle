@@ -35,3 +35,4 @@
 {"actor":"agent:unrel","at":"2026-12-06T18:05:22.862137Z","from":"claimed","task":"br-39e9","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-06T18:05:29.467628Z","from":"built","task":"br-39e9","to":"integrated"}
 {"actor":"human","at":"2026-12-06T19:26:54.549Z","from":"","task":"br-a8bu","to":"pending"}
+{"actor":"human","at":"2026-12-06T19:45:59.192Z","from":"","task":"br-b28q","to":"pending"}
