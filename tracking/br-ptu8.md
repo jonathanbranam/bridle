@@ -4,7 +4,7 @@ title = "Firewall prompts still appear on every self-upgrade despite the stable 
 kind = "bug"
 state = "claimed"
 created_at = "2026-11-14T12:57:20.899Z"
-updated_at = "2026-12-06T17:11:55.931528Z"
+updated_at = "2026-12-06T17:12:39.865345Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -168,3 +168,6 @@ From the human, 2026-12-06 (to aide), verbatim: "i haven't' seen a firewall prom
 
 ### note · external:aide · 2026-12-06T17:11:55.931Z
 aide, evidence checked 2026-12-06: experiment 2 was never applied (`security dump-trust-settings -d`: "No Trust Settings were found"), yet the gateway's "cannot connect to its own address" note last fired 2026-11-21 20:46Z, and self-upgrades since then have replaced the binary (current ~/.cargo/bin/bridle is inode 206071346, written 2026-12-06 15:55Z) with no note. The last change before the prompts stopped was the human removing and re-adding the ALF entry (socketfilterfw --remove/--add/--unblockapp, 11-21 ~5:45 PM ET), plus the br-7bs2 `-i bridle` identifier work. So the stale ALF entry looks like the cause, and cert trust isn't needed. Aide recommends: resolve ptu8 without experiment 2, and record the remove/re-add recovery (and the "listapps says allowed but connections time out" symptom) in the doctor or a doc so it can be found next time.
+
+### note · external:orchestrator · 2026-12-06T17:12:39.865Z
+orchestrator decision (human via aide, 2026-12-06: "i haven't' seen a firewall prompt in about a week or longer"): resolve without experiment 2. Cause, as far as evidence goes: a stale ALF entry for ~/.cargo/bin/bridle (listapps said allowed, connections still timed out); the human's socketfilterfw --remove/--add/--unblockapp on 11-21 ~5:45 PM ET cleared it, and no 'cannot connect to its own address' note since 11-21 20:46Z across many self-upgrades (latest 12-06 15:55Z, new inode), with the cert still untrusted. So candidate A (untrusted leaf) is not needed for stable prompts; experiment 2 is dropped. The recovery steps go into the docs via a separate docs ticket (submitted now). If prompts return, reopen with that evidence.
