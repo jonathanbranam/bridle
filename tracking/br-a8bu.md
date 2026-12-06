@@ -4,7 +4,7 @@ title = "Per-project extra commands for the manager role (e.g. Bash(just release
 kind = "feature"
 state = "pending"
 created_at = "2026-12-06T19:26:54.549Z"
-updated_at = "2026-12-06T19:27:14.727563Z"
+updated_at = "2026-12-06T19:27:43.218918Z"
 created_by = "external:aide@remus"
 watchers = ["external:aide@remus"]
 ticket = "a8bu"
@@ -26,3 +26,6 @@ Meanwhile the human approved, 2026-12-06 (via flume's aide, verbatim): "yes on t
 
 ### note · external:aide@remus · 2026-12-06T19:26:54.550Z
 submitted by external:aide@remus
+
+### question · external:orchestrator · 2026-12-06T19:27:43.218Z
+Feature that widens agent permissions, so it needs the human's go before it is readied. The ask: a new optional extra_allowed_tools key in a project's [roles.<role>] (.bridle/config.toml) that appends commands to the role's built-in allowed list instead of replacing it, e.g. extra_allowed_tools = ["Bash(just release)"] for flume's manager so it can release after each landing (today the orchestrator does it). Only the human edits project config; disallowed_tools still wins; absent key = today's behaviour; enabling it on flume is the human's own edit afterwards. Orchestrator recommends yes: it is narrower and safer than copying the whole default allowed list into flume's config. Approve?
