@@ -4,9 +4,10 @@ title = "Document the macOS firewall recovery: remove and re-add bridle's ALF en
 kind = "docs"
 state = "planned"
 created_at = "2026-12-06T17:12:39.901Z"
-updated_at = "2026-12-06T17:24:05.805143Z"
+updated_at = "2026-12-06T17:25:05.985592Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+summary = "Docs only. CLAUDE.md signing section (after the br-7bs2 paragraph) now records the stale macOS firewall entry after a self-upgrade: symptom (gateway cannot reach its own tailnet address, socketfilterfw says allowed and permitted) and the manual recovery (remove, --add, --unblockapp on ~/.cargo/bin/bridle, then kickstart dev.bridle.gateway), plus the 2026-11-21 date since which self-upgrades have not prompted. No doctor check, no code change. The ticket's ## The ask was already filled on this branch. CHANGELOG line under Unreleased/Internal."
 ticket = "xs25"
 +++
 
