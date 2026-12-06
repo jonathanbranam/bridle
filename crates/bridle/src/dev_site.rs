@@ -592,9 +592,6 @@ fn build(
     let exe = std::env::current_exe().context("finding the bridle binary")?;
     let home = dir.join("home");
     let password = random_password();
-    let gateway_port = probe_port()?;
-    write_home(&home, gateway_port, &password)?;
-
     let mut fixtures = Vec::new();
     for project in fixture_projects() {
         let repo = make_fixture_repo(&dir.join("projects"), project)?;
@@ -646,6 +643,10 @@ fn build(
         });
     }
 
+    // Probe the gateway's port only now: the daemons bind port 0, and a port probed before they
+    // start can be handed to one of them, so the gateway then fails to bind (br-b28q).
+    let gateway_port = probe_port()?;
+    write_home(&home, gateway_port, &password)?;
     let gateway = spawn(
         &exe,
         &["gateway"],
@@ -656,8 +657,17 @@ fn build(
     )?;
     start("gateway", gateway, procs, children)?;
     wait_for("the gateway", || {
-        http_ok(&format!("http://127.0.0.1:{gateway_port}/api/v1/health")).then_some(())
-    })?;
+        // A gateway that already exited (lost the port) will never answer: fail now, with its log.
+        if let Some(c) = children.last_mut()
+            && let Ok(Some(st)) = c.try_wait()
+        {
+            return Some(Err(anyhow!(
+                "the gateway exited ({st}); see {}",
+                dir.join("gateway.log").display()
+            )));
+        }
+        http_ok(&format!("http://127.0.0.1:{gateway_port}/api/v1/health")).then_some(Ok(()))
+    })??;
 
     let ui_port = if args.no_ui {
         None

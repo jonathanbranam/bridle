@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `bridle dev site up` probes the gateway's port just before starting it (a port probed earlier could be handed to a daemon bound to port 0, so the gateway failed to bind) and stops waiting at once if the gateway exits, instead of timing out after 120s (br-b28q)
 - Self-upgrade no longer SIGTERMs other projects' daemons with `launchctl kickstart -k` (no drain, could kill a mid-turn worker): only the gateway and mail bridge are restarted; a job running `bridle serve` is skipped, found by its launchd arguments rather than `ps comm`. Other daemons take the new binary via their own drained self-upgrade or `bridle daemon restart` (br-b399).
 - A daemon older than the installed binary (another daemon built it) now restarts into it on `restart --upgrade` and, with `self_upgrade` on, at its next quiet point, with no build; "nothing to upgrade to" is said only when the installed binary isn't newer either (br-gfq7).
 - `agent rm` and the landed-branch cleanup wait for a `renew` or `resume` of the agent in flight and stop the replacement before removing the worktree, instead of deleting it under a starting `claude` and raising a false crash wake (br-kenx).
