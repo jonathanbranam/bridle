@@ -27,3 +27,4 @@
 {"actor":"external:orchestrator","at":"2026-12-06T17:13:41.634145Z","from":"pending","task":"br-xs25","to":"open"}
 {"actor":"external:orchestrator","at":"2026-12-06T17:18:21.163442Z","from":"pending","task":"br-39e9","to":"open"}
 {"actor":"agent:project-manager-1","at":"2026-12-06T17:24:05.805143Z","from":"open","task":"br-xs25","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-06T17:24:07.055099Z","queue":"reprioritized"}
