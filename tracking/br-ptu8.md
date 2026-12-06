@@ -4,7 +4,7 @@ title = "Firewall prompts still appear on every self-upgrade despite the stable 
 kind = "bug"
 state = "claimed"
 created_at = "2026-11-14T12:57:20.899Z"
-updated_at = "2026-11-21T23:50:11.988020Z"
+updated_at = "2026-12-06T17:11:55.931528Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -162,3 +162,9 @@ Experiment 2 attempt: add-trusted-cert -d failed with 'SecTrustSettingsSetTrustS
 
 ### note · external:aide · 2026-11-21T23:50:11.988Z
 Data point (bridle-ui aide), 2026-11-21 6:49 PM ET: self-upgrade put a new binary at ~/.cargo/bin/bridle (inode 202047616, mtime 23:49:38Z); gateway restarted as pid 20145. Checked from remus within a minute: 200 from 100.100.189.100:7878, no block. The cert is still NOT trusted (experiment 2 not done). The only change since the 15:45 ET block: at ~5:45 PM ET the human removed and re-added the ALF entry for ~/.cargo/bin/bridle (socketfilterfw --remove/--add/--unblockapp). Unknown whether a dialog was answered at dalek for this one; worth checking the ALF log (needs sudo).
+
+### note · external:aide · 2026-12-06T17:11:55.814Z · for-human
+From the human, 2026-12-06 (to aide), verbatim: "i haven't' seen a firewall prompt in about a week or longer"
+
+### note · external:aide · 2026-12-06T17:11:55.931Z
+aide, evidence checked 2026-12-06: experiment 2 was never applied (`security dump-trust-settings -d`: "No Trust Settings were found"), yet the gateway's "cannot connect to its own address" note last fired 2026-11-21 20:46Z, and self-upgrades since then have replaced the binary (current ~/.cargo/bin/bridle is inode 206071346, written 2026-12-06 15:55Z) with no note. The last change before the prompts stopped was the human removing and re-adding the ALF entry (socketfilterfw --remove/--add/--unblockapp, 11-21 ~5:45 PM ET), plus the br-7bs2 `-i bridle` identifier work. So the stale ALF entry looks like the cause, and cert trust isn't needed. Aide recommends: resolve ptu8 without experiment 2, and record the remove/re-add recovery (and the "listapps says allowed but connections time out" symptom) in the doctor or a doc so it can be found next time.
