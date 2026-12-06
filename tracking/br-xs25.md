@@ -2,9 +2,9 @@
 id = "br-xs25"
 title = "Document the macOS firewall recovery: remove and re-add bridle's ALF entry"
 kind = "docs"
-state = "open"
+state = "planned"
 created_at = "2026-12-06T17:12:39.901Z"
-updated_at = "2026-12-06T17:13:41.634145Z"
+updated_at = "2026-12-06T17:24:05.805143Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "xs25"
