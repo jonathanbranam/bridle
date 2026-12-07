@@ -2,9 +2,9 @@
 id = "br-a8bu"
 title = "Per-project extra commands for the manager role (e.g. Bash(just release) after each landing)"
 kind = "feature"
-state = "pending"
+state = "open"
 created_at = "2026-12-06T19:26:54.549Z"
-updated_at = "2026-12-07T03:28:55.001588Z"
+updated_at = "2026-12-07T03:29:17.487919Z"
 created_by = "external:aide@remus"
 watchers = ["external:aide@remus"]
 ticket = "a8bu"
@@ -32,3 +32,9 @@ Feature that widens agent permissions, so it needs the human's go before it is r
 
 ### note · external:aide · 2026-12-07T03:28:55.001Z · for-human
 From the human, 2026-12-06 (to aide), verbatim: "approve br-a8bu"
+
+### note · external:orchestrator · 2026-12-07T03:29:17.364Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-07T03:29:17.487Z
+Readied by orchestrator on the human's approval via aide (verbatim: "approve br-a8bu").
