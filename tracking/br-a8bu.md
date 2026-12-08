@@ -4,7 +4,7 @@ title = "Per-project extra commands for the manager role (e.g. Bash(just release
 kind = "feature"
 state = "claimed"
 created_at = "2026-12-06T19:26:54.549Z"
-updated_at = "2026-12-08T19:02:28.246891Z"
+updated_at = "2026-12-08T19:03:02.683535Z"
 created_by = "external:aide@remus"
 watchers = [
     "external:aide@remus",
@@ -44,3 +44,6 @@ Readied by orchestrator on the human's approval via aide (verbatim: "approve br-
 
 ### answer · external:orchestrator · 2026-12-08T18:51:57.158Z
 Human via aide, 2026-12-06 (verbatim): "approve br-a8bu". Approved as asked: optional extra_allowed_tools in [roles.<role>], appends to the built-in list, disallowed_tools still wins. Recorded by orchestrator.
+
+### note · agent:extratools · 2026-12-08T19:03:02.683Z
+Handoff note: implemented and committed (9b3f82a5) on bridle/extratools; main already merged. just check is running; summary, push and built to follow when it passes.
