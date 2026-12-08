@@ -541,6 +541,12 @@ impl Role {
         if let Some(v) = raw.allowed_tools {
             self.allowed_tools = v;
         }
+        // After the replacement, so the extras land on whichever list is in force.
+        for tool in raw.extra_allowed_tools.unwrap_or_default() {
+            if !self.allowed_tools.contains(&tool) {
+                self.allowed_tools.push(tool);
+            }
+        }
         if let Some(v) = raw.tools {
             self.tools = Some(v);
         }
@@ -3266,6 +3272,8 @@ struct RawRole {
     #[serde(default)]
     allowed_tools: Option<Vec<String>>,
     #[serde(default)]
+    extra_allowed_tools: Option<Vec<String>>,
+    #[serde(default)]
     tools: Option<Vec<String>>,
     #[serde(default)]
     disallowed_tools: Option<Vec<String>>,
@@ -3868,6 +3876,42 @@ mod tests {
         // resolves "HEAD" to the integration branch for worktree roles, and
         // this custom role's workdir is "repo".
         assert_eq!(reviewer.base, "HEAD");
+    }
+
+    #[test]
+    fn extra_allowed_tools_appends_to_the_default_or_replaced_list() {
+        let defaults = Config::default();
+        let cfg = Config::parse(
+            r#"
+            [roles.manager]
+            extra_allowed_tools = ["Bash(just release)", "Read"]
+            disallowed_tools = ["Bash(just release)"]
+
+            [roles.worker]
+            allowed_tools = ["Read"]
+            extra_allowed_tools = ["Bash(just release)"]
+            "#,
+        )
+        .expect("parse");
+
+        let mut expected = defaults.roles["manager"].allowed_tools.clone();
+        expected.push("Bash(just release)".to_string());
+        let manager = &cfg.roles["manager"];
+        assert_eq!(manager.allowed_tools, expected);
+        // The deny is passed to claude alongside the allow, and a deny wins there.
+        assert!(
+            manager
+                .disallowed_tools
+                .contains(&"Bash(just release)".to_string())
+        );
+        assert_eq!(
+            cfg.roles["worker"].allowed_tools,
+            ["Read", "Bash(just release)"]
+        );
+        assert_eq!(
+            cfg.roles["orchestrator"].allowed_tools,
+            defaults.roles["orchestrator"].allowed_tools
+        );
     }
 
     #[test]

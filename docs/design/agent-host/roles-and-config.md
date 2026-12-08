@@ -94,6 +94,13 @@ start_prompt      = "Check your inbox and tell the human you're ready."   # firs
   project's `disallowed_tools` is **additive**: it extends the role's built-in
   denials rather than replacing them, so a project never needs to re-list
   what's already denied by default to add one more.
+- **`extra_allowed_tools` adds a few grants without copying the list** (br-a8bu), e.g.
+  `[roles.manager] extra_allowed_tools = ["Bash(just release)"]`. They are appended to the role's
+  built-in `allowed_tools`, or to the project's `allowed_tools` if that is set too. A matching
+  `disallowed_tools` entry still wins. It doesn't extend `tools`, so a bare built-in the role
+  lacks (e.g. `WebFetch`) must go in `tools` too. Like the other role keys, the daemon reads it
+  only from its own clone's `.bridle/config.toml` (never a worktree's) when it loads config; the
+  file is tracked in git, so review any branch that changes it before landing.
 - **`tools` removes tools; `allowed_tools` only permits them.** `tools` becomes
   `--tools`: an unlisted built-in's definition never enters the agent's context
   (about 6K tokens off a worker's first turn, docs/spikes/08-lean-context-findings.md).

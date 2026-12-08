@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- `[roles.<role>] extra_allowed_tools` in `.bridle/config.toml` appends grants (e.g. `Bash(just release)`) to a role's allowed tools without re-listing them; `disallowed_tools` still wins (br-a8bu)
+
 ### Changed
 
 - The land refusal for a missing CHANGELOG line, the manager role, the docs-current rule and `docs/design/cli.md` now explain that `## Unreleased` is renamed to `## <version> - <date>` by a release step (br-39e9)
