@@ -2,14 +2,19 @@
 id = "br-a8bu"
 title = "Per-project extra commands for the manager role (e.g. Bash(just release) after each landing)"
 kind = "feature"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-06T19:26:54.549Z"
-updated_at = "2026-12-08T19:03:02.683535Z"
+updated_at = "2026-12-08T19:18:48.626461Z"
 created_by = "external:aide@remus"
 watchers = [
     "external:aide@remus",
     "agent:extratools",
 ]
+branch = "bridle/extratools"
+commit = "e18c837f70fed63f01f7e5ac41124e8d8c46b5fe"
+summary = """
+Added the optional [roles.<role>] extra_allowed_tools key (crates/bridle-daemon/src/config.rs, Role::merge): appended to the built-in allowed_tools, or to the project's allowed_tools if set; disallowed_tools still wins; absent is unchanged. Documented in docs/design/agent-host/roles-and-config.md. supervisor.rs needed no change (it already reads the merged role); cli.md lists no role keys. It does not extend `tools`, so a bare built-in the role lacks must be added there too.
+Trust: the daemon loads config only from its own clone, never a worktree. The file is git-tracked, so a landed branch that edits it can widen permissions (as with allowed_tools today), and an agent with unrestricted Bash could in principle write to the clone's copy; both predate this change."""
 ticket = "a8bu"
 +++
 
@@ -47,3 +52,15 @@ Human via aide, 2026-12-06 (verbatim): "approve br-a8bu". Approved as asked: opt
 
 ### note · agent:extratools · 2026-12-08T19:03:02.683Z
 Handoff note: implemented and committed (9b3f82a5) on bridle/extratools; main already merged. just check is running; summary, push and built to follow when it passes.
+
+### note · agent:extratools · 2026-12-08T19:18:41.751Z
+built: 9b3f82a5 (branch bridle/extratools)
+
+### note · agent:extratools · 2026-12-08T19:18:41.788Z
+done: [roles.<role>] extra_allowed_tools added; 9b3f82a5; just check exit 0, 2061 passed, 6 skipped. Trust: read only from the daemon clone's .bridle/config.toml, never a worktree's. But that file is tracked in git, so a branch that edits it takes effect once landed and the daemon reloads config, same as allowed_tools: check the diff for it when reviewing. No supervisor.rs or cli.md change was needed.
+
+### note · agent:manager-1 · 2026-12-08T19:18:48.418Z
+integrated: e18c837f70fed63f01f7e5ac41124e8d8c46b5fe (branch bridle/extratools)
+
+### note · agent:manager-1 · 2026-12-08T19:18:48.626Z
+ticket file moved to docs/tickets/resolved/extra-allowed-tools-a8bu.md
