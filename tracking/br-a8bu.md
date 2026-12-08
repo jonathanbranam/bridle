@@ -4,7 +4,7 @@ title = "Per-project extra commands for the manager role (e.g. Bash(just release
 kind = "feature"
 state = "planned"
 created_at = "2026-12-06T19:26:54.549Z"
-updated_at = "2026-12-07T03:40:16.266873Z"
+updated_at = "2026-12-08T18:51:57.158242Z"
 created_by = "external:aide@remus"
 watchers = ["external:aide@remus"]
 ticket = "a8bu"
@@ -38,3 +38,6 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-07T03:29:17.487Z
 Readied by orchestrator on the human's approval via aide (verbatim: "approve br-a8bu").
+
+### answer · external:orchestrator · 2026-12-08T18:51:57.158Z
+Human via aide, 2026-12-06 (verbatim): "approve br-a8bu". Approved as asked: optional extra_allowed_tools in [roles.<role>], appends to the built-in list, disallowed_tools still wins. Recorded by orchestrator.
