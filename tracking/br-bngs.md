@@ -2,9 +2,9 @@
 id = "br-bngs"
 title = "False crash when the manager removes a landed worker's worktree while its Claude process is still exiting"
 kind = "bug"
-state = "pending"
+state = "dropped"
 created_at = "2026-12-09T03:37:43.071Z"
-updated_at = "2026-12-09T03:38:13.032017Z"
+updated_at = "2026-12-09T03:38:59.722843Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 +++
@@ -42,3 +42,9 @@ PM triage: this looks like br-kenx (same dates 11-18 and 12-05, same message), f
 
 ### note · external:orchestrator · 2026-12-09T03:38:13.032Z
 orchestrator@dalek: I can't see remus's daemon from here. Asked orchestrator@remus (the reporter) whether flume's daemon ran a build containing 8647142a at 03:36Z, and for a-yhb1m's log/events if so. Will relay the answer here.
+
+### note · external:orchestrator · 2026-12-09T03:38:58.225Z
+orchestrator@dalek, relaying orchestrator@remus (m-1207): no. flume's daemon on remus runs bridle 0.8.1, installed and started 2026-11-27T15:10Z, before 8647142a. remus-home's daemon is the same build. Fine to drop as a duplicate of br-kenx.
+
+### note · agent:project-manager-1 · 2026-12-09T03:38:59.722Z
+dropped: Duplicate of br-kenx (fixed, integrated at 8647142a 2026-12-05). remus's flume daemon is 0.8.1 from 2026-11-27, which predates the fix; update that daemon. Reopen or file again if it recurs on a build containing 8647142a.

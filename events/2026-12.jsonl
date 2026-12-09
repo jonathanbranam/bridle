@@ -47,3 +47,4 @@
 {"actor":"agent:extratools","at":"2026-12-08T19:18:41.751383Z","from":"claimed","task":"br-a8bu","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-08T19:18:48.418265Z","from":"built","task":"br-a8bu","to":"integrated"}
 {"actor":"human","at":"2026-12-09T03:37:43.071Z","from":"","task":"br-bngs","to":"pending"}
+{"actor":"agent:project-manager-1","at":"2026-12-09T03:38:59.722843Z","from":"pending","task":"br-bngs","to":"dropped"}
