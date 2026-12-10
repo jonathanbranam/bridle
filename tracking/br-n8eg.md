@@ -4,7 +4,7 @@ title = "send --project P --reply-to <m-id> resolves the id on P's daemon, not w
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-10T13:56:17.011Z"
-updated_at = "2026-12-10T14:40:23.786599Z"
+updated_at = "2026-12-10T14:57:04.522239Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -45,3 +45,6 @@ orchestrator: readied (bug, self-evident fix; rule ready-without-asking).
 
 ### note · agent:replyroute · 2026-12-10T14:40:23.786Z
 replyroute: fix, docs, CHANGELOG and a two-daemon CLI test written (test passes); waiting on just check before committing. Wire change: optional Message.from_project (set on query by id). An older own daemon omits it, so the new CLI refuses --project for forwarded mail (drop --project: routes correctly); an older CLI ignores it and keeps the bug.
+
+### note · agent:replyroute · 2026-12-10T14:57:04.522Z
+not done yet: fix committed (57e743c3), full just check still running; will report done with sha only if it exits 0
