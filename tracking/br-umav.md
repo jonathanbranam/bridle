@@ -2,9 +2,9 @@
 id = "br-umav"
 title = "Mail: a setting to turn off the daily digest, keeping question mails and inbound mail"
 kind = "feature"
-state = "open"
+state = "planned"
 created_at = "2026-12-10T00:43:03.834Z"
-updated_at = "2026-12-10T00:43:40.859115Z"
+updated_at = "2026-12-10T00:54:12.471398Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "umav"
