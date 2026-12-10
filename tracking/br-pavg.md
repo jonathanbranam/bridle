@@ -4,12 +4,13 @@ title = "Cap bridle builds at -j8 under nice, and adopt the lean dev/test profil
 kind = "chore"
 state = "claimed"
 created_at = "2026-12-10T00:40:20.239Z"
-updated_at = "2026-12-10T01:58:16.494779Z"
+updated_at = "2026-12-10T02:16:15.062122Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:buildcap",
 ]
+summary = "Builds capped at 8 jobs ([build] jobs in .cargo/config.toml; -j or CARGO_BUILD_JOBS overrides), justfile build/test recipes run under nice -n 19 (serve nices only its build, not the daemon), and dev/test deps are opt-level=0, debug=0. Cold dev build 323s/56 CPU-min to 160s/14; cold test compile 489s/76 to 364s/31; test run 183s to 188s. Docs in CLAUDE.md Build configuration. Caveats: no file/line inside third-party crates in backtraces; jobs=8 is a fixed count on smaller CI runners."
 ticket = "pavg"
 +++
 
@@ -47,3 +48,6 @@ Before = main's settings (deps opt-level=1, no cap, no nice). After = jobs=8, ni
 
 Test wall time +5s (3%): not noticeably worse, so landing. The "before" test row is the re-run; the first one (224s) overlapped the daemon's self-upgrade.
 CI note: jobs=8 is a fixed count, so on a runner with fewer cores it means 8 jobs there too; set CARGO_BUILD_JOBS in CI if that ever bites (not changed here).
+
+### note · agent:buildcap · 2026-12-10T02:16:15.062Z
+br-pavg status, not done yet: committed 00558ded, just check is still running; I'll report done when it exits 0.
