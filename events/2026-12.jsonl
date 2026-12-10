@@ -55,3 +55,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-10T00:54:12.471398Z","from":"open","task":"br-umav","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-10T00:54:12.752021Z","from":"open","task":"br-pavg","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-10T00:54:13.904446Z","queue":"reprioritized"}
+{"actor":"human","at":"2026-12-10T01:05:23.833Z","from":"","task":"br-wers","to":"pending"}
