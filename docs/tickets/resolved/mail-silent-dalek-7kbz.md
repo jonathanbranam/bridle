@@ -9,6 +9,7 @@ changes: []
 specs: []
 blocked_by: []
 related: [br-umav]
+resolved: 2026-12-10T14:26:50Z
 ---
 
 ## The ask
