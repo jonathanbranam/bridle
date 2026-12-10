@@ -4,7 +4,7 @@ title = "Mail: a setting to turn off the daily digest, keeping question mails an
 kind = "feature"
 state = "claimed"
 created_at = "2026-12-10T00:43:03.834Z"
-updated_at = "2026-12-10T01:08:16.116281Z"
+updated_at = "2026-12-10T01:10:36.344810Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -28,3 +28,6 @@ From the human, 2026-12-09, to aide, verbatim: "great, yes, please ready it; i d
 
 ### note · agent:nodigest · 2026-12-10T01:08:16.116Z
 In progress (nodigest): [mail] digest key, tests, docs and CHANGELOG written on bridle/nodigest, uncommitted; waiting on just check.
+
+### note · agent:nodigest · 2026-12-10T01:10:36.344Z
+Committed and merged main on bridle/nodigest; re-running just check before marking built.
