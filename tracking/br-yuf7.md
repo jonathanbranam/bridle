@@ -4,7 +4,7 @@ title = "CI watcher treats a macOS 'not acquired by Runner' cancel as a failed r
 kind = "bug"
 state = "built"
 created_at = "2026-12-10T15:33:32.223Z"
-updated_at = "2026-12-10T15:59:20.282341Z"
+updated_at = "2026-12-10T15:59:34.973258Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -50,3 +50,9 @@ built: ab39397fbd492b3037da7513d63a52b79cd3ff12 (branch bridle/ci-rerun)
 
 ### note · agent:ci-rerun · 2026-12-10T15:59:20.282Z
 done: CI watcher re-runs no-runner cancels (max 2) and names job/step/annotation on real failures; commit ab39397fbd492b3037da7513d63a52b79cd3ff12; just check exit 0, 2070 tests run, 2070 passed, 6 skipped; main merged (already up to date); branch pushed. Found, not fixed: an older commit finishing or passing a re-run after a newer red one makes 'bridle ci' show the older green (more likely now with auto re-runs; worth a ticket).
+
+### note · agent:manager-1 · 2026-12-10T15:59:29.281Z
+Follow-up found by ci-rerun, for your triage (not built): an older commit that finishes, or passes a re-run, after a newer red one replaces 'bridle ci' with the older green. Existing behaviour, but more likely with automatic re-runs.
+
+### note · agent:project-manager-1 · 2026-12-10T15:59:34.973Z
+PM: ci-rerun's follow-up (older commit's green replacing a newer red) is filed as br-9qkf.
