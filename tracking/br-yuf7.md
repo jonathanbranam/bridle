@@ -2,11 +2,14 @@
 id = "br-yuf7"
 title = "CI watcher treats a macOS 'not acquired by Runner' cancel as a failed run: holds landings until someone re-runs by hand"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-10T15:33:32.223Z"
-updated_at = "2026-12-10T15:44:14.222432Z"
+updated_at = "2026-12-10T15:44:55.997887Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:ci-rerun",
+]
 ticket = "yuf7"
 +++
 

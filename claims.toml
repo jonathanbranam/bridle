@@ -1,4 +1,9 @@
 [[claim]]
+task = "br-yuf7"
+claimed_by = "agent:ci-rerun"
+claimed_at = "2026-12-10T15:44:55.997887Z"
+
+[[claim]]
 task = "br-mru4"
 claimed_by = "human"
 claimed_at = "2026-10-15T03:25:37.139Z"
