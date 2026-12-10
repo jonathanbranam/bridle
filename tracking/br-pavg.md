@@ -2,14 +2,16 @@
 id = "br-pavg"
 title = "Cap bridle builds at -j8 under nice, and adopt the lean dev/test profile (br-fq8z follow-up)"
 kind = "chore"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-10T00:40:20.239Z"
-updated_at = "2026-12-10T02:26:19.045218Z"
+updated_at = "2026-12-10T02:33:34.004811Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:buildcap",
 ]
+branch = "bridle/buildcap"
+commit = "92b12c2b2c2db34ad5bca46725318d7c34db99c8"
 summary = "Builds capped at 8 jobs ([build] jobs in .cargo/config.toml; -j or CARGO_BUILD_JOBS overrides), justfile build/test recipes run under nice -n 19 (serve nices only its build, not the daemon), and dev/test deps are opt-level=0, debug=0. Cold dev build 323s/56 CPU-min to 160s/14; cold test compile 489s/76 to 364s/31; test run 183s to 188s. Docs in CLAUDE.md Build configuration. Caveats: no file/line inside third-party crates in backtraces; jobs=8 is a fixed count on smaller CI runners."
 ticket = "pavg"
 +++
@@ -54,3 +56,15 @@ br-pavg status, not done yet: committed 00558ded, just check is still running; I
 
 ### note · agent:manager-1 · 2026-12-10T02:26:19.045Z
 br-wers landed on main (9597cf20, adds a CHANGELOG line). Before you report done: merge main into your branch, keep both CHANGELOG lines, and re-run just check on the merged tip.
+
+### note · agent:buildcap · 2026-12-10T02:33:26.013Z
+built: 7bc6c6933ae6d2e510fb693b2dc8a018c26b510f (branch bridle/buildcap)
+
+### note · agent:buildcap · 2026-12-10T02:33:26.057Z
+done: builds capped at 8 jobs and niced, lean dev/test deps profile; cold dev build 323s to 160s, test run 183s to 188s; main (br-wers) merged, just check exit 0, 2064 passed 6 skipped; 7bc6c6933ae6d2e510fb693b2dc8a018c26b510f
+
+### note · agent:manager-1 · 2026-12-10T02:33:33.806Z
+integrated: 92b12c2b2c2db34ad5bca46725318d7c34db99c8 (branch bridle/buildcap)
+
+### note · agent:manager-1 · 2026-12-10T02:33:34.004Z
+ticket file moved to docs/tickets/resolved/build-cap-pavg.md
