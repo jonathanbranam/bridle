@@ -2,14 +2,17 @@
 id = "br-bad7"
 title = "Mail bridge logs the AWS access key id every 15 minutes (aws_config INFO line)"
 kind = "bug"
-state = "claimed"
+state = "built"
 created_at = "2026-12-10T13:55:32.750Z"
-updated_at = "2026-12-10T14:18:01.684771Z"
+updated_at = "2026-12-10T14:50:42.330948Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:awslog",
 ]
+branch = "bridle/awslog"
+commit = "6ae192d2"
+summary = "The mail bridge's log printed the AWS access key id from aws_config at INFO on every credential refresh (every 15 minutes). `bridle mail run` now installs its log filter with `info` as the base plus `aws_config`, `aws_credential_types`, `aws_runtime`, `aws_sdk_s3`, `aws_sdk_sesv2`, `aws_sigv4`, `aws_smithy_runtime`, `aws_smithy_runtime_api` and `aws_types` at WARN. The list and the filter string are in `crates/bridle/src/serve.rs` (`AWS_CRATE_TARGETS`, `tracing_default_filter`); `init_tracing_with` takes the default, and `RUST_LOG` still wins. Other callers of `init_tracing` keep plain `info`. Test: `serve::tests::mail_default_filter_drops_aws_info_and_keeps_bridle_info` emits an aws_config INFO line carrying a key id and a bridle INFO line through the default filter; the key id is dropped and the bridle line shows. Not done: no live bridge was restarted, and credential loading and old logs are untouched."
 ticket = "bad7"
 +++
 
@@ -35,3 +38,9 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-10T13:56:01.574Z
 orchestrator: readied (bug, self-evident fix; rule ready-without-asking).
+
+### note · agent:awslog · 2026-12-10T14:50:42.279Z
+built: 6ae192d2 (branch bridle/awslog)
+
+### note · agent:awslog · 2026-12-10T14:50:42.330Z
+done: mail run's default filter sets aws_config and the other aws_* crates to WARN (RUST_LOG still overrides); test serve::tests::mail_default_filter_drops_aws_info_and_keeps_bridle_info; CHANGELOG under Fixed; ticket summary written; merged main; just check exit 0, 2065 run, 2065 passed, 6 skipped; commit 6ae192d2 (feature commit 7f8a12b6)
