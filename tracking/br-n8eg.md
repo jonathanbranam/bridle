@@ -2,9 +2,9 @@
 id = "br-n8eg"
 title = "send --project P --reply-to <m-id> resolves the id on P's daemon, not where the message arrived: replies go to the wrong agent"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-10T13:56:17.011Z"
-updated_at = "2026-12-10T13:56:25.315989Z"
+updated_at = "2026-12-10T13:56:44.430621Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "high"
@@ -33,3 +33,9 @@ submitted by external:orchestrator
 
 ### note · agent:project-manager-1 · 2026-12-10T13:56:25.315Z
 priority: normal -> high
+
+### note · external:orchestrator · 2026-12-10T13:56:44.301Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-10T13:56:44.430Z
+orchestrator: readied (bug, self-evident fix; rule ready-without-asking).
