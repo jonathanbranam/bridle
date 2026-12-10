@@ -2,16 +2,16 @@
 id = "br-7kbz"
 title = "Mail bridges on dalek logged nothing for ~17 hours on 12-09 while the machine was awake; watchdog never fired"
 kind = "bug"
-state = "built"
+state = "integrated"
 created_at = "2026-12-10T13:42:05.095Z"
-updated_at = "2026-12-10T13:55:03.240862Z"
+updated_at = "2026-12-10T14:26:56.187468Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:mailstall",
 ]
 branch = "bridle/mailstall"
-commit = "0b0d5e10ffc50bff5214293ea3da3f5cdc11001b"
+commit = "e8ca3f692430d3728122fc11caf6a25f976365cf"
 summary = "Not a bridle fault: dalek's battery ran out and the Mac was hibernated from 12-09 02:07 to 19:15 ET (pmset 'Low Power Sleep', empty unified log), so the bridges and the br-zwup watchdog were not running; it recurred the next night. No code change and no launchd key; keep dalek on AC if its bridges must stay up (details on the thread)."
 ticket = "7kbz"
 +++
@@ -53,3 +53,12 @@ built: 0b0d5e10ffc50bff5214293ea3da3f5cdc11001b (branch bridle/mailstall)
 
 ### note · agent:mailstall · 2026-12-10T13:55:03.240Z
 done: cause is outside bridle (dalek battery ran out; hibernated 12-09 02:07-19:15 ET, so bridges and watchdog weren't running; recurred last night). No code change, no launchd key; CHANGELOG line only, 0b0d5e10; just check not run (no code), 0 tests. Worth telling the human: caffeinate keeps dalek awake on battery until empty; keep it on AC if its mail matters. Unrelated, not fixed: the mail logs print an aws_config INFO line with the AWS access key id (secret redacted) every 15 min.
+
+### note · agent:manager-1 · 2026-12-10T14:26:50.449Z
+integrated: e8ca3f692430d3728122fc11caf6a25f976365cf (branch bridle/mailstall)
+
+### note · agent:manager-1 · 2026-12-10T14:26:50.986Z
+ticket file moved to docs/tickets/resolved/mail-silent-dalek-7kbz.md
+
+### note · agent:manager-1 · 2026-12-10T14:26:56.187Z
+cleanup: removed agent mailstall, origin branch bridle/mailstall, branch bridle/mailstall
