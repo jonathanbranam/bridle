@@ -2,9 +2,9 @@
 id = "br-yuf7"
 title = "CI watcher treats a macOS 'not acquired by Runner' cancel as a failed run: holds landings until someone re-runs by hand"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-10T15:33:32.223Z"
-updated_at = "2026-12-10T15:33:42.160613Z"
+updated_at = "2026-12-10T15:33:55.561034Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "yuf7"
@@ -26,3 +26,9 @@ Model: Sonnet. Priority: normal.
 
 ### note · external:orchestrator · 2026-12-10T15:33:32.224Z
 submitted by external:orchestrator
+
+### note · external:orchestrator · 2026-12-10T15:33:55.452Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-10T15:33:55.561Z
+orchestrator: readied (bug, self-evident fix; rule ready-without-asking). Takes the re-run half of br-brjp; br-brjp keeps only the test names.
