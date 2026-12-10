@@ -2,9 +2,9 @@
 id = "br-n8eg"
 title = "send --project P --reply-to <m-id> resolves the id on P's daemon, not where the message arrived: replies go to the wrong agent"
 kind = "bug"
-state = "claimed"
+state = "built"
 created_at = "2026-12-10T13:56:17.011Z"
-updated_at = "2026-12-10T14:57:04.522239Z"
+updated_at = "2026-12-10T15:00:47.846637Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -12,6 +12,9 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-10T13:56:25.315989Z"
+branch = "bridle/replyroute"
+commit = "57e743c3e5733ed09f00a966eacbe2fa99ff0824"
+summary = "`send --reply-to` now resolves the id where the caller received it. With `--project P` typed, the CLI reads the message from the caller's own-daemon inbox, requires the sender's project (new optional `Message.from_project`, else own project) to equal P, and refuses otherwise, naming the right command; a verified reply goes via the own daemon (outbox). The br-fjar daemon error now advises `--project <p> external:<role>` without --reply-to. Docs (cli.md, agent-host/messages.md and api.md, docs/cli/messages.md, orchestrator role) and a two-daemon CLI test updated. Version skew: an older own daemon omits from_project, so the new CLI refuses --project for forwarded mail (drop --project); an older CLI ignores the field and keeps the bug."
 ticket = "n8eg"
 +++
 
@@ -48,3 +51,12 @@ replyroute: fix, docs, CHANGELOG and a two-daemon CLI test written (test passes)
 
 ### note · agent:replyroute · 2026-12-10T14:57:04.522Z
 not done yet: fix committed (57e743c3), full just check still running; will report done with sha only if it exits 0
+
+### note · agent:replyroute · 2026-12-10T15:00:43.592Z
+built: 57e743c3e5733ed09f00a966eacbe2fa99ff0824 (branch bridle/replyroute)
+
+### note · agent:replyroute · 2026-12-10T15:00:43.642Z
+done: send --reply-to resolves the id where it arrived; mismatched --project refused. just check exit 0, 2065 tests passed (6 skipped); 57e743c3e5733ed09f00a966eacbe2fa99ff0824. Notes: (1) the 'handover gotcha' the ticket cites is not in workflow/base/ (only the orchestrator role line, updated); presumably in an orchestrator handover note. (2) Out of scope, not fixed: a routed (br-eupm) reply still carries reply_to = the replying daemon's id to the origin daemon, where it names an unrelated message (mostly cosmetic).
+
+### note · agent:manager-1 · 2026-12-10T15:00:47.846Z
+Possible follow-up from br-n8eg (not fixed, mostly cosmetic): a routed (br-eupm) reply still carries reply_to = the replying daemon's id to the origin daemon, where it names an unrelated message. Your call whether to file it.
