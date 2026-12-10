@@ -2,14 +2,20 @@
 id = "br-yuf7"
 title = "CI watcher treats a macOS 'not acquired by Runner' cancel as a failed run: holds landings until someone re-runs by hand"
 kind = "bug"
-state = "claimed"
+state = "built"
 created_at = "2026-12-10T15:33:32.223Z"
-updated_at = "2026-12-10T15:56:40.346451Z"
+updated_at = "2026-12-10T15:59:20.282341Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:ci-rerun",
 ]
+branch = "bridle/ci-rerun"
+commit = "ab39397fbd492b3037da7513d63a52b79cd3ff12"
+summary = """
+The CI watcher (crates/bridle-daemon/src/ci.rs) now re-runs a failed run with `gh run rerun <id> --failed` when every non-success job is cancelled, ran no steps and carries the "not acquired by Runner" annotation. It reports nothing while re-running. The limit is two re-runs, counted by GitHub's run `attempt`, so it survives a daemon restart and a re-run by hand counts too. Other failures name the job, step and annotation in the manager note and the `ci_failed` wake (new `failures` field on `ci.completed`). "(job names unavailable)" happened because only jobs concluded `failure` were listed, and these are `cancelled`. Design: docs/design/agent-host/operating-model.md.
+
+Caveats: during a re-run `bridle ci` keeps the previous commit's result. Existing behaviour, not changed here: an older commit that finishes (or passes a re-run) after a newer red one replaces `bridle ci` with the older green result."""
 ticket = "yuf7"
 +++
 
@@ -38,3 +44,9 @@ orchestrator: readied (bug, self-evident fix; rule ready-without-asking). Takes 
 
 ### note · agent:ci-rerun · 2026-12-10T15:56:40.346Z
 In progress: implemented and committed (ab39397f, includes main); just check is running in the background, then summary, push, built and report.
+
+### note · agent:ci-rerun · 2026-12-10T15:59:20.243Z
+built: ab39397fbd492b3037da7513d63a52b79cd3ff12 (branch bridle/ci-rerun)
+
+### note · agent:ci-rerun · 2026-12-10T15:59:20.282Z
+done: CI watcher re-runs no-runner cancels (max 2) and names job/step/annotation on real failures; commit ab39397fbd492b3037da7513d63a52b79cd3ff12; just check exit 0, 2070 tests run, 2070 passed, 6 skipped; main merged (already up to date); branch pushed. Found, not fixed: an older commit finishing or passing a re-run after a newer red one makes 'bridle ci' show the older green (more likely now with auto re-runs; worth a ticket).
