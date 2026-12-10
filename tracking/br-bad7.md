@@ -2,9 +2,9 @@
 id = "br-bad7"
 title = "Mail bridge logs the AWS access key id every 15 minutes (aws_config INFO line)"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-10T13:55:32.750Z"
-updated_at = "2026-12-10T13:55:36.633652Z"
+updated_at = "2026-12-10T13:56:01.574714Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "bad7"
@@ -26,3 +26,9 @@ Model: Haiku (log filter change). Priority: normal.
 
 ### note · external:orchestrator · 2026-12-10T13:55:32.750Z
 submitted by external:orchestrator
+
+### note · external:orchestrator · 2026-12-10T13:56:01.445Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-10T13:56:01.574Z
+orchestrator: readied (bug, self-evident fix; rule ready-without-asking).
