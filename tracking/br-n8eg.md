@@ -2,11 +2,14 @@
 id = "br-n8eg"
 title = "send --project P --reply-to <m-id> resolves the id on P's daemon, not where the message arrived: replies go to the wrong agent"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-10T13:56:17.011Z"
-updated_at = "2026-12-10T14:07:12.795469Z"
+updated_at = "2026-12-10T14:18:00.317642Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:replyroute",
+]
 priority = "high"
 priority_at = "2026-12-10T13:56:25.315989Z"
 ticket = "n8eg"

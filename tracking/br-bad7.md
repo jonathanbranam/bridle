@@ -2,11 +2,14 @@
 id = "br-bad7"
 title = "Mail bridge logs the AWS access key id every 15 minutes (aws_config INFO line)"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-10T13:55:32.750Z"
-updated_at = "2026-12-10T14:07:13.078872Z"
+updated_at = "2026-12-10T14:18:01.684771Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:awslog",
+]
 ticket = "bad7"
 +++
 
