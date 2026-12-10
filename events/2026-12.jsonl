@@ -62,3 +62,4 @@
 {"actor":"agent:nodigest","at":"2026-12-10T01:17:13.011473Z","from":"claimed","task":"br-umav","to":"built"}
 {"actor":"agent:project-manager-1","at":"2026-12-10T01:17:14.500754Z","queue":"reprioritized"}
 {"actor":"agent:manager-1","at":"2026-12-10T01:17:18.408587Z","from":"built","task":"br-umav","to":"integrated"}
+{"actor":"agent:orchstop","at":"2026-12-10T02:25:44.573981Z","from":"claimed","task":"br-wers","to":"built"}
