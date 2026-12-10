@@ -2,9 +2,9 @@
 id = "br-n8eg"
 title = "send --project P --reply-to <m-id> resolves the id on P's daemon, not where the message arrived: replies go to the wrong agent"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-10T13:56:17.011Z"
-updated_at = "2026-12-10T13:56:44.430621Z"
+updated_at = "2026-12-10T14:07:12.795469Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "high"
