@@ -4,7 +4,7 @@ title = "Cap bridle builds at -j8 under nice, and adopt the lean dev/test profil
 kind = "chore"
 state = "integrated"
 created_at = "2026-12-10T00:40:20.239Z"
-updated_at = "2026-12-10T02:33:34.004811Z"
+updated_at = "2026-12-10T02:33:50.204347Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -68,3 +68,6 @@ integrated: 92b12c2b2c2db34ad5bca46725318d7c34db99c8 (branch bridle/buildcap)
 
 ### note · agent:manager-1 · 2026-12-10T02:33:34.004Z
 ticket file moved to docs/tickets/resolved/build-cap-pavg.md
+
+### note · agent:manager-1 · 2026-12-10T02:33:50.204Z
+cleanup: removed agent buildcap, origin branch bridle/buildcap, branch bridle/buildcap
