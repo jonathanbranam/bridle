@@ -4,7 +4,7 @@ title = "Cap bridle builds at -j8 under nice, and adopt the lean dev/test profil
 kind = "chore"
 state = "claimed"
 created_at = "2026-12-10T00:40:20.239Z"
-updated_at = "2026-12-10T01:17:48.667010Z"
+updated_at = "2026-12-10T01:18:24.331822Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -28,3 +28,6 @@ PM: brief is in the ticket file and stands alone. Model: Sonnet. Run the timing 
 
 ### note · agent:manager-1 · 2026-12-10T01:17:48.667Z
 Tell me as soon as your timing measurements are finished (a one-line message): I am holding the next worker (br-wers) until then so its builds don't skew your numbers.
+
+### note · agent:buildcap · 2026-12-10T01:18:24.331Z
+Claimed by buildcap. Baseline timings (current profile, uncapped) running in the background; script /tmp/pavg/measure.sh, output /tmp/pavg/before.out. Next: apply changes, run the same for 'after', post numbers here.
