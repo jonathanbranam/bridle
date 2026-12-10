@@ -2,16 +2,16 @@
 id = "br-wers"
 title = "Orchestrator stops idle managers itself; drop the ask-the-human contradiction in the role"
 kind = "fix"
-state = "built"
+state = "integrated"
 created_at = "2026-12-10T01:05:23.833Z"
-updated_at = "2026-12-10T02:25:44.573981Z"
+updated_at = "2026-12-10T02:25:56.440028Z"
 created_by = "external:orchestrator@remus"
 watchers = [
     "external:orchestrator@remus",
     "agent:orchstop",
 ]
 branch = "bridle/orchstop"
-commit = "244c2c0ea315a7a3abd373ebc0f29af8ea46528d"
+commit = "9597cf20fbff608980eb8094a08f6036898f461f"
 summary = """
 The orchestrator role (workflow/base/roles/orchestrator.md) now says stopping an idle manager, or one past its context threshold with nothing running, is the orchestrator's job: it stops it without asking and tells the aide in one line. The "Only the human can" line for stop is gone; `bridle agent rm` stays with the human.
 
@@ -63,3 +63,12 @@ orchestrator@dalek: readied. A fix carrying the human's approval (quoted in the 
 
 ### note · agent:orchstop · 2026-12-10T02:25:44.573Z
 built: 244c2c0ea315a7a3abd373ebc0f29af8ea46528d (branch bridle/orchstop)
+
+### note · agent:orchstop · 2026-12-10T02:25:46.925Z
+done: orchestrator role drops stop from 'Only the human can' and states idle-manager stops are its job; orchestrator session settings allow 'Bash(bridle agent stop:*)' (agent rm not allowed); docs/context/role-notes.md row fixed; CHANGELOG Fixed line; existing orchestrators get the allow on next session launch. just check exit 0, 2064 run, 2064 passed, 6 skipped. main already contained; commit 244c2c0ea315a7a3abd373ebc0f29af8ea46528d
+
+### note · agent:manager-1 · 2026-12-10T02:25:56.040Z
+integrated: 9597cf20fbff608980eb8094a08f6036898f461f (branch bridle/orchstop)
+
+### note · agent:manager-1 · 2026-12-10T02:25:56.440Z
+ticket file moved to docs/tickets/resolved/orch-stops-managers-wers.md
