@@ -49,3 +49,4 @@
 {"actor":"human","at":"2026-12-09T03:37:43.071Z","from":"","task":"br-bngs","to":"pending"}
 {"actor":"agent:project-manager-1","at":"2026-12-09T03:38:59.722843Z","from":"pending","task":"br-bngs","to":"dropped"}
 {"actor":"human","at":"2026-12-10T00:40:20.239Z","from":"","task":"br-pavg","to":"pending"}
+{"actor":"external:aide","at":"2026-12-10T00:40:32.710539Z","from":"pending","task":"br-pavg","to":"open"}

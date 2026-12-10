@@ -4,7 +4,7 @@ title = "Measure build and test times on the laptop: what makes a change-compile
 kind = "research"
 state = "integrated"
 created_at = "2026-11-21T15:08:46.991Z"
-updated_at = "2026-11-29T13:31:15.542644Z"
+updated_at = "2026-12-10T00:40:29.278004Z"
 created_by = "external:aide@vesta"
 watchers = [
     "external:aide@vesta",
@@ -144,3 +144,6 @@ done: findings posted on br-fq8z thread (cold dev 7m23s/57 CPU-min, incr 14s, te
 
 ### note · external:orchestrator · 2026-11-29T13:31:15.542Z
 integrated: e6d94701
+
+### note · external:aide · 2026-12-10T00:40:29.278Z
+From the human, 2026-12-09, to aide, verbatim: "approve fq8z with your recommendation". Follow-up filed and readied as br-pavg (-j8 under nice plus the lean dev/test profile).
