@@ -119,10 +119,23 @@ the old watcher followed only the newest tip, so commits pushed while it polled 
 reported). A commit with no runs yet is not in the list and appears on a later tick. On its
 first look (daemon start) only the newest commit is news; older ones are history. For each
 reported commit it emits `ci.completed` (`{sha, conclusion,
-url}`; `conclusion` is `success`, `failure` or `cancelled`) and remembers the result for
+url, failures}`; `conclusion` is `success`, `failure` or `cancelled`; `failures` is text on a
+failure, else null) and remembers the result for
 `bridle status`. On `failure` only, it sends a note to the first running `manager` agent (the
-human if none): "CI failed on <sha>: <failed jobs>; <url>. Don't merge until it's green." The
-job names come from `gh run view <id> --json jobs`. A missing or failing `gh` is one
+human if none): "CI failed on <sha>: <failures>; <url>. Don't merge until it's green." The
+`ci_failed` wake carries the same `failures` text. It names each job that did not succeed
+(`cancelled` ones too), its failed step or "no steps run", and its failure annotations, so no
+reader needs `gh`; they come from `gh run view <id> --json jobs` and
+`gh api repos/{owner}/{repo}/check-runs/<job id>/annotations`.
+
+**No-runner re-run** (br-yuf7). GitHub sometimes cancels a job it never gave a hosted runner
+(macOS arm64 capacity), and the run concludes `failure`. If every non-success job of a commit's
+failed runs is `cancelled`, ran no steps and has a "was not acquired by Runner" annotation, the
+daemon runs `gh run rerun <id> --failed` and reports nothing yet: no event, no wake, and
+`bridle ci` keeps its previous result. It does so at most twice per run, counted by GitHub's run
+`attempt` (so a restart does not reset it, and a re-run by hand counts too). The finished re-run
+is reported as usual; a third no-runner failure is reported, as is any other failure, jobs that
+cannot be listed, or a `gh run rerun` that errors. A missing or failing `gh run list` is one
 logged warning until the next success, and the next tick retries. The daemon's first tick
 after a restart reports the newest commit again, so a red tip is reported again then.
 `bridle ci` reads the remembered result (exit 0 only when it is `success`).

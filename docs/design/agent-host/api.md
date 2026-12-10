@@ -154,7 +154,7 @@ SSE event id:
 |---|---|
 | `daemon.started` / `daemon.stopping` | lifecycle; `stopping` data: `reason` (why: shutting down, restarting by request, restarting for an internal upgrade) and `waiters_ended` (wake long polls it ended with that reason before closing the listener) |
 | `agent.spawned` (`{role,model,cwd,branch}`) · `agent.state` (`{from,to}`) · `agent.exited` (`{code,signal,reason}`) · `agent.stalled` · `agent.orphans_killed` (`{count}`) · `agent.removed` · `agent.budget_exhausted` (`{cost_total}`) | agent lifecycle |
-| `ci.completed` (`{sha,conclusion,url}`) | GitHub Actions finished for a new integration-branch tip ([[operating-model#CI watcher\|CI watcher]]) |
+| `ci.completed` (`{sha,conclusion,url,failures}`) | GitHub Actions finished for a new integration-branch tip ([[operating-model#CI watcher\|CI watcher]]) |
 | `budget.state` (`{from,to,window,utilization,resets_at,reason}`) | the governor's state changed ([[../usage-and-budget#The budget governor\|the budget governor]]) |
 | `agent.interrupted` (`{dropped_held}`) · `agent.stop_requested` (`{now}`) · `agent.resumed` (`{from}`) · `agent.renewed` (`{from}`) | control requests, with the caller as actor |
 | `turn.started` (`{n}`) · `turn.ended` (`{n,subtype,is_error,terminal_reason,result,usage,cost_total}`, where `cost_total` is the session's cumulative cost) | turn boundaries |

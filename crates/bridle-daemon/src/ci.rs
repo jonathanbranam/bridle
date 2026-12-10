@@ -1,9 +1,10 @@
 //! CI watcher: every tick lists the integration branch's recent GitHub Actions
 //! runs (through `gh`), and for each commit whose runs have all finished emits
-//! one `ci.completed` and tells the manager if it failed. Opt-in with
-//! `[ci] github = true`; off, `tick` does nothing (tickets c8qw, ysmu).
+//! one `ci.completed` and tells the manager if it failed. A run that failed
+//! only because GitHub never gave a job a runner is re-run first (yuf7). Opt-in
+//! with `[ci] github = true`; off, `tick` does nothing (tickets c8qw, ysmu).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
@@ -24,6 +25,11 @@ pub const TICK_INTERVAL: Duration = Duration::from_secs(60);
 /// How many recent runs of the branch to look at: enough to cover every push
 /// between two ticks, and a long outage, without a huge reply.
 const RUN_LIMIT: u32 = 50;
+/// How often the watcher re-runs a run's jobs that got no runner.
+const MAX_RERUNS: u32 = 2;
+/// GitHub's annotation on a job it cancelled for lack of a hosted runner.
+const NO_RUNNER: &str = "was not acquired by Runner";
+const RUN_FIELDS: &str = "databaseId,status,conclusion,url,headSha,attempt";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,6 +43,113 @@ pub struct Run {
     /// The commit the run is for.
     #[serde(default)]
     pub head_sha: String,
+    /// 1 for the first try; each re-run keeps the run id and adds one.
+    #[serde(default)]
+    pub attempt: u32,
+}
+
+/// A job of a run that did not succeed.
+#[derive(Debug, Clone)]
+pub struct Job {
+    pub name: String,
+    pub conclusion: String,
+    /// Whether any step ran; a job that never got a runner has none.
+    pub ran_steps: bool,
+    /// The step that failed (or was cut off).
+    pub failed_step: Option<String>,
+    /// Messages of the job's failure annotations.
+    pub annotations: Vec<String>,
+}
+
+impl Job {
+    fn got_no_runner(&self) -> bool {
+        self.conclusion == "cancelled"
+            && !self.ran_steps
+            && self.annotations.iter().any(|a| a.contains(NO_RUNNER))
+    }
+
+    fn describe(&self) -> String {
+        let mut s = format!("{} {}", self.name, self.conclusion);
+        match &self.failed_step {
+            Some(step) => s.push_str(&format!(" at step '{step}'")),
+            None if !self.ran_steps => s.push_str(", no steps run"),
+            None => {}
+        }
+        if !self.annotations.is_empty() {
+            let notes: Vec<String> = self
+                .annotations
+                .iter()
+                .take(3)
+                .map(|a| a.lines().next().unwrap_or("").chars().take(200).collect())
+                .collect();
+            s.push_str(&format!(" ({})", notes.join(" | ")));
+        }
+        s
+    }
+}
+
+/// The non-success jobs in `gh run view --json jobs` output, each with its id
+/// (which is also its check run's, for the annotations).
+fn parse_jobs(out: &str) -> Result<Vec<(u64, Job)>, String> {
+    #[derive(Deserialize)]
+    struct Jobs {
+        jobs: Vec<RawJob>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct RawJob {
+        database_id: u64,
+        name: String,
+        #[serde(default)]
+        conclusion: String,
+        #[serde(default)]
+        steps: Vec<Step>,
+    }
+    #[derive(Deserialize)]
+    struct Step {
+        name: String,
+        #[serde(default)]
+        conclusion: String,
+    }
+    let jobs: Jobs = serde_json::from_str(out).map_err(|e| format!("parsing gh run view: {e}"))?;
+    Ok(jobs
+        .jobs
+        .into_iter()
+        .filter(|j| !matches!(j.conclusion.as_str(), "success" | "skipped" | "neutral"))
+        .map(|j| {
+            let step_with = |c: &str| j.steps.iter().find(|s| s.conclusion == c);
+            let failed_step = step_with("failure")
+                .or_else(|| step_with("timed_out"))
+                .or_else(|| step_with("cancelled"))
+                .map(|s| s.name.clone());
+            let job = Job {
+                ran_steps: j.steps.iter().any(|s| s.conclusion != "skipped"),
+                failed_step,
+                name: j.name,
+                conclusion: j.conclusion,
+                annotations: Vec::new(),
+            };
+            (j.database_id, job)
+        })
+        .collect())
+}
+
+/// The messages of the failure-level annotations in the check-run API's reply.
+fn parse_annotations(out: &str) -> Result<Vec<String>, String> {
+    #[derive(Deserialize)]
+    struct Annotation {
+        #[serde(default)]
+        annotation_level: String,
+        #[serde(default)]
+        message: String,
+    }
+    let all: Vec<Annotation> =
+        serde_json::from_str(out).map_err(|e| format!("parsing annotations: {e}"))?;
+    Ok(all
+        .into_iter()
+        .filter(|a| a.annotation_level == "failure")
+        .map(|a| a.message)
+        .collect())
 }
 
 /// The external tool the watcher shells out to, behind a trait so tests
@@ -46,8 +159,10 @@ pub trait Gh: Send + Sync + 'static {
     fn branch_runs(&self, branch: &str) -> Result<Vec<Run>, String>;
     /// The runs of one commit (the upgrade check asks for its CI result).
     fn runs(&self, sha: &str) -> Result<Vec<Run>, String>;
-    /// Names of the failed jobs of one run.
-    fn failed_jobs(&self, run_id: u64) -> Result<Vec<String>, String>;
+    /// The jobs of one run that did not succeed.
+    fn failed_jobs(&self, run_id: u64) -> Result<Vec<Job>, String>;
+    /// Starts another attempt of one run's non-success jobs.
+    fn rerun_failed(&self, run_id: u64) -> Result<(), String>;
 }
 
 pub struct RealGh {
@@ -89,7 +204,7 @@ impl Gh for RealGh {
                 "--limit",
                 &RUN_LIMIT.to_string(),
                 "--json",
-                "databaseId,status,conclusion,url,headSha",
+                RUN_FIELDS,
             ],
         )?;
         serde_json::from_str(&out).map_err(|e| format!("parsing gh run list: {e}"))
@@ -98,52 +213,50 @@ impl Gh for RealGh {
     fn runs(&self, sha: &str) -> Result<Vec<Run>, String> {
         let out = self.run(
             "gh",
-            &[
-                "run",
-                "list",
-                "--commit",
-                sha,
-                "--json",
-                "databaseId,status,conclusion,url,headSha",
-            ],
+            &["run", "list", "--commit", sha, "--json", RUN_FIELDS],
         )?;
         serde_json::from_str(&out).map_err(|e| format!("parsing gh run list: {e}"))
     }
 
-    fn failed_jobs(&self, run_id: u64) -> Result<Vec<String>, String> {
-        #[derive(Deserialize)]
-        struct Jobs {
-            jobs: Vec<Job>,
-        }
-        #[derive(Deserialize)]
-        struct Job {
-            name: String,
-            #[serde(default)]
-            conclusion: String,
-        }
+    fn failed_jobs(&self, run_id: u64) -> Result<Vec<Job>, String> {
         let out = self.run(
             "gh",
             &["run", "view", &run_id.to_string(), "--json", "jobs"],
         )?;
-        let jobs: Jobs =
-            serde_json::from_str(&out).map_err(|e| format!("parsing gh run view: {e}"))?;
-        Ok(jobs
-            .jobs
+        Ok(parse_jobs(&out)?
             .into_iter()
-            .filter(|j| j.conclusion == "failure")
-            .map(|j| j.name)
+            .map(|(id, mut job)| {
+                // gh fills {owner}/{repo} from the clone it runs in.
+                let path = format!("repos/{{owner}}/{{repo}}/check-runs/{id}/annotations");
+                // The job and step are still worth reporting without them.
+                match self
+                    .run("gh", &["api", &path])
+                    .and_then(|o| parse_annotations(&o))
+                {
+                    Ok(notes) => job.annotations = notes,
+                    Err(e) => tracing::warn!(error = %e, "CI watch: no annotations"),
+                }
+                job
+            })
             .collect())
     }
+
+    fn rerun_failed(&self, run_id: u64) -> Result<(), String> {
+        self.run("gh", &["run", "rerun", &run_id.to_string(), "--failed"])
+            .map(|_| ())
+    }
+}
+
+fn is_failed(run: &Run) -> bool {
+    matches!(
+        run.conclusion.as_str(),
+        "failure" | "timed_out" | "startup_failure"
+    )
 }
 
 /// The result of a commit's finished runs.
 fn conclude(runs: &[Run]) -> &'static str {
-    if runs.iter().any(|r| {
-        matches!(
-            r.conclusion.as_str(),
-            "failure" | "timed_out" | "startup_failure"
-        )
-    }) {
+    if runs.iter().any(is_failed) {
         "failure"
     } else if runs.iter().any(|r| r.conclusion == "cancelled") {
         "cancelled"
@@ -158,6 +271,9 @@ struct State {
     /// the conclusion reported (`None` for history). A re-run keeps the run id
     /// and replaces its result, so a changed conclusion is reported again.
     seen: HashMap<String, Option<&'static str>>,
+    /// `(run id, attempt)` already re-run: the list can still show the old
+    /// attempt on the next tick.
+    rerun: HashSet<(u64, u32)>,
     /// The first successful look has happened.
     started: bool,
     /// A `gh` failure was already logged; cleared by the next success,
@@ -242,9 +358,85 @@ impl CiWatcher {
                 Some(Some(prev)) if *prev == conclusion => continue,
                 _ => {}
             }
+            let mut failures = None;
+            if conclusion == "failure" {
+                let failed: Vec<&Run> = group.iter().filter(|r| is_failed(r)).collect();
+                if failed
+                    .iter()
+                    .all(|r| st.rerun.contains(&(r.database_id, r.attempt)))
+                {
+                    continue;
+                }
+                match self.rerun_or_describe(&mut st, &failed).await {
+                    Some(text) => failures = Some(text),
+                    // Re-running: nothing to report until it finishes.
+                    None => continue,
+                }
+            }
             st.seen.insert(sha.clone(), Some(conclusion));
-            self.finish(&sha, group).await;
+            self.finish(&sha, group, failures).await;
         }
+    }
+
+    /// For a commit's failed runs: re-runs them and returns `None` if they
+    /// failed only for lack of a runner and have re-runs left; otherwise says
+    /// what failed.
+    async fn rerun_or_describe(&self, st: &mut State, failed: &[&Run]) -> Option<String> {
+        let mut parts = Vec::new();
+        let mut no_runner = true;
+        for run in failed {
+            let id = run.database_id;
+            match self.blocking(move |gh| gh.failed_jobs(id)).await {
+                Ok(jobs) => {
+                    no_runner &= !jobs.is_empty() && jobs.iter().all(Job::got_no_runner);
+                    if jobs.is_empty() {
+                        parts.push(format!("run {id} {}, no failed job", run.conclusion));
+                    }
+                    parts.extend(jobs.iter().map(Job::describe));
+                }
+                Err(e) => {
+                    tracing::warn!(run = id, error = %e, "CI watch: couldn't list failed jobs");
+                    no_runner = false;
+                    parts.push(format!("(job details unavailable: {e})"));
+                }
+            }
+        }
+        if no_runner && failed.iter().all(|r| r.attempt <= MAX_RERUNS) {
+            let mut errors = Vec::new();
+            for run in failed {
+                let id = run.database_id;
+                match self.blocking(move |gh| gh.rerun_failed(id)).await {
+                    Ok(()) => {
+                        tracing::info!(
+                            run = id,
+                            attempt = run.attempt,
+                            "CI watch: no runner; re-running"
+                        );
+                        st.rerun.insert((id, run.attempt));
+                    }
+                    Err(e) => errors.push(e),
+                }
+            }
+            if errors.is_empty() {
+                return None;
+            }
+            parts.push(format!("automatic re-run failed: {}", errors.join("; ")));
+        }
+        let attempt = failed.iter().map(|r| r.attempt).max().unwrap_or(1);
+        if attempt > 1 {
+            parts.push(format!("attempt {attempt}"));
+        }
+        Some(parts.join("; "))
+    }
+
+    async fn blocking<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&dyn Gh) -> Result<T, String> + Send + 'static,
+    ) -> Result<T, String> {
+        let gh = self.0.gh.clone();
+        tokio::task::spawn_blocking(move || f(gh.as_ref()))
+            .await
+            .unwrap_or_else(|e| Err(e.to_string()))
     }
 
     /// Runs one blocking `gh`/`git` call; a failure is logged once until the
@@ -254,11 +446,7 @@ impl CiWatcher {
         st: &mut State,
         f: impl FnOnce(&dyn Gh) -> Result<T, String> + Send + 'static,
     ) -> Option<T> {
-        let gh = self.0.gh.clone();
-        let res = tokio::task::spawn_blocking(move || f(gh.as_ref()))
-            .await
-            .unwrap_or_else(|e| Err(e.to_string()));
-        match res {
+        match self.blocking(f).await {
             Ok(v) => {
                 st.warned = false;
                 Some(v)
@@ -273,20 +461,11 @@ impl CiWatcher {
         }
     }
 
-    async fn finish(&self, sha: &str, runs: Vec<Run>) {
-        let failed: Vec<&Run> = runs
-            .iter()
-            .filter(|r| {
-                matches!(
-                    r.conclusion.as_str(),
-                    "failure" | "timed_out" | "startup_failure"
-                )
-            })
-            .collect();
+    async fn finish(&self, sha: &str, runs: Vec<Run>, failures: Option<String>) {
         let conclusion = conclude(&runs);
-        let url = failed
-            .first()
-            .copied()
+        let url = runs
+            .iter()
+            .find(|r| is_failed(r))
             .or(runs.first())
             .map(|r| r.url.clone());
 
@@ -303,33 +482,14 @@ impl CiWatcher {
                 event_kind::CI_COMPLETED,
                 "system".to_string(),
                 None,
-                json!({"sha": sha, "conclusion": conclusion, "url": url}),
+                json!({"sha": sha, "conclusion": conclusion, "url": url, "failures": failures}),
             )
             .await;
-        if conclusion != "failure" {
+        let Some(failures) = failures else {
             return;
-        }
-
-        let mut jobs = Vec::new();
-        for run in &failed {
-            let id = run.database_id;
-            match tokio::task::spawn_blocking({
-                let gh = self.0.gh.clone();
-                move || gh.failed_jobs(id)
-            })
-            .await
-            {
-                Ok(Ok(names)) => jobs.extend(names),
-                _ => tracing::warn!(run = id, "CI watch: couldn't list failed jobs"),
-            }
-        }
+        };
         let body = format!(
-            "CI failed on {sha}: {}; {}. Don't merge until it's green.",
-            if jobs.is_empty() {
-                "(job names unavailable)".to_string()
-            } else {
-                jobs.join(", ")
-            },
+            "CI failed on {sha}: {failures}; {}. Don't merge until it's green.",
             url.as_deref().unwrap_or("no url"),
         );
         self.notify_manager(body).await;
@@ -377,6 +537,9 @@ mod tests {
     struct FakeGh {
         runs: Mutex<VecDeque<Result<Vec<Run>, String>>>,
         calls: Mutex<u32>,
+        /// What `failed_jobs` answers; empty means two plain failures.
+        jobs: Vec<Job>,
+        reruns: Mutex<Vec<u64>>,
     }
 
     fn pop<T: Clone>(q: &Mutex<VecDeque<T>>) -> T {
@@ -396,9 +559,48 @@ mod tests {
         fn runs(&self, _: &str) -> Result<Vec<Run>, String> {
             unreachable!("the watcher lists by branch")
         }
-        fn failed_jobs(&self, _: u64) -> Result<Vec<String>, String> {
-            Ok(vec!["test (ubuntu-latest)".to_string(), "lint".to_string()])
+        fn failed_jobs(&self, _: u64) -> Result<Vec<Job>, String> {
+            if self.jobs.is_empty() {
+                return Ok(vec![
+                    real_failure("test (ubuntu-latest)"),
+                    real_failure("lint"),
+                ]);
+            }
+            Ok(self.jobs.clone())
         }
+        fn rerun_failed(&self, id: u64) -> Result<(), String> {
+            self.reruns.lock().unwrap().push(id);
+            Ok(())
+        }
+    }
+
+    fn real_failure(name: &str) -> Job {
+        Job {
+            name: name.to_string(),
+            conclusion: "failure".to_string(),
+            ran_steps: true,
+            failed_step: Some("Run just test".to_string()),
+            annotations: vec!["Process completed with exit code 101.".to_string()],
+        }
+    }
+
+    fn no_runner_job() -> Job {
+        Job {
+            name: "check (macos-latest)".to_string(),
+            conclusion: "cancelled".to_string(),
+            ran_steps: false,
+            failed_step: None,
+            annotations: vec![
+                "The job was not acquired by Runner of type hosted even after multiple attempts"
+                    .to_string(),
+            ],
+        }
+    }
+
+    fn attempt(n: u32, status: &str, conclusion: &str) -> Result<Vec<Run>, String> {
+        let mut r = run(status, conclusion);
+        r.attempt = n;
+        Ok(vec![r])
     }
 
     fn run_for(sha: &str, id: u64, status: &str, conclusion: &str) -> Run {
@@ -408,6 +610,7 @@ mod tests {
             conclusion: conclusion.to_string(),
             url: format!("https://gh/run/{id}"),
             head_sha: sha.to_string(),
+            attempt: 1,
         }
     }
 
@@ -456,7 +659,7 @@ mod tests {
     fn script(runs: Vec<Result<Vec<Run>, String>>) -> FakeGh {
         FakeGh {
             runs: Mutex::new(runs.into()),
-            calls: Mutex::new(0),
+            ..Default::default()
         }
     }
 
@@ -564,7 +767,10 @@ mod tests {
             .unwrap();
         assert_eq!(msgs.len(), 1);
         assert!(msgs[0].body.contains("CI failed on abc"));
-        assert!(msgs[0].body.contains("test (ubuntu-latest), lint"));
+        assert!(msgs[0].body.contains(
+            "test (ubuntu-latest) failure at step 'Run just test' \
+             (Process completed with exit code 101.); lint failure"
+        ));
         assert!(msgs[0].body.contains("https://gh/run/7"));
     }
 
@@ -669,5 +875,91 @@ mod tests {
             f.watcher.tick().await;
         }
         assert_eq!(ci_events(&f.store).await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn no_runner_is_rerun_without_a_report() {
+        let mut gh = script(vec![
+            attempt(1, "completed", "failure"),
+            // The list can lag behind the re-run: not asked for twice.
+            attempt(1, "completed", "failure"),
+            attempt(2, "in_progress", ""),
+            attempt(2, "completed", "success"),
+        ]);
+        gh.jobs = vec![no_runner_job()];
+        let f = fixture(true, gh).await;
+        for _ in 0..3 {
+            f.watcher.tick().await;
+        }
+        assert_eq!(*f.gh.reruns.lock().unwrap(), [7]);
+        assert!(f.watcher.last().is_none());
+        assert!(ci_events(&f.store).await.is_empty());
+        f.watcher.tick().await;
+        assert_eq!(f.watcher.last().unwrap().conclusion, "success");
+        assert!(human_messages(&f.store).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn no_runner_is_reported_after_two_reruns() {
+        let mut gh = script(vec![
+            attempt(1, "completed", "failure"),
+            attempt(2, "completed", "failure"),
+            attempt(3, "completed", "failure"),
+        ]);
+        gh.jobs = vec![no_runner_job()];
+        let f = fixture(true, gh).await;
+        for _ in 0..5 {
+            f.watcher.tick().await;
+        }
+        assert_eq!(*f.gh.reruns.lock().unwrap(), [7, 7]);
+        assert_eq!(ci_events(&f.store).await.len(), 1);
+        let msgs = human_messages(&f.store).await;
+        assert_eq!(msgs.len(), 1);
+        assert!(msgs[0].contains("check (macos-latest) cancelled, no steps run"));
+        assert!(msgs[0].contains("not acquired by Runner"));
+        assert!(msgs[0].contains("attempt 3"));
+    }
+
+    #[tokio::test]
+    async fn a_real_failure_beside_a_no_runner_job_is_reported() {
+        let mut gh = script(vec![attempt(1, "completed", "failure")]);
+        gh.jobs = vec![no_runner_job(), real_failure("check (ubuntu-latest)")];
+        let f = fixture(true, gh).await;
+        f.watcher.tick().await;
+        assert!(f.gh.reruns.lock().unwrap().is_empty());
+        let msgs = human_messages(&f.store).await;
+        assert!(msgs[0].contains("check (ubuntu-latest) failure at step 'Run just test'"));
+        let events = ci_events(&f.store).await;
+        assert!(
+            events[0].data["failures"]
+                .as_str()
+                .unwrap()
+                .contains("at step 'Run just test'")
+        );
+    }
+
+    #[test]
+    fn parses_gh_job_and_annotation_replies() {
+        let jobs = parse_jobs(
+            r#"{"jobs":[
+                {"databaseId":1,"name":"ok","conclusion":"success","steps":[]},
+                {"databaseId":2,"name":"mac","conclusion":"cancelled","steps":[]},
+                {"databaseId":3,"name":"linux","conclusion":"failure","steps":[
+                    {"name":"checkout","conclusion":"success"},
+                    {"name":"test","conclusion":"failure"}]}]}"#,
+        )
+        .unwrap();
+        let [(2, mac), (3, linux)] = jobs.as_slice() else {
+            panic!("{jobs:?}");
+        };
+        assert!(!mac.ran_steps && mac.failed_step.is_none());
+        assert!(linux.ran_steps);
+        assert_eq!(linux.failed_step.as_deref(), Some("test"));
+        let notes = parse_annotations(
+            r#"[{"annotation_level":"failure","message":"The job was not acquired by Runner"},
+                {"annotation_level":"notice","message":"capacity"}]"#,
+        )
+        .unwrap();
+        assert_eq!(notes, ["The job was not acquired by Runner"]);
     }
 }

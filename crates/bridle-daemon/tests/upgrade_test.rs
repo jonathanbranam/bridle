@@ -9,7 +9,7 @@ use std::time::Duration;
 use bridle_api::Client;
 use bridle_api::types::{MessageQuery, RestartRequest};
 use bridle_daemon::UpgradeHooks;
-use bridle_daemon::ci::{Gh, Run};
+use bridle_daemon::ci::{Gh, Job, Run};
 
 /// Every commit has one finished run with this conclusion.
 struct FakeGh(&'static str);
@@ -25,10 +25,14 @@ impl Gh for FakeGh {
             conclusion: self.0.to_string(),
             url: String::new(),
             head_sha: String::new(),
+            attempt: 1,
         }])
     }
-    fn failed_jobs(&self, _: u64) -> Result<Vec<String>, String> {
+    fn failed_jobs(&self, _: u64) -> Result<Vec<Job>, String> {
         Ok(Vec::new())
+    }
+    fn rerun_failed(&self, _: u64) -> Result<(), String> {
+        Ok(())
     }
 }
 
@@ -880,8 +884,11 @@ impl Gh for HungGh {
     fn runs(&self, _: &str) -> Result<Vec<Run>, String> {
         Ok(Vec::new())
     }
-    fn failed_jobs(&self, _: u64) -> Result<Vec<String>, String> {
+    fn failed_jobs(&self, _: u64) -> Result<Vec<Job>, String> {
         Ok(Vec::new())
+    }
+    fn rerun_failed(&self, _: u64) -> Result<(), String> {
+        Ok(())
     }
 }
 

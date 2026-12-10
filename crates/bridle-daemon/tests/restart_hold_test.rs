@@ -12,7 +12,7 @@ use bridle_api::types::{
     SpawnRequest, When, Workdir,
 };
 use bridle_daemon::UpgradeHooks;
-use bridle_daemon::ci::{Gh, Run};
+use bridle_daemon::ci::{Gh, Job, Run};
 
 fn worker(prompt: &str) -> SpawnRequest {
     SpawnRequest {
@@ -221,10 +221,14 @@ impl Gh for GreenGh {
             conclusion: "success".to_string(),
             url: String::new(),
             head_sha: String::new(),
+            attempt: 1,
         }])
     }
-    fn failed_jobs(&self, _: u64) -> Result<Vec<String>, String> {
+    fn failed_jobs(&self, _: u64) -> Result<Vec<Job>, String> {
         Ok(Vec::new())
+    }
+    fn rerun_failed(&self, _: u64) -> Result<(), String> {
+        Ok(())
     }
 }
 

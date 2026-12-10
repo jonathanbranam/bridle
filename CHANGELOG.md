@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The CI watcher re-runs, at most twice, a run that failed only because GitHub never gave a job a hosted runner, instead of reporting `ci_failed`; a real failure's note and wake now name the job, step and annotation (cancelled jobs were dropped, hence "(job names unavailable)") (br-yuf7)
 - `bridle send --project P --reply-to <id>` no longer looks the id up on P's daemon, where it names a different message: the id is resolved where the caller received it, and a `--project` the original sender is not on is refused with nothing sent (br-n8eg)
 - `bridle mail run` quiets the AWS SDK crates (aws_config and the other aws_* crates) to WARN by default, so the AWS access key id no longer repeats in the bridge's INFO log every 15 minutes; `RUST_LOG` still overrides it (br-bad7)
 - The orchestrator stops idle managers itself, without asking the human: its session settings allow `bridle agent stop` (not `agent rm`, which stays with the human), and its role text no longer lists stopping as human-only (br-wers)

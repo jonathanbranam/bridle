@@ -597,8 +597,12 @@ impl Wakes {
             event_kind::CI_COMPLETED if d["conclusion"] == "failure" => (
                 "ci_failed",
                 format!(
-                    "CI failed on {}: {}",
+                    "CI failed on {}: {}{}",
                     d["sha"].as_str().unwrap_or("?"),
+                    d["failures"]
+                        .as_str()
+                        .map(|f| format!("{f}; "))
+                        .unwrap_or_default(),
                     d["url"].as_str().unwrap_or("no url")
                 ),
             ),
