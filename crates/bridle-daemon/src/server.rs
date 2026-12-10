@@ -1930,6 +1930,14 @@ async fn list_messages(
         .await?;
     if let Some(id) = &q.id {
         msgs.retain(|m| &m.id == id);
+        // Where a forwarded sender is, so a client can check a reply's `--project` (br-n8eg).
+        for m in &mut msgs {
+            m.from_project = state
+                .store
+                .forwarded_origin(&m.id)
+                .await?
+                .map(|(_, daemon)| daemon);
+        }
     }
     if let Some(secs) = q.since_secs {
         let cutoff =
@@ -2175,6 +2183,7 @@ fn pending_forward(
         answered_reply: None,
         answered_line: None,
         incident_task: None,
+        from_project: None,
         recipient_note: Some(format!("forwarded to its home daemon, outbox {oid}")),
     }
 }
@@ -2200,7 +2209,8 @@ async fn reply_route(state: &AppState, id: &str) -> Result<(Option<String>, Stri
             return Err(ApiError::bad_request(format!(
                 "message {id} is from {}, but no {role} session is running on this daemon \
                  ('{}'); if it came from another project's {role}, answer it there: \
-                 `bridle send --project <project> external:{role} --reply-to {id} <text>`",
+                 `bridle send --project <project> external:{role} <text>` (without --reply-to: \
+                 {id} is this daemon's id)",
                 original.from, state.project
             )));
         }

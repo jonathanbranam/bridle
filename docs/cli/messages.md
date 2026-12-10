@@ -8,7 +8,7 @@ role).
 ```
 bridle send <to> "text"                      # or --text-file F; stdin with --text-file -
 bridle send <to> --question "text"           # expects an answer
-bridle send <to> --reply-to m-0042 "text"
+bridle send --reply-to m-0042 "text"         # to the sender of m-0042; no --project
 bridle send <manager> --task <id> "done: ..."   # body goes on the task's thread; the
                                                 # recipient gets a short pointer
 bridle inbox --json                          # what's waiting for me (marks it read)

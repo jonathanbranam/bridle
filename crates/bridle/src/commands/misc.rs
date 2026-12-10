@@ -222,7 +222,6 @@ pub(super) async fn own_daemon_for_other_project(
     let Some(project) = cli.project.as_deref() else {
         return Ok(None);
     };
-    let cwd = std::env::current_dir().context("current directory")?;
     let env = ProcessEnv;
     // A direct token for that project on this machine: talk to its daemon, not the outbox.
     if discovery::direct_local_access(
@@ -235,6 +234,19 @@ pub(super) async fn own_daemon_for_other_project(
     {
         return Ok(None);
     }
+    let Some((client, own_project)) = own_daemon(cli).await? else {
+        return Ok(None);
+    };
+    if own_project.as_deref().is_none_or(|p| p == project) {
+        return Ok(None);
+    }
+    Ok(Some((client, project.to_string())))
+}
+
+/// The caller's own daemon, ignoring `--project`, and its project when it can be learned.
+async fn own_daemon(cli: &Cli) -> Result<Option<(Client, Option<String>)>, CliError> {
+    let cwd = std::env::current_dir().context("current directory")?;
+    let env = ProcessEnv;
     let Ok(own) = discovery::resolve_endpoint(cli.url.as_deref(), None, &cwd, &env) else {
         return Ok(None);
     };
@@ -252,10 +264,76 @@ pub(super) async fn own_daemon_for_other_project(
         Some(p) => Some(p),
         None => client.status().await.ok().map(|s| s.daemon.project),
     };
-    if own_project.as_deref().is_none_or(|p| p == project) {
+    Ok(Some((client, own_project)))
+}
+
+/// A message id means something only on the daemon where the caller received it: every daemon
+/// numbers its own, so P's `m-1221` is another message (br-n8eg). For `--reply-to` with a typed
+/// `--project P`, `Some((own daemon, P))` when the message is in the caller's inbox there and its
+/// sender is on P: the reply then goes through that daemon. A sender elsewhere is refused. `None`
+/// leaves the send as it is: no other daemon is involved, or the caller received the id on P.
+async fn reply_through_own_daemon(
+    cli: &Cli,
+    reply_to: Option<&str>,
+) -> Result<Option<(Client, String)>, CliError> {
+    let (Some(id), Some(project), true, None) =
+        (reply_to, cli.project.as_deref(), cli.project_flag, &cli.url)
+    else {
+        return Ok(None);
+    };
+    let Some((own, own_project)) = own_daemon(cli).await? else {
+        return Ok(None);
+    };
+    let own_project = match own_project {
+        Some(p) => p,
+        None => own.status().await?.daemon.project,
+    };
+    if own_project == project {
         return Ok(None);
     }
-    Ok(Some((client, project.to_string())))
+    let query = MessageQuery {
+        to: Some("me".to_string()),
+        id: Some(id.to_string()),
+        ..Default::default()
+    };
+    if let Some(original) = own.list_messages(&query).await?.into_iter().next() {
+        let origin = original.from_project.as_deref().unwrap_or(&own_project);
+        if origin != project {
+            return Err(CliError::Usage(format!(
+                "nothing sent: message {id} (from {}) arrived on '{own_project}' and its sender \
+                 is on '{origin}', not '{project}'. Reply with `bridle send --reply-to {id} \
+                 <text>` (no --project); to write to '{project}' about something else, leave out \
+                 --reply-to",
+                original.from
+            )));
+        }
+        return Ok(Some((own, project.to_string())));
+    }
+    // Not received here: only P's copy of the id will do, and only if it was sent to the caller.
+    let there = match direct_client(project) {
+        Some(c) => Ok(c),
+        None => client_for(cli).await,
+    };
+    if let Ok(there) = there
+        && !there.list_messages(&query).await?.is_empty()
+    {
+        return Ok(None);
+    }
+    Err(CliError::Usage(format!(
+        "nothing sent: no message {id} in your inbox on '{own_project}', and none that can be \
+         read on '{project}'. Check the id with `bridle inbox --all --json`"
+    )))
+}
+
+/// `project`'s daemon on this machine with the caller's direct token for it, if there is one.
+fn direct_client(project: &str) -> Option<Client> {
+    let (url, token) = discovery::direct_local_access(
+        &discovery::credentials_path(),
+        &discovery::list_registry(),
+        project,
+        &ProcessEnv,
+    )?;
+    Some(Client::new(url, Some(token)).with_advisor(std::env::var("BRIDLE_ADVISOR_NAME").ok()))
 }
 
 /// For `ticket submit --project <other>` when the caller can't go there itself: an agent, whose
@@ -357,9 +435,13 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
     if let Some(to) = &to {
         refuse_orchestrator_mail_off_home(cli, to)?;
     }
-    let other = match &to {
-        Some(_) => own_daemon_for_other_project(cli).await?,
-        None => None,
+    let reply_here = reply_through_own_daemon(cli, args.reply_to.as_deref()).await?;
+    let (other, reply_here) = match &to {
+        Some(_) => match reply_here {
+            Some(own) => (Some(own), None),
+            None => (own_daemon_for_other_project(cli).await?, None),
+        },
+        None => (None, reply_here),
     };
     if let Some((own, project)) = other {
         let to = to.clone().unwrap_or_default();
@@ -406,22 +488,14 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
         }
         return Ok(());
     }
-    let client = match cli
+    let direct = cli
         .project
         .as_deref()
         .filter(|_| to.is_some())
-        .and_then(|p| {
-            discovery::direct_local_access(
-                &discovery::credentials_path(),
-                &discovery::list_registry(),
-                p,
-                &ProcessEnv,
-            )
-        }) {
         // Not client_for: $BRIDLE_URL would send it to the own daemon.
-        Some((url, token)) => {
-            Client::new(url, Some(token)).with_advisor(std::env::var("BRIDLE_ADVISOR_NAME").ok())
-        }
+        .and_then(direct_client);
+    let client = match reply_here.map(|(own, _)| own).or(direct) {
+        Some(c) => c,
         None => client_for(cli).await?,
     };
     let req = SendRequest {

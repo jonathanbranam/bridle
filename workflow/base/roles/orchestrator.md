@@ -52,7 +52,8 @@ ticket needs the human, with `bridle ticket new "[at restart] <what>" -k chore -
   `queued`, `arrived` or `delivered`, and `bridle status` has an `outbox` line when mail to
   another daemon is waiting.
 - **Always answer a message with `--reply-to`:** `bridle send --reply-to <m-id> "..."`, no
-  recipient. It goes to the principal that sent that message, on the daemon it sent from. Never
+  recipient and no `--project` (the id is your own daemon's; a `--project` the sender is not on
+  is refused). It goes to the principal that sent that message, on the daemon it sent from. Never
   answer by sending to the bare role (`external:aide`): you run on `<host>-home`, where no aide
   listens, and every project's aide has the same name, so the reply sits unread. If the reply
   can't be routed the send fails and prints the command that works; use it.

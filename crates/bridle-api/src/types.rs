@@ -859,6 +859,10 @@ pub struct Message {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "incident_ticket")]
     pub incident_task: Option<String>,
+    /// The project the sender is on, for mail forwarded here from another daemon. Set only when
+    /// one message is asked for by id (`MessageQuery::id`); `None` for a sender on this daemon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_project: Option<String>,
     /// Set only on a send response: the named recipient isn't running, so the message waits in
     /// its inbox for its next session. Not stored.
     #[serde(default, skip_serializing_if = "Option::is_none")]

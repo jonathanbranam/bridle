@@ -2239,3 +2239,162 @@ fn a_typed_project_beats_an_inherited_bridle_url() {
     assert!(ok, "env-only submit failed: {err}");
     assert!(titles(&alpha).contains("env-only"));
 }
+
+/// `run_cli` as an external principal whose own daemon is `own`, from outside any workspace.
+fn run_as(root: &Path, home: &Path, who: &str, own: &str, args: &[&str]) -> (bool, String, String) {
+    let mut cmd = Command::new(bridle_bin());
+    cmd.args(args).current_dir(root).env("BRIDLE_HOME", home);
+    strip_bridle_env(&mut cmd);
+    cmd.env_remove("BRIDLE_ADVISOR_NAME")
+        .env("BRIDLE_AS", who)
+        .env("BRIDLE_PROJECT", own);
+    let out = cmd.output().expect("run bridle");
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+fn inbox_of(root: &Path, home: &Path, who: &str, project: &str) -> Vec<serde_json::Value> {
+    let (ok, out, err) = run_as(root, home, who, project, &["inbox", "--all", "--json"]);
+    assert!(ok, "inbox: {err}");
+    let v: serde_json::Value = serde_json::from_str(&out).expect("inbox json");
+    v["messages"].as_array().expect("messages").clone()
+}
+
+/// br-n8eg: two daemons whose message ids collide. A reply to forwarded mail reaches its sender
+/// with or without `--project`; a `--project` the sender is not on is refused.
+#[test]
+fn reply_to_resolves_the_id_where_it_arrived_not_on_the_named_project() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path();
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).expect("home");
+    std::fs::write(
+        home.join("config.toml"),
+        "[machine]\nname = \"m1\"\nhome_project = \"alpha\"\n",
+    )
+    .expect("config");
+
+    let serve = |dir: &str| {
+        let ws = root.join(dir);
+        let repo = ws.join(dir);
+        init_repo(&repo);
+        let mut cmd = Command::new(bridle_bin());
+        cmd.args(["serve", "--listen", "127.0.0.1:0", "--repo"])
+            .arg(&repo)
+            .env("BRIDLE_CLAUDE_BIN", fake_claude_path())
+            .env("BRIDLE_HOME", &home)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::inherit());
+        strip_bridle_env(&mut cmd);
+        let mut guard = DaemonGuard(cmd.spawn().expect("spawn bridle serve"));
+        wait_for_daemon(&mut guard.0, &ws.join(".bridle/daemon.json"));
+        (guard, repo)
+    };
+    let (_a, repo_a) = serve("alpha");
+    let (_b, repo_b) = serve("beta");
+
+    let human = |repo: &Path, args: &[&str]| {
+        let (ok, out, err) = run_cli(repo, &home, args);
+        assert!(ok, "{args:?}: {out} {err}");
+        out
+    };
+    for (repo, project, who) in [
+        (&repo_a, "alpha", "orchestrator"),
+        (&repo_b, "beta", "aide"),
+    ] {
+        human(repo, &["token", "create", who]);
+        let out = human(repo, &["token", "create", "--peer", "m1", "--json"]);
+        let v: serde_json::Value = serde_json::from_str(&out).expect("peer json");
+        bridle_api::discovery::store_credential(
+            &home.join("credentials.toml"),
+            "peer",
+            project,
+            v["token"].as_str().expect("token"),
+        )
+        .expect("peer credential");
+    }
+    // beta's own m-0001, which has nothing to do with alpha's.
+    human(&repo_b, &["send", "human", "decoy"]);
+
+    let (ok, _, err) = run_as(
+        root,
+        &home,
+        "aide",
+        "beta",
+        &[
+            "--project",
+            "alpha",
+            "send",
+            "external:orchestrator",
+            "question",
+        ],
+    );
+    assert!(ok, "forward: {err}");
+    let original = wait_until("the forwarded question", || {
+        inbox_of(root, &home, "orchestrator", "alpha").pop()
+    });
+    let id = original["id"].as_str().expect("id").to_string();
+    assert_eq!(id, "m-0001", "the ids must collide");
+
+    let orch = |args: &[&str]| run_as(root, &home, "orchestrator", "alpha", args);
+    for args in [
+        vec!["send", "--reply-to", &id, "bare"],
+        vec!["--project", "beta", "send", "--reply-to", &id, "named"],
+        vec![
+            "--project",
+            "beta",
+            "send",
+            "external:aide",
+            "--reply-to",
+            &id,
+            "explicit",
+        ],
+    ] {
+        let (ok, out, err) = orch(&args);
+        assert!(ok, "{args:?}: {out} {err}");
+    }
+    let mut got = wait_until("the replies on beta", || {
+        let got = inbox_of(root, &home, "aide", "beta");
+        (got.len() >= 3).then_some(got)
+    });
+    got.sort_by_key(|m| m["body"].as_str().map(str::to_string));
+    let bodies: Vec<_> = got.iter().filter_map(|m| m["body"].as_str()).collect();
+    assert_eq!(bodies, ["bare", "explicit", "named"]);
+
+    // alpha's own message, whose id beta also has: `--project beta` must not pick beta's.
+    human(&repo_b, &["send", "human", "decoy two"]);
+    let out = human(
+        &repo_a,
+        &["send", "external:orchestrator", "local", "--json"],
+    );
+    let sent: serde_json::Value = serde_json::from_str(&out).expect("json");
+    let local = sent[0]["id"].as_str().expect("id").to_string();
+    for args in [
+        vec!["--project", "beta", "send", "--reply-to", &local, "wrong"],
+        vec![
+            "--project",
+            "beta",
+            "send",
+            "external:aide",
+            "--reply-to",
+            &local,
+            "wrong",
+        ],
+    ] {
+        let (ok, out, err) = orch(&args);
+        assert!(!ok, "{args:?} should be refused: {out}");
+        assert!(
+            err.contains(&format!("bridle send --reply-to {local}")),
+            "{err}"
+        );
+    }
+    let (ok, out, _) = orch(&["--project", "beta", "send", "--reply-to", "m-9999", "wrong"]);
+    assert!(!ok, "unknown id: {out}");
+    assert_eq!(inbox_of(root, &home, "aide", "beta").len(), 3);
+    let all = human(&repo_b, &["inbox", "--all", "--json"]);
+    assert!(!all.contains("wrong"), "{all}");
+}

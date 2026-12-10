@@ -39,6 +39,19 @@ fails at once (400/404) with the explicit `bridle send --project <daemon> <to> -
 that does work. An explicit recipient still wins. `POST /v1/messages` takes `reply_to` with no
 `to` for the same thing; `--task` is not supported on a reply to another daemon.
 
+**The id belongs to the daemon where it arrived (br-n8eg).** Every daemon numbers its own
+messages, so `--project P` must not make P look the id up. With a typed `--project P` and
+`--reply-to <id>`, where P is not the caller's own daemon (`--url`, which names a daemon outright,
+is left alone), the CLI reads `<id>` from the caller's inbox on its own daemon. `Message.from_project`
+(set only on a query by `id`) says which project a forwarded sender is on; without it the sender is
+on the own daemon. If that project is P, the reply goes through the own daemon (routed to the
+sender, or to the recipient named, via the outbox). Otherwise it is refused, naming
+`bridle send --reply-to <id> <text>`, and nothing is sent. An id that is not in the caller's own
+inbox is used on P only if P has it in the caller's inbox there (it was read there); else refused.
+Version skew: `from_project` is an added optional field. An older own daemon omits it, so the CLI
+refuses `--project` for forwarded mail too (dropping `--project` routes it correctly from br-eupm
+on); an older CLI ignores the field and still has the bug.
+
 A daemon older than br-eupm answers a bare reply with exactly "`to` is required" (current ones add "or
 `reply_to`"). The CLI treats that as a stale daemon, not a bad request: it fails naming the daemon's
 version, its own, and `bridle send <sender> --reply-to <id> <text>`, and says to restart the daemon

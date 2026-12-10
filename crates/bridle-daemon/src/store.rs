@@ -3234,6 +3234,7 @@ mod sync {
             answered_reply: row.get(14)?,
             answered_line: row.get(15)?,
             incident_task: row.get(16)?,
+            from_project: None,
             recipient_note: None,
         })
     }
@@ -3282,6 +3283,7 @@ mod sync {
             answered_reply: None,
             answered_line: None,
             incident_task: None,
+            from_project: None,
             recipient_note: None,
         })
     }
