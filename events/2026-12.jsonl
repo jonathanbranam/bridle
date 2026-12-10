@@ -72,3 +72,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-10T13:53:13.228192Z","from":"open","task":"br-7kbz","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-10T13:53:14.447003Z","queue":"reprioritized"}
 {"actor":"agent:mailstall","at":"2026-12-10T13:55:03.154509Z","from":"claimed","task":"br-7kbz","to":"built"}
+{"actor":"human","at":"2026-12-10T13:55:32.750Z","from":"","task":"br-bad7","to":"pending"}
