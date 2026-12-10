@@ -68,3 +68,4 @@
 {"actor":"agent:manager-1","at":"2026-12-10T02:33:33.806267Z","from":"built","task":"br-pavg","to":"integrated"}
 {"actor":"human","at":"2026-12-10T13:42:05.095Z","from":"","task":"br-7kbz","to":"pending"}
 {"actor":"external:aide","at":"2026-12-10T13:42:09.739197Z","from":"pending","task":"br-7kbz","to":"open"}
+{"actor":"external:orchestrator","at":"2026-12-10T13:42:22.240111Z","from":"claimed","task":"br-ptu8","to":"dropped"}

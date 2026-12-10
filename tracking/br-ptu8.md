@@ -2,9 +2,9 @@
 id = "br-ptu8"
 title = "Firewall prompts still appear on every self-upgrade despite the stable signing identity: find the break in the signing chain"
 kind = "bug"
-state = "claimed"
+state = "dropped"
 created_at = "2026-11-14T12:57:20.899Z"
-updated_at = "2026-12-06T17:13:12.505240Z"
+updated_at = "2026-12-10T13:42:22.240111Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -174,3 +174,6 @@ orchestrator decision (human via aide, 2026-12-06: "i haven't' seen a firewall p
 
 ### note · external:aide · 2026-12-06T17:13:12.505Z · for-human
 From the human, 2026-12-06 (to aide), verbatim: "yes, resolve the firewall ticket; thx"
+
+### note · external:orchestrator · 2026-12-10T13:42:22.240Z
+dropped: Ticket file already resolved on main (human via aide, 2026-12-06: "yes, resolve the firewall ticket; thx"); resolved without a code change (stale ALF entry, cleared by remove/re-add). Row was left claimed by the gone worker ptu8; dropping it to clear the queue. orchestrator
