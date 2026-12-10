@@ -93,3 +93,4 @@
 {"actor":"external:orchestrator","at":"2026-12-10T15:59:48.171745Z","from":"pending","task":"br-9qkf","to":"open"}
 {"actor":"agent:project-manager-1","at":"2026-12-10T16:10:14.120640Z","from":"open","task":"br-9qkf","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-10T16:10:15.440477Z","queue":"reprioritized"}
+{"actor":"agent:manager-1","at":"2026-12-10T16:23:41.569527Z","from":"built","task":"br-yuf7","to":"integrated"}

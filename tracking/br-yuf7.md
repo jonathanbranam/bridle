@@ -2,16 +2,16 @@
 id = "br-yuf7"
 title = "CI watcher treats a macOS 'not acquired by Runner' cancel as a failed run: holds landings until someone re-runs by hand"
 kind = "bug"
-state = "built"
+state = "integrated"
 created_at = "2026-12-10T15:33:32.223Z"
-updated_at = "2026-12-10T15:59:34.973258Z"
+updated_at = "2026-12-10T16:23:41.781645Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:ci-rerun",
 ]
 branch = "bridle/ci-rerun"
-commit = "ab39397fbd492b3037da7513d63a52b79cd3ff12"
+commit = "128b5f8bfb0af7ff1060e43279daa5cec45c2d36"
 summary = """
 The CI watcher (crates/bridle-daemon/src/ci.rs) now re-runs a failed run with `gh run rerun <id> --failed` when every non-success job is cancelled, ran no steps and carries the "not acquired by Runner" annotation. It reports nothing while re-running. The limit is two re-runs, counted by GitHub's run `attempt`, so it survives a daemon restart and a re-run by hand counts too. Other failures name the job, step and annotation in the manager note and the `ci_failed` wake (new `failures` field on `ci.completed`). "(job names unavailable)" happened because only jobs concluded `failure` were listed, and these are `cancelled`. Design: docs/design/agent-host/operating-model.md.
 
@@ -56,3 +56,9 @@ Follow-up found by ci-rerun, for your triage (not built): an older commit that f
 
 ### note · agent:project-manager-1 · 2026-12-10T15:59:34.973Z
 PM: ci-rerun's follow-up (older commit's green replacing a newer red) is filed as br-9qkf.
+
+### note · agent:manager-1 · 2026-12-10T16:23:41.569Z
+integrated: 128b5f8bfb0af7ff1060e43279daa5cec45c2d36 (branch bridle/ci-rerun)
+
+### note · agent:manager-1 · 2026-12-10T16:23:41.781Z
+ticket file moved to docs/tickets/resolved/ci-no-runner-rerun-yuf7.md
