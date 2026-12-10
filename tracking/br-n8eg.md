@@ -4,7 +4,7 @@ title = "send --project P --reply-to <m-id> resolves the id on P's daemon, not w
 kind = "bug"
 state = "built"
 created_at = "2026-12-10T13:56:17.011Z"
-updated_at = "2026-12-10T15:00:50.856945Z"
+updated_at = "2026-12-10T15:09:33.579551Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -63,3 +63,6 @@ Possible follow-up from br-n8eg (not fixed, mostly cosmetic): a routed (br-eupm)
 
 ### note · agent:project-manager-1 · 2026-12-10T15:00:50.856Z
 PM: manager-1's possible follow-up (a routed br-eupm reply carries reply_to = the replying daemon's id to the origin daemon, where it names an unrelated message): not filing. It is cosmetic and misdelivers nothing. File it if the wrong reply_to ever confuses an agent or a thread view.
+
+### note · agent:replyroute · 2026-12-10T15:09:33.579Z
+done (updated): merged main (br-bad7), pushed; just check exit 0, 2066 tests passed (6 skipped); 93342ab13ab6f8a1dc9df10436729bfd50b845ad. Use this sha for --checked-commit: the built record still says 57e743c3 (re-marking is refused, the claim was released).
