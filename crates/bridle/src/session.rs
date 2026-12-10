@@ -28,9 +28,12 @@ const FOCUS_GATE: &str =
 /// time (ticket u6w9), and reminds once to link the IDs it named (ticket 9dcz).
 const REPLY_HOOK: &str = r#""Stop":[{"hooks":[{"type":"command","command":"bridle focus reply"},{"type":"command","command":"bridle hook link-check","timeout":5}]}]"#;
 
-/// The orchestrator restarts the daemon itself (its role), which auto mode otherwise refuses
-/// (docs/context/auto-mode-blocks.md). Merged into LEAN's permissions: a second key would replace them.
-const ORCHESTRATOR_ALLOW: &str = r#""permissions":{"allow":["Bash(bridle daemon restart:*)"],"#;
+/// The orchestrator restarts the daemon and stops idle agents itself (its role), which auto mode
+/// otherwise refuses (docs/context/auto-mode-blocks.md). `agent rm` is not allowed: removing an
+/// agent with its worktree stays with the human. Merged into LEAN's permissions: a second key
+/// would replace them.
+const ORCHESTRATOR_ALLOW: &str =
+    r#""permissions":{"allow":["Bash(bridle daemon restart:*)","Bash(bridle agent stop:*)"],"#;
 
 /// The SessionStart hook records the session id (it changes on /clear). One --settings object:
 /// a second would replace it.
@@ -1198,11 +1201,11 @@ mod tests {
     }
 
     #[test]
-    fn only_the_orchestrator_may_restart_the_daemon() {
+    fn only_the_orchestrator_may_restart_the_daemon_and_stop_agents() {
         let o: serde_json::Value = serde_json::from_str(&orchestrator_settings()).expect("json");
         assert_eq!(
-            o["permissions"]["allow"][0],
-            "Bash(bridle daemon restart:*)"
+            o["permissions"]["allow"],
+            serde_json::json!(["Bash(bridle daemon restart:*)", "Bash(bridle agent stop:*)"])
         );
         assert!(o["permissions"]["deny"].is_array());
         let a: serde_json::Value = serde_json::from_str(&advisor_settings()).expect("json");

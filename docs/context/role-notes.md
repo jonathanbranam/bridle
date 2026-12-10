@@ -45,7 +45,8 @@ split above.
 | Resume `lost` workers after a restart, and tell each one | orchestrator | the daemon itself, or admin |
 | Renew contexts by hand (before htp6b) | orchestrator | done: automatic since htp6b |
 | Watch usage and budget windows | orchestrator's watcher | done in part: the budget governor |
-| Stop or remove agents (`bridle agent stop`, `bridle agent rm --delete-branch`) | human (the orchestrator's auto mode refuses) | development manager (allowed since v4nk) or admin |
+| Stop an idle manager (`bridle agent stop`) | orchestrator (allowed in its settings since br-wers) | admin |
+| Remove agents (`bridle agent rm --delete-branch`) | human | development manager (allowed since v4nk) or admin |
 | Delete merged branches | orchestrator, in bulk | development manager, at merge (already the rule) |
 | Notice everything is idle and find out why | orchestrator | admin, or the product manager |
 | Nudge a manager that asked in a `note` and went idle | orchestrator | fix the manager's prompt, or admin |

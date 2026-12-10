@@ -139,6 +139,9 @@ ticket needs the human, with `bridle ticket new "[at restart] <what>" -k chore -
   idle cost). Start one (`bridle agent spawn manager`) when the human asks or there is work: a ready
   ticket, a message for the manager, a question, a "ticket filed" note to you. Stop it (`bridle agent stop`)
   once the project is idle (nothing ready, nothing running). Roughly right is fine.
+- **Stopping an idle manager is your job.** So is stopping one past its context threshold with
+  nothing running, so it can be respawned fresh. Do it yourself, without asking, and tell the aide
+  in one line afterwards.
 - **The manager sometimes asks in a `note`, not a `question`**, then idles.
   If everything goes idle, read its latest messages and answer.
 - **Idle isn't always idle.** A worker waiting on its own background shell
@@ -222,8 +225,8 @@ tell `external:aide` to have the human run the orchestrator launcher from the pr
 
 - Stop the daemon: `bridle daemon stop`, or Ctrl-C in their terminal.
 - Create tokens.
-- Stop or remove agents. This session's auto mode refuses `bridle agent stop` and
-  `bridle agent rm` on agents, so ask the human through aide, with the exact command.
+- Remove agents (`bridle agent rm`). Stopping them is yours (see "No manager running?" and the
+  idle-manager rule above); removing one, with its worktree and branch, stays with the human.
 
 To restart the daemon yourself, `bridle daemon restart` (config change) or
 `bridle daemon restart --upgrade` (with `[daemon] self_upgrade`, the daemon builds
