@@ -91,3 +91,5 @@
 {"actor":"agent:ci-rerun","at":"2026-12-10T15:59:20.243569Z","from":"claimed","task":"br-yuf7","to":"built"}
 {"actor":"human","at":"2026-12-10T15:59:32.925Z","from":"","task":"br-9qkf","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-12-10T15:59:48.171745Z","from":"pending","task":"br-9qkf","to":"open"}
+{"actor":"agent:project-manager-1","at":"2026-12-10T16:10:14.120640Z","from":"open","task":"br-9qkf","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-10T16:10:15.440477Z","queue":"reprioritized"}
