@@ -281,12 +281,40 @@ async fn known_logged_out(cmd: std::process::Command, timeout: Duration) -> bool
 }
 
 pub(crate) fn init_tracing() {
+    init_tracing_with("info");
+}
+
+/// Installs the log subscriber. `RUST_LOG` wins when set; otherwise `default` is the filter.
+pub(crate) fn init_tracing_with(default: &str) {
     use tracing_subscriber::EnvFilter;
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default));
     let _ = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
         .try_init();
+}
+
+/// The AWS SDK crates log the access key id at INFO (aws_config, every credential refresh).
+/// Quiet them to WARN by default, so the key id stays out of the logs; RUST_LOG still overrides.
+pub(crate) const AWS_CRATE_TARGETS: &[&str] = &[
+    "aws_config",
+    "aws_credential_types",
+    "aws_runtime",
+    "aws_sdk_s3",
+    "aws_sdk_sesv2",
+    "aws_sigv4",
+    "aws_smithy_runtime",
+    "aws_smithy_runtime_api",
+    "aws_types",
+];
+
+/// `info` for everything, with the AWS crates (`extra` added) at WARN.
+pub(crate) fn tracing_default_filter(extra: &[&str]) -> String {
+    let mut s = String::from("info");
+    for t in AWS_CRATE_TARGETS.iter().chain(extra) {
+        s.push_str(&format!(",{t}=warn"));
+    }
+    s
 }
 
 fn canonical_repo(args: &ServeArgs) -> anyhow::Result<PathBuf> {
@@ -449,6 +477,38 @@ pub(crate) fn tail_of_log(path: &Path, n: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mail_default_filter_drops_aws_info_and_keeps_bridle_info() {
+        use std::sync::{Arc, Mutex};
+        #[derive(Clone, Default)]
+        struct Buf(Arc<Mutex<Vec<u8>>>);
+        impl std::io::Write for Buf {
+            fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(b);
+                Ok(b.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let filter = tracing_subscriber::EnvFilter::new(tracing_default_filter(&[]));
+        let buf = Buf::default();
+        let writer = buf.clone();
+        let sub = tracing_subscriber::fmt()
+            .with_env_filter(filter)
+            .with_ansi(false)
+            .with_writer(move || writer.clone())
+            .finish();
+        tracing::subscriber::with_default(sub, || {
+            tracing::info!(target: "aws_config", "loaded credentials for AKIAEXAMPLEKEYID");
+            tracing::info!(target: "bridle_mail", "bridle mail line");
+        });
+        let out = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
+        assert!(!out.contains("AKIAEXAMPLEKEYID"), "{out}");
+        assert!(out.contains("bridle mail line"), "{out}");
+        assert!(tracing_default_filter(&[]).contains("aws_config=warn"));
+    }
 
     #[test]
     fn project_mismatch_names_both() {

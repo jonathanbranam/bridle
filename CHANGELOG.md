@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `bridle mail run` quiets the AWS SDK crates (aws_config and the other aws_* crates) to WARN by default, so the AWS access key id no longer repeats in the bridge's INFO log every 15 minutes; `RUST_LOG` still overrides it (br-bad7)
 - The orchestrator stops idle managers itself, without asking the human: its session settings allow `bridle agent stop` (not `agent rm`, which stays with the human), and its role text no longer lists stopping as human-only (br-wers)
 - `bridle dev site up` probes the gateway's port just before starting it (a port probed earlier could be handed to a daemon bound to port 0, so the gateway failed to bind) and stops waiting at once if the gateway exits, instead of timing out after 120s (br-b28q)
 - Self-upgrade no longer SIGTERMs other projects' daemons with `launchctl kickstart -k` (no drain, could kill a mid-turn worker): only the gateway and mail bridge are restarted; a job running `bridle serve` is skipped, found by its launchd arguments rather than `ps comm`. Other daemons take the new binary via their own drained self-upgrade or `bridle daemon restart` (br-b399).
