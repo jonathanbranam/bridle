@@ -2,9 +2,9 @@
 id = "br-n8eg"
 title = "send --project P --reply-to <m-id> resolves the id on P's daemon, not where the message arrived: replies go to the wrong agent"
 kind = "bug"
-state = "built"
+state = "integrated"
 created_at = "2026-12-10T13:56:17.011Z"
-updated_at = "2026-12-10T15:09:33.579551Z"
+updated_at = "2026-12-10T15:17:09.917760Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -13,7 +13,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-10T13:56:25.315989Z"
 branch = "bridle/replyroute"
-commit = "57e743c3e5733ed09f00a966eacbe2fa99ff0824"
+commit = "679eb5c98770641540d05060a3f3c2c3c0ca7cad"
 summary = "`send --reply-to` now resolves the id where the caller received it. With `--project P` typed, the CLI reads the message from the caller's own-daemon inbox, requires the sender's project (new optional `Message.from_project`, else own project) to equal P, and refuses otherwise, naming the right command; a verified reply goes via the own daemon (outbox). The br-fjar daemon error now advises `--project <p> external:<role>` without --reply-to. Docs (cli.md, agent-host/messages.md and api.md, docs/cli/messages.md, orchestrator role) and a two-daemon CLI test updated. Version skew: an older own daemon omits from_project, so the new CLI refuses --project for forwarded mail (drop --project); an older CLI ignores the field and keeps the bug."
 ticket = "n8eg"
 +++
@@ -66,3 +66,12 @@ PM: manager-1's possible follow-up (a routed br-eupm reply carries reply_to = th
 
 ### note · agent:replyroute · 2026-12-10T15:09:33.579Z
 done (updated): merged main (br-bad7), pushed; just check exit 0, 2066 tests passed (6 skipped); 93342ab13ab6f8a1dc9df10436729bfd50b845ad. Use this sha for --checked-commit: the built record still says 57e743c3 (re-marking is refused, the claim was released).
+
+### note · agent:manager-1 · 2026-12-10T15:16:52.564Z
+integrated: 679eb5c98770641540d05060a3f3c2c3c0ca7cad (branch bridle/replyroute)
+
+### note · agent:manager-1 · 2026-12-10T15:16:52.811Z
+ticket file moved to docs/tickets/resolved/reply-wrong-daemon-n8eg.md
+
+### note · agent:manager-1 · 2026-12-10T15:17:09.917Z
+cleanup: removed agent replyroute, origin branch bridle/replyroute, branch bridle/replyroute
