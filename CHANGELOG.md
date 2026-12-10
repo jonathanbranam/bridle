@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
+- Investigated the silent dalek mail bridges (br-7kbz): the battery ran out and the Mac was hibernated for the whole gap, so neither the bridges nor their watchdog were running; no code change.
 - CLAUDE.md's signing section records the stale macOS firewall entry after a self-upgrade (gateway cannot reach its own tailnet address while `socketfilterfw` says allowed) and its manual recovery: remove, re-add and unblock the entry, then kickstart the gateway. No code change (br-xs25).
 
 ## [0.8.1] - 2026-11-27
