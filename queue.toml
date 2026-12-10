@@ -5,6 +5,9 @@ tasks = ["br-umav"]
 tasks = ["br-pavg"]
 
 [[tier]]
+tasks = ["br-wers"]
+
+[[tier]]
 tasks = ["br-p29s"]
 
 [[tier]]

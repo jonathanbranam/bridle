@@ -57,3 +57,8 @@
 {"actor":"agent:project-manager-1","at":"2026-12-10T00:54:13.904446Z","queue":"reprioritized"}
 {"actor":"human","at":"2026-12-10T01:05:23.833Z","from":"","task":"br-wers","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-12-10T01:06:00.945729Z","from":"pending","task":"br-wers","to":"open"}
+{"actor":"agent:project-manager-1","at":"2026-12-10T01:17:12.589188Z","from":"open","task":"br-wers","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-10T01:17:12.868083Z","queue":"reprioritized"}
+{"actor":"agent:nodigest","at":"2026-12-10T01:17:13.011473Z","from":"claimed","task":"br-umav","to":"built"}
+{"actor":"agent:project-manager-1","at":"2026-12-10T01:17:14.500754Z","queue":"reprioritized"}
+{"actor":"agent:manager-1","at":"2026-12-10T01:17:18.408587Z","from":"built","task":"br-umav","to":"integrated"}

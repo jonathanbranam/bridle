@@ -2,9 +2,9 @@
 id = "br-wers"
 title = "Orchestrator stops idle managers itself; drop the ask-the-human contradiction in the role"
 kind = "fix"
-state = "open"
+state = "planned"
 created_at = "2026-12-10T01:05:23.833Z"
-updated_at = "2026-12-10T01:06:06.185623Z"
+updated_at = "2026-12-10T01:17:12.589188Z"
 created_by = "external:orchestrator@remus"
 watchers = ["external:orchestrator@remus"]
 ticket = "wers"
