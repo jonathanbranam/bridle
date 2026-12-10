@@ -2,9 +2,9 @@
 id = "br-wers"
 title = "Orchestrator stops idle managers itself; drop the ask-the-human contradiction in the role"
 kind = "fix"
-state = "pending"
+state = "open"
 created_at = "2026-12-10T01:05:23.833Z"
-updated_at = "2026-12-10T01:05:30.508015Z"
+updated_at = "2026-12-10T01:06:06.185623Z"
 created_by = "external:orchestrator@remus"
 watchers = ["external:orchestrator@remus"]
 ticket = "wers"
@@ -43,3 +43,9 @@ The human, 2026-12-09 (via flume aide, verbatim), approving this direction: "Yea
 
 ### note · external:orchestrator@remus · 2026-12-10T01:05:23.834Z
 submitted by external:orchestrator@remus
+
+### note · external:orchestrator · 2026-12-10T01:06:00.945Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-10T01:06:06.185Z
+orchestrator@dalek: readied. A fix carrying the human's approval (quoted in the ticket: 'the orchestrator should have kind of broad administrative powers'; 'Can't the orchestrator stop the manager? ... let's fix that'). Rule ready-without-asking.
