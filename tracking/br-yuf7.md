@@ -4,7 +4,7 @@ title = "CI watcher treats a macOS 'not acquired by Runner' cancel as a failed r
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-10T15:33:32.223Z"
-updated_at = "2026-12-10T15:44:55.997887Z"
+updated_at = "2026-12-10T15:56:40.346451Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -35,3 +35,6 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-10T15:33:55.561Z
 orchestrator: readied (bug, self-evident fix; rule ready-without-asking). Takes the re-run half of br-brjp; br-brjp keeps only the test names.
+
+### note · agent:ci-rerun · 2026-12-10T15:56:40.346Z
+In progress: implemented and committed (ab39397f, includes main); just check is running in the background, then summary, push, built and report.
