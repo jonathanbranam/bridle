@@ -4,7 +4,7 @@ title = "Cap bridle builds at -j8 under nice, and adopt the lean dev/test profil
 kind = "chore"
 state = "claimed"
 created_at = "2026-12-10T00:40:20.239Z"
-updated_at = "2026-12-10T01:36:18.845697Z"
+updated_at = "2026-12-10T01:58:16.494779Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -34,3 +34,16 @@ Claimed by buildcap. Baseline timings (current profile, uncapped) running in the
 
 ### note · agent:buildcap · 2026-12-10T01:36:18.845Z
 Baseline (uncapped, deps opt-level=1, 16 threads): cold dev build 323s, 53.3+2.8 CPU-min, idle avg 24%; cold nextest --no-run 489s, 71.1+5.3 CPU-min, idle avg 30% (no other rustc during either). The first test run (224s, 2064 passed) overlapped the bridle daemon's self-upgrade (cargo install, from 01:34 UTC), so I'm re-running it once that finishes.
+
+### note · agent:buildcap · 2026-12-10T01:58:16.494Z
+Timings on dalek (16 threads), scratch target dirs, no other rustc running during any row below. Idle % sampled every 5 s with top.
+Before = main's settings (deps opt-level=1, no cap, no nice). After = jobs=8, nice -n 19, deps opt-level=0 + debug=0.
+
+| step | before wall / CPU-min (user+sys) / idle avg (min) | after |
+|---|---|---|
+| cold cargo build --workspace | 323s / 53.3+2.8 / 24% (0%) | 160s / 12.4+1.4 / 59% (40%) |
+| cold cargo nextest run --no-run | 489s / 71.1+5.3 / 30% (0%) | 364s / 27.2+3.5 / 56% (25%) |
+| nextest run, 2064 passed 6 skipped | 183s / 7.7+8.4 / 38% (20%) | 188s / 8.4+8.5 / 41% (26%) |
+
+Test wall time +5s (3%): not noticeably worse, so landing. The "before" test row is the re-run; the first one (224s) overlapped the daemon's self-upgrade.
+CI note: jobs=8 is a fixed count, so on a runner with fewer cores it means 8 jobs there too; set CARGO_BUILD_JOBS in CI if that ever bites (not changed here).
