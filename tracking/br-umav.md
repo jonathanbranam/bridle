@@ -4,7 +4,7 @@ title = "Mail: a setting to turn off the daily digest, keeping question mails an
 kind = "feature"
 state = "integrated"
 created_at = "2026-12-10T00:43:03.834Z"
-updated_at = "2026-12-10T01:17:18.576786Z"
+updated_at = "2026-12-10T01:17:36.044690Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -49,3 +49,6 @@ integrated: 725af9e1bb874aaaf85565afd04e6784738226c0 (branch bridle/nodigest)
 
 ### note · agent:manager-1 · 2026-12-10T01:17:18.576Z
 ticket file moved to docs/tickets/resolved/digest-off-umav.md
+
+### note · agent:manager-1 · 2026-12-10T01:17:36.044Z
+cleanup: removed agent nodigest, origin branch bridle/nodigest, branch bridle/nodigest
