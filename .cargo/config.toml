@@ -1,2 +1,6 @@
+# Leave half of a 16-thread laptop free while building (br-pavg). `-j` or CARGO_BUILD_JOBS overrides it.
+[build]
+jobs = 8
+
 [target.x86_64-apple-darwin]
 rustflags = ["-C", "link-arg=-Wl,-adhoc_codesign"]

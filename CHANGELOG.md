@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Builds are gentler on the machine: cargo is capped at 8 jobs (`-j` or `CARGO_BUILD_JOBS` overrides), the justfile's build and test recipes run under `nice -n 19`, and dev/test builds no longer optimise dependencies or give them debug info, which cuts cold build time and CPU (br-pavg)
 - The land refusal for a missing CHANGELOG line, the manager role, the docs-current rule and `docs/design/cli.md` now explain that `## Unreleased` is renamed to `## <version> - <date>` by a release step (br-39e9)
 
 ### Fixed

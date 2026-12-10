@@ -62,5 +62,7 @@ unwrap_used = "warn"
 [profile.dev]
 debug = "line-tables-only"
 
+# Dependencies unoptimised and without debug info: cheapest cold build (br-npj2, br-pavg).
 [profile.dev.package."*"]
-opt-level = 1
+opt-level = 0
+debug = 0

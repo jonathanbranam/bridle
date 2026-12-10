@@ -79,6 +79,13 @@ drives it, `bridle dev site down` stops it. See `docs/design/dev-site.md`.
 
 ## Build configuration
 
+Builds are kept off the machine's back (br-pavg). `.cargo/config.toml` caps every cargo build in the
+repo at 8 jobs (`[build] jobs = 8`): worktrees, `just`, `cargo install`, the daemon's self-upgrade.
+Override it with `-j N` or `CARGO_BUILD_JOBS=N` (CI, or when you want the whole machine). The
+justfile also runs its build and test recipes under `nice -n 19`; plain `cargo` is capped but not
+niced. Dependencies build with `opt-level = 0` and `debug = 0` in dev and test (`Cargo.toml`), so
+a debugger or backtrace has no file and line inside third-party crates.
+
 On Intel Macs (x86_64), binaries must be ad-hoc code-signed at link time to avoid crashes in macOS's
 system policy daemon. `.cargo/config.toml` adds `rustflags = ["-C", "link-arg=-Wl,-adhoc_codesign"]`
 for the x86_64-apple-darwin target. This applies to `cargo install`, test binaries, and worker builds.

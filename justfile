@@ -1,4 +1,8 @@
 # Bridle dev tasks. `just` lists them.
+# Prefix for every recipe that compiles or tests, so a build yields the CPU to whatever
+# else the machine is doing (br-pavg). The job cap itself is in .cargo/config.toml.
+nice := `command -v nice >/dev/null 2>&1 && echo "nice -n 19" || true`
+
 default:
     @just --list
 
@@ -28,8 +32,8 @@ fmt-check:
 # Bridle's own specs (design/specs/): well formed, with an id on everything, and every
 # executable scenario's id named in a test under crates/.
 specs-check:
-    cargo run -q -p bridle -- workflow spec check --require-ids
-    cargo run -q -p bridle -- workflow spec coverage --tests crates --require-all
+    {{nice}} cargo run -q -p bridle -- workflow spec check --require-ids
+    {{nice}} cargo run -q -p bridle -- workflow spec coverage --tests crates --require-all
 
 # The benchmark sampler's unit tests (python3 stdlib; never samples).
 bench-test:
@@ -44,21 +48,21 @@ release-script-test:
     scripts/test-release-ui-pin.sh
 
 lint:
-    cargo clippy --workspace --all-targets -- -D warnings
+    {{nice}} cargo clippy --workspace --all-targets -- -D warnings
 
 # Git runs with an empty global config, like a CI runner, so a developer's
 # `init.defaultBranch` or identity can't hide a failure (g3ck).
 test *args:
-    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 scripts/test-lock.sh cargo nextest run --workspace {{args}}
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 {{nice}} scripts/test-lock.sh cargo nextest run --workspace {{args}}
 
 # Tests that spawn real `claude` (costs tokens; Haiku, tiny prompts).
 test-live:
-    BRIDLE_LIVE_TESTS=1 scripts/test-lock.sh cargo nextest run --workspace --run-ignored only --no-capture
+    BRIDLE_LIVE_TESTS=1 {{nice}} scripts/test-lock.sh cargo nextest run --workspace --run-ignored only --no-capture
 
 # The Claude Code contract (live, ~$0.10). Run after Claude Code updates
 # itself: on success the version is recorded as verified; on failure, fix forward.
 test-contract:
-    BRIDLE_LIVE_TESTS=1 scripts/test-lock.sh cargo nextest run -p bridle-claude --test contract_test --run-ignored only --no-capture
+    BRIDLE_LIVE_TESTS=1 {{nice}} scripts/test-lock.sh cargo nextest run -p bridle-claude --test contract_test --run-ignored only --no-capture
     claude --version > crates/bridle-claude/tests/contract-verified.txt
     @echo "verified: $(cat crates/bridle-claude/tests/contract-verified.txt)"
 
@@ -133,16 +137,18 @@ check-affected base='':
     done
 
     echo "affected crates:$affected"
-    scripts/test-lock.sh cargo nextest run $args
+    {{nice}} scripts/test-lock.sh cargo nextest run $args
 
 deny:
     cargo deny check
 
 build:
-    cargo build --workspace
+    {{nice}} cargo build --workspace
 
 # Run the daemon in the foreground against a repo: `just serve ../some-clone`
 serve repo:
+    # Only the build is niced: the daemon and its agents must run at normal priority.
+    {{nice}} cargo build -p bridle
     cargo run -p bridle -- serve --repo {{repo}}
 
 # On a Mac with the "bridle local signing" identity (`just sign-setup`), the installed binary
@@ -154,7 +160,7 @@ install:
     # over the live path in one rename, so it is never linker-signed while launchd may start it.
     root="$(mktemp -d)"
     trap 'rm -rf "$root"' EXIT
-    cargo install --path crates/bridle --locked --root "$root"
+    {{nice}} cargo install --path crates/bridle --locked --root "$root"
     dest="${CARGO_HOME:-$HOME/.cargo}/bin"
     mkdir -p "$dest"
     "$root/bin/bridle" sign install "$root/bin/bridle" "$dest/bridle"
@@ -162,7 +168,7 @@ install:
 # One time per Mac, works over SSH: create the local signing certificate (asks for the login
 # keychain password once; or set BRIDLE_KEYCHAIN_PASSWORD).
 sign-setup:
-    cargo run -q -p bridle -- sign setup
+    {{nice}} cargo run -q -p bridle -- sign setup
 
 # Remove stale build artifacts older than N days (default: 7).
 # Runs only during orchestrator maintenance windows to avoid conflicts with builds.
@@ -179,4 +185,4 @@ clean-stale days='7':
 
 # Regenerate the gateway's TypeScript types (crates/bridle-gateway/bindings/) for bridle-ui.
 gateway-types:
-    BRIDLE_UPDATE_TYPES=1 cargo nextest run -p bridle-gateway committed_types_are_current
+    BRIDLE_UPDATE_TYPES=1 {{nice}} cargo nextest run -p bridle-gateway committed_types_are_current
