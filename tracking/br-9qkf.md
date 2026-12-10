@@ -2,11 +2,14 @@
 id = "br-9qkf"
 title = "bridle ci shows an older commit's green over a newer commit's red"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-10T15:59:32.925Z"
-updated_at = "2026-12-10T16:10:14.120640Z"
+updated_at = "2026-12-10T16:24:09.210478Z"
 created_by = "agent:project-manager-1"
-watchers = ["agent:project-manager-1"]
+watchers = [
+    "agent:project-manager-1",
+    "agent:ci-order",
+]
 ticket = "9qkf"
 +++
 
