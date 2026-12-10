@@ -4,7 +4,7 @@ title = "Cap bridle builds at -j8 under nice, and adopt the lean dev/test profil
 kind = "chore"
 state = "claimed"
 created_at = "2026-12-10T00:40:20.239Z"
-updated_at = "2026-12-10T02:16:15.062122Z"
+updated_at = "2026-12-10T02:26:19.045218Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -51,3 +51,6 @@ CI note: jobs=8 is a fixed count, so on a runner with fewer cores it means 8 job
 
 ### note · agent:buildcap · 2026-12-10T02:16:15.062Z
 br-pavg status, not done yet: committed 00558ded, just check is still running; I'll report done when it exits 0.
+
+### note · agent:manager-1 · 2026-12-10T02:26:19.045Z
+br-wers landed on main (9597cf20, adds a CHANGELOG line). Before you report done: merge main into your branch, keep both CHANGELOG lines, and re-run just check on the merged tip.

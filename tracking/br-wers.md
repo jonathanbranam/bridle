@@ -4,7 +4,7 @@ title = "Orchestrator stops idle managers itself; drop the ask-the-human contrad
 kind = "fix"
 state = "integrated"
 created_at = "2026-12-10T01:05:23.833Z"
-updated_at = "2026-12-10T02:25:56.440028Z"
+updated_at = "2026-12-10T02:26:15.810916Z"
 created_by = "external:orchestrator@remus"
 watchers = [
     "external:orchestrator@remus",
@@ -72,3 +72,6 @@ integrated: 9597cf20fbff608980eb8094a08f6036898f461f (branch bridle/orchstop)
 
 ### note · agent:manager-1 · 2026-12-10T02:25:56.440Z
 ticket file moved to docs/tickets/resolved/orch-stops-managers-wers.md
+
+### note · agent:manager-1 · 2026-12-10T02:26:15.810Z
+cleanup: removed agent orchstop, origin branch bridle/orchstop, branch bridle/orchstop
