@@ -2,9 +2,9 @@
 id = "br-7kbz"
 title = "Mail bridges on dalek logged nothing for ~17 hours on 12-09 while the machine was awake; watchdog never fired"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-10T13:42:05.095Z"
-updated_at = "2026-12-10T13:42:44.856812Z"
+updated_at = "2026-12-10T13:53:13.228192Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "7kbz"
