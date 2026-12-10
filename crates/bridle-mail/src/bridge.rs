@@ -255,7 +255,7 @@ impl Bridge {
         Ok(done)
     }
 
-    /// Mails each new open question once, then the digest if it's due. `now` is the bridge
+    /// Mails each new open question once, then the digest if it's on and due. `now` is the bridge
     /// machine's local time. A failure to send leaves the item unmarked, so the next pass retries.
     pub async fn poll_outbound(&self, now: NaiveDateTime) -> anyhow::Result<()> {
         let Some(out) = &self.outbound else {
@@ -289,7 +289,7 @@ impl Bridge {
             out.sent.mark_question(&q.id)?;
             tracing::info!("question {} mailed", q.id);
         }
-        if digest_due(now, self.cfg.digest_time()?, out.sent.last_digest()) {
+        if self.cfg.digest && digest_due(now, self.cfg.digest_time()?, out.sent.last_digest()) {
             let open = out.feed.open_questions().await?;
             // A task list this build can't read (a newer daemon's ticket kind or state) must not
             // cost the day's digest: send it without the tasks and say why (br-tcae).

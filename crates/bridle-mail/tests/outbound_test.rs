@@ -84,6 +84,10 @@ struct Rig {
 }
 
 fn rig() -> Rig {
+    rig_with(cfg())
+}
+
+fn rig_with(cfg: MailConfig) -> Rig {
     let dir = tempfile::tempdir().expect("tempdir");
     let store = Arc::new(FakeStore::default());
     let sink = Arc::new(Recorder::default());
@@ -93,7 +97,7 @@ fn rig() -> Rig {
     let bridge = Bridge::new(
         store.clone(),
         sink.clone(),
-        cfg(),
+        cfg,
         "proj".into(),
         dir.path().join("attachments"),
     )
@@ -327,6 +331,60 @@ async fn a_digest_that_cannot_be_sent_is_told_to_the_human_once_a_day() {
     assert_eq!(told.len(), 1, "once for the day");
     assert_eq!(told[0].to.as_deref(), Some("human"));
     assert!(told[0].body.contains("ses refused"), "{}", told[0].body);
+}
+
+#[tokio::test]
+async fn with_the_digest_off_a_down_mailer_raises_no_digest_note() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let sink = Arc::new(Recorder::default());
+    let bridge = Bridge::new(
+        Arc::new(FakeStore::default()),
+        sink.clone(),
+        MailConfig {
+            digest: false,
+            ..cfg()
+        },
+        "proj".into(),
+        dir.path().join("attachments"),
+    )
+    .with_outbound(Outbound {
+        mailer: Arc::new(DownMailer),
+        feed: Arc::new(FakeFeed::default()),
+        tokens: Tokens::new(b"a machine key of some length".to_vec()),
+        sent: Sent::open(&dir.path().join("mail")).expect("sent"),
+    });
+    bridge
+        .poll_outbound(at(6, 30))
+        .await
+        .expect("nothing to send");
+    assert!(sink.0.lock().expect("lock").is_empty());
+}
+
+#[test]
+fn the_digest_is_on_unless_set_false() {
+    let base = "[mail]\nbucket = \"b\"\nallow = [\"me@example.com\"]\n";
+    let parse = |extra: &str| MailConfig::parse(&format!("{base}{extra}")).expect("config");
+    assert!(parse("").digest);
+    assert!(parse("digest = true\n").digest);
+    assert!(!parse("digest = false\n").digest);
+}
+
+#[tokio::test]
+async fn with_the_digest_off_only_questions_are_mailed() {
+    let r = rig_with(MailConfig {
+        digest: false,
+        ..cfg()
+    });
+    r.feed
+        .messages
+        .lock()
+        .expect("lock")
+        .push(message("m-0001", "question", "a-1", "Ship it?"));
+    r.bridge.poll_outbound(at(7, 0)).await.expect("poll");
+    let sent = r.mailer.sent();
+    assert_eq!(sent.len(), 1, "the question only");
+    assert!(!sent[0].subject.contains("digest"));
+    assert!(r.sink.0.lock().expect("lock").is_empty());
 }
 
 #[test]

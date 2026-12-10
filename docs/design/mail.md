@@ -45,6 +45,7 @@ the standard AWS chain, never from bridle's files.
 | `max_attachment_bytes` | 1048576 | per attachment |
 | `poll_secs` | 30 | |
 | `to` | `dev@branam.us` | where question mails and the digest go (SES sandbox: a verified address) |
+| `digest` | `true` | `false` sends no daily digest (nor its failure note); question mails and inbound mail are unchanged. Per machine: `bridle projects sync` leaves it alone |
 | `digest_at` | `06:30` | the digest's time, `HH:MM` in US Eastern (America/New_York), whatever the bridge machine's zone |
 
 ## Behaviour
@@ -88,7 +89,7 @@ from `<project>@domain`, to `[mail] to`. Nothing is mailed except:
   `[bridle/<project>] <agent>: <first line>`; the body is the question text (capped at
   `max_body_chars`) and a footer. The mailed ids are kept in `<state dir>/mail/questions`, so a
   restart doesn't repeat them; a failed send is retried next pass.
-- **One digest a day**, the first pass at or after `digest_at` on a day with no digest yet
+- **One digest a day** (unless `digest = false`), the first pass at or after `digest_at` on a day with no digest yet
   (`<state dir>/mail/digest` holds the date; a bridge started late sends it at once). It lists the
   open questions, the task questions, the other unread inbox items (blockers and decisions), task
   counts by state, the claimed tasks, and the tickets merged in the last week. Notes and answers

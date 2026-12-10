@@ -27,6 +27,8 @@ pub struct MailConfig {
     pub poll_secs: u64,
     /// Where question mails and the digest go (the apex is Google Workspace, not SES).
     pub to: String,
+    /// Whether the daily digest is sent at all. Question mails and inbound mail don't depend on it.
+    pub digest: bool,
     /// The daily digest's time, `HH:MM`, in US Eastern (America/New_York), whatever
     /// the bridge machine's zone.
     pub digest_at: String,
@@ -46,6 +48,7 @@ impl Default for MailConfig {
             max_attachment_bytes: 1024 * 1024,
             poll_secs: 30,
             to: "dev@branam.us".to_string(),
+            digest: true,
             digest_at: "06:30".to_string(),
         }
     }

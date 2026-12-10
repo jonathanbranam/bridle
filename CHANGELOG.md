@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `[mail] digest = false` in `~/.bridle/config.toml` turns off the daily mail digest and its failure note; question mails and inbound mail are unchanged (br-umav)
 - `[roles.<role>] extra_allowed_tools` in `.bridle/config.toml` appends grants (e.g. `Bash(just release)`) to a role's allowed tools without re-listing them; `disallowed_tools` still wins (br-a8bu)
 
 ### Changed
