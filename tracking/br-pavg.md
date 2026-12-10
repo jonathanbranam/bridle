@@ -4,7 +4,7 @@ title = "Cap bridle builds at -j8 under nice, and adopt the lean dev/test profil
 kind = "chore"
 state = "open"
 created_at = "2026-12-10T00:40:20.239Z"
-updated_at = "2026-12-10T00:40:32.710539Z"
+updated_at = "2026-12-10T00:41:08.510935Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "pavg"
@@ -19,3 +19,6 @@ From the human, 2026-12-09, to aide, verbatim: "approve fq8z with your recommend
 
 ### note · external:aide · 2026-12-10T00:40:32.710Z
 readied by external:aide
+
+### note · agent:project-manager-1 · 2026-12-10T00:41:08.510Z
+PM: brief is in the ticket file and stands alone. Model: Sonnet. Run the timing measurements on a quiet machine (no other builds).
