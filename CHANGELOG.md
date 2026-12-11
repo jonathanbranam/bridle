@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The machine's home daemon now raises one incident when another project's daemon on the machine is not continuously up for 5 minutes (a crash-looping systemd unit, br-68u2's flume on remus), naming the project, how long and the last lines of its daemon.log, and a recovery note when it is back; nothing is restarted (br-y3xg).
 - `[mail] digest = false` in `~/.bridle/config.toml` turns off the daily mail digest and its failure note; question mails and inbound mail are unchanged (br-umav)
 - `[roles.<role>] extra_allowed_tools` in `.bridle/config.toml` appends grants (e.g. `Bash(just release)`) to a role's allowed tools without re-listing them; `disallowed_tools` still wins (br-a8bu)
 

@@ -20,6 +20,7 @@ pub mod ci;
 pub mod config;
 pub mod containment;
 pub mod cost_audit;
+mod daemon_watch;
 pub mod disk;
 pub mod divergence;
 pub mod doc_watch;
@@ -1214,6 +1215,34 @@ async fn start_inner(
         }
         is_home
     };
+    // br-y3xg: only the home daemon watches the others (it is the one every machine has).
+    let daemon_watch_task = (overrides.load_watch && {
+        let home = overrides
+            .bridle_home
+            .clone()
+            .unwrap_or_else(discovery::bridle_home);
+        bridle_api::machines::machine_home(&home).is_home(&project)
+    })
+    .then(|| {
+        let home = overrides
+            .bridle_home
+            .clone()
+            .unwrap_or_else(discovery::bridle_home);
+        let watch = std::sync::Arc::new(daemon_watch::DaemonWatch::new(
+            home.clone(),
+            home.join("daemons"),
+            project.clone(),
+        ));
+        let (manager, emitter) = (manager.clone(), emitter.clone());
+        spawn_loop(shutdown_rx.clone(), daemon_watch::INTERVAL, move || {
+            let watch = watch.clone();
+            let incidents = orchestrator::RealIncidents {
+                manager: manager.clone(),
+                emitter: emitter.clone(),
+            };
+            async move { watch.tick(&incidents, std::time::Instant::now()).await }
+        })
+    });
     let orchestrator_task = orchestrator_enabled.then(|| {
         let home = overrides
             .bridle_home
@@ -1357,6 +1386,9 @@ async fn start_inner(
             t.abort();
         }
         if let Some(t) = divergence_task {
+            t.abort();
+        }
+        if let Some(t) = daemon_watch_task {
             t.abort();
         }
         if let Some(t) = disk_task {

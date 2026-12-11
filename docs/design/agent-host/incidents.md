@@ -49,6 +49,10 @@ for work to build, and an incident is nobody's to claim): the queue filters `kin
   and build that, or ask the orchestrator.
 - **Retention:** incidents are tasks, so they live on the state branch and survive a lost
   database like any task.
+- **Daemon down notes** (br-y3xg): the home daemon raises one incident note (a `system` note to the human
+  and orchestrator plus an `orchestrator.incident` event, not a task) when another project's daemon
+  on the machine is not continuously up for 5 minutes, and a recovery note when it is back. See
+  daemon.md, "Daemon watch".
 - **The daemon files none in v1.** Candidates are a budget hold, a failed push, and a `main`
   stalled so that nothing lands (c8qw's CI watcher; a red build alone is a `bug` ticket, not an
   incident, the human 2026-10-20); each would be a small hook filing a `potential` incident with

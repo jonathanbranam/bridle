@@ -139,6 +139,16 @@ tracker (2 s), the budget governor (30 s tick; polls usage every 5 min, 30 s abo
 task state-branch flush (30 s), the claim-lease check (30 s) and the port sweep (30 s; frees
 ports whose owner is gone) and the document watcher (30 s), the outbox retry loop (15 s; below), plus the daily event prune. All stop on shutdown.
 
+**Daemon watch** (br-y3xg; `daemon_watch.rs`). Only the machine's home daemon runs it (the one daemon
+every machine has; the gateway is optional, and `list_registry` prunes dead pids so a crash-looping
+daemon would vanish from it). Every 30 s it connects to the port of each other project on this machine
+(`[projects]` entries for this machine, plus `~/.bridle/daemons/*.json` read without pruning). A project
+that has not been continuously up for 5 minutes (a restart loop that is briefly reachable keeps the
+clock running) gets one incident note to the human and the orchestrator, naming the project, how long
+and the last 10 lines of its `.bridle/daemon.log` (known only if it ever registered). Once it has been up
+for 5 continuous minutes a recovery note follows. Nothing is restarted. A project stopped on purpose but
+still in `[projects]` alerts too. If the home daemon itself is down nothing alerts.
+
 **Outbox retry** (3haz, br-fvkq; `outbox.rs`). Every 15 s the daemon looks at each destination with
 queued mail and tries the oldest if its backoff has run out: the first try is at once (on send), then
 after 30 s, 2 min, and every 5 min; mail never expires. The backoff is in memory, so a restart tries
@@ -176,6 +186,7 @@ config key is named.
 | ports | 30 s | lists ports; `kill(pid, 0)` per row | no rows: one query | reads |
 | disk | `[disk] check_interval`, 1 h (0 = off) | walks `target/`, worktrees and `.bridle` to size them; emits `disk.checked` | the same walk | reads (heavy, hourly) |
 | origin divergence | 10 min (with `load_watch`) | forks `git fetch origin` (timeout), then `git rev-list --count` | the same | forks (network) |
+| daemon watch (home only) | 30 s (with `load_watch`) | reads `~/.bridle/daemons/*.json` and the machine config; one TCP connect per other project on this machine | the same | one local connect per project |
 | load | `[machine] check_interval`, 30 s (0 = off; with `load_watch`) | `/proc/loadavg`, else forks `sysctl -n vm.loadavg` (macOS); forks `ps` only when a hold starts or a note is due | the same | forks on macOS |
 | orchestrator supervisor | 10 s (`[orchestrator] enabled`) | reads `orchestrator.pid`; one native process-table read to check it is alive | no pid file: one failed read | reads |
 | orchestrator wake | 10 s | reads new events since its cursor | one query | reads |
