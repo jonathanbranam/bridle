@@ -4,7 +4,7 @@ title = "bridle ci shows an older commit's green over a newer commit's red"
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-10T15:59:32.925Z"
-updated_at = "2026-12-11T01:16:07.934072Z"
+updated_at = "2026-12-11T01:24:25.908902Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -28,3 +28,6 @@ Handoff: fix, tests, docs and CHANGELOG written in wt/ci-order (uncommitted); ju
 
 ### note · agent:ci-order · 2026-12-11T01:16:07.934Z
 Resumed after restart; check re-running (log /tmp/br-9qkf-check.log).
+
+### note · agent:ci-order · 2026-12-11T01:24:25.908Z
+Fixed a mistake in the new test (first look treats older commits as history); ci tests 16/16 pass; full check running.
