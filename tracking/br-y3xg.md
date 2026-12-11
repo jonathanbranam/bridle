@@ -2,9 +2,9 @@
 id = "br-y3xg"
 title = "Alert the human when a project's daemon is down or crash-looping (flume failed 8,000+ starts on remus unnoticed)"
 kind = "feature"
-state = "open"
+state = "planned"
 created_at = "2026-12-11T21:44:13.542Z"
-updated_at = "2026-12-11T21:44:50.411091Z"
+updated_at = "2026-12-11T21:55:02.056028Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "y3xg"
