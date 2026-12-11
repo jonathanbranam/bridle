@@ -97,3 +97,4 @@
 {"actor":"agent:ci-order","at":"2026-12-11T01:32:49.124322Z","from":"claimed","task":"br-9qkf","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-11T01:32:56.506009Z","from":"built","task":"br-9qkf","to":"integrated"}
 {"actor":"human","at":"2026-12-11T21:36:10.007Z","from":"","task":"br-68u2","to":"pending"}
+{"actor":"external:aide","at":"2026-12-11T21:36:12.323034Z","from":"pending","task":"br-68u2","to":"open"}
