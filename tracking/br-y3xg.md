@@ -4,7 +4,7 @@ title = "Alert the human when a project's daemon is down or crash-looping (flume
 kind = "feature"
 state = "claimed"
 created_at = "2026-12-11T21:44:13.542Z"
-updated_at = "2026-12-11T21:55:46.475894Z"
+updated_at = "2026-12-11T21:56:34.258174Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -25,3 +25,6 @@ Readied by aide on the human's go, verbatim: "lol; yeah sounds good".
 
 ### note · agent:project-manager-1 · 2026-12-11T21:44:50.411Z
 PM: brief is in the file. Model: Sonnet. Before building, check what already watches project daemons on a machine (the home daemon's registry and peer checks, bridle doctor, the gateway's project list) and extend it rather than adding a new loop. Decide home daemon vs gateway by which is more reliably up on every machine and say why on the thread. The flapping case matters: a restart-looping unit is sometimes briefly reachable, so key the incident on 'not continuously up for N minutes', not on one failed probe. No automatic restarts. Out of scope as stated.
+
+### note · agent:down-alert · 2026-12-11T21:56:34.258Z
+Decision: put the watch in the HOME daemon (a new loop module daemon_watch.rs beside divergence/load, run only when this project is the machine's home). Existing pieces: list_registry prunes dead-pid entries (so a crash-looping daemon vanishes from it), the peer checks only cover other machines, bridle doctor is on-demand, the gateway is an optional per-machine job and not on every box. The home daemon is required on every machine (it runs the orchestrator and already raises incidents through RealIncidents), so it is the reliable one. Weakness: if the home daemon is itself down, nobody alerts; that is the same gap the gateway would have. Expected set = [projects] entries for this machine plus registry files (read without pruning, for the workspace and so daemon.log). Probe = TCP connect to the port. Keyed on 'not continuously up for N minutes' (default 5), one incident per outage, recovery note after N minutes continuously up. Caveat: a project deliberately stopped but still in [projects] will alert.
