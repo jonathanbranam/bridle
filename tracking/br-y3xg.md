@@ -4,12 +4,13 @@ title = "Alert the human when a project's daemon is down or crash-looping (flume
 kind = "feature"
 state = "claimed"
 created_at = "2026-12-11T21:44:13.542Z"
-updated_at = "2026-12-11T21:56:34.258174Z"
+updated_at = "2026-12-11T23:34:06.085787Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:down-alert",
 ]
+summary = "New daemon_watch.rs: the machine's home daemon probes (TCP, every 30s) each other project on this machine ([projects] entries plus unpruned registry files) and raises one incident note (human + orchestrator) when not continuously up for 5 min, naming project, duration and last 10 lines of daemon.log; a recovery note after 5 continuous minutes up. No restarts. Home daemon chosen over gateway (required on every machine). Tests in daemon_watch.rs; docs in daemon.md and incidents.md. Caveat: a deliberately stopped project still in [projects] alerts."
 ticket = "y3xg"
 +++
 
