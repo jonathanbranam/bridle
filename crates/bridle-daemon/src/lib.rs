@@ -12,9 +12,6 @@ use bridle_api::types::{
     AgentState, DaemonInfo, ExitInfo, PrincipalKind, SpawnRequest, event_kind,
 };
 use chrono::Utc;
-use nix::errno::Errno;
-use nix::sys::signal::kill;
-use nix::unistd::Pid;
 use serde_json::json;
 use tokio::sync::watch;
 
@@ -1390,14 +1387,6 @@ async fn start_inner(
     })
 }
 
-fn pid_alive(pid: i32) -> bool {
-    match kill(Pid::from_raw(pid), None) {
-        Ok(()) => true,
-        Err(Errno::EPERM) => true,
-        Err(_) => false,
-    }
-}
-
 fn refuse_if_already_running(project: &str, ws: &Workspace) -> anyhow::Result<()> {
     for d in discovery::list_registry() {
         if d.project == project && Path::new(&d.workspace) != ws.workspace {
@@ -1409,7 +1398,7 @@ fn refuse_if_already_running(project: &str, ws: &Workspace) -> anyhow::Result<()
         }
     }
     if let Ok(existing) = discovery::read_daemon_json(&ws.workspace)
-        && pid_alive(existing.pid)
+        && discovery::daemon_alive(&existing)
     {
         anyhow::bail!(
             "a daemon for project '{}' is already running for this workspace {} (pid {})",
@@ -1927,6 +1916,32 @@ mod tests {
             .to_string();
         assert!(e.contains("zz-eas4-proj"), "{e}");
         assert!(e.contains(&tmp.path().display().to_string()), "{e}");
+    }
+
+    #[test]
+    fn a_reused_pid_is_not_a_running_daemon() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let ws = Workspace::new(tmp.path().join("repo"), Some(tmp.path().to_path_buf()));
+        // daemon.json from "before the reboot", naming a pid that is live but started since.
+        let mut child = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .expect("spawn");
+        let info = bridle_api::types::DaemonInfo {
+            project: "zz-68u2-proj".into(),
+            workspace: tmp.path().to_string_lossy().into_owned(),
+            repo: ws.repo.to_string_lossy().into_owned(),
+            url: "http://127.0.0.1:1".into(),
+            pid: child.id() as i32,
+            started_at: chrono::Utc::now() - chrono::Duration::hours(1),
+            version: "0".into(),
+            task_prefix: None,
+        };
+        discovery::write_daemon_json(tmp.path(), &info).expect("write");
+        let r = refuse_if_already_running("zz-68u2-proj", &ws);
+        let _ = child.kill();
+        let _ = child.wait();
+        r.expect("a pid that started after daemon.json is not the daemon");
     }
 
     #[tokio::test]

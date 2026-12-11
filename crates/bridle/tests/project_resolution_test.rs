@@ -381,8 +381,10 @@ struct World {
 
 fn info_json(project: &str, ws: &Path, url: &str, pid: u32) -> String {
     format!(
-        r#"{{"project":"{project}","workspace":"{}","repo":"","url":"{url}","pid":{pid},"started_at":"2026-01-01T00:00:00Z","version":""}}"#,
-        ws.display()
+        r#"{{"project":"{project}","workspace":"{}","repo":"","url":"{url}","pid":{pid},"started_at":"{}","version":""}}"#,
+        ws.display(),
+        // The pid is a live test process: `started_at` must not predate it (br-68u2).
+        chrono::Utc::now().to_rfc3339()
     )
 }
 

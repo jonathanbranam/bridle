@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A daemon no longer refuses to start when `daemon.json`'s old pid was reused by an unrelated process after a reboot: the pid must also have started no later than `started_at` (br-68u2)
 - `bridle ci` no longer shows an older commit's green over a newer commit's red: an older commit's late or re-run result is still reported but does not replace the newer status (br-9qkf).
 - The CI watcher re-runs, at most twice, a run that failed only because GitHub never gave a job a hosted runner, instead of reporting `ci_failed`; a real failure's note and wake now name the job, step and annotation (cancelled jobs were dropped, hence "(job names unavailable)") (br-yuf7)
 - `bridle send --project P --reply-to <id>` no longer looks the id up on P's daemon, where it names a different message: the id is resolved where the caller received it, and a `--project` the original sender is not on is refused with nothing sent (br-n8eg)

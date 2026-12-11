@@ -49,7 +49,7 @@
 
 `bridle serve` takes the repo from `--repo` or the cwd; it must be a git
 repo. The workspace defaults to the repo's parent directory. The daemon refuses
-to start if this workspace's daemon is already running, or if another
+to start if this workspace's daemon is already running (the pid in `daemon.json` is alive *and* started no later than its `started_at`, so a pid reused after a reboot does not count, br-68u2), or if another
 workspace has registered the same project name. The
 state branch's worktree goes under `<workspace>/.bridle/state/`
 ([[docs/design/storage#The state branch|storage]]).

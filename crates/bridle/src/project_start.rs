@@ -111,7 +111,7 @@ pub async fn fresh_database(ws: &Workspace) -> anyhow::Result<Option<PathBuf>> {
     // A running daemon keeps the renamed file open and goes on serving (and minting tokens) from
     // it until its next restart, which then opens the empty one (br-nbgp).
     if let Ok(d) = bridle_api::discovery::read_daemon_json(&ws.workspace)
-        && bridle_api::discovery::pid_alive(d.pid)
+        && bridle_api::discovery::daemon_alive(&d)
     {
         anyhow::bail!(
             "the daemon for {} is running (pid {}) and has the database open; \

@@ -227,7 +227,7 @@ fn list_registry_in(dir: &Path) -> Vec<DaemonInfo> {
         let Ok(info) = serde_json::from_slice::<DaemonInfo>(&bytes) else {
             continue;
         };
-        if pid_alive(info.pid) {
+        if daemon_alive(&info) {
             out.push(info);
         } else {
             let _ = fs::remove_file(&path);
@@ -257,6 +257,48 @@ pub fn pid_alive(pid: i32) -> bool {
         Err(Errno::EPERM) => true,
         Err(_) => false,
     }
+}
+
+/// br-68u2: `pid_alive` and the process was already running when the daemon wrote `info`. After a
+/// reboot the recorded pid may belong to an unrelated process started later; a pid check alone
+/// then reports a daemon that is not there. Process start time (from `ps etime`, the same on
+/// Linux and macOS) is compared to `started_at`; if it cannot be read the pid is trusted.
+pub fn daemon_alive(info: &DaemonInfo) -> bool {
+    if !pid_alive(info.pid) {
+        return false;
+    }
+    match process_age_secs(info.pid) {
+        Some(age) => {
+            let started = chrono::Utc::now() - chrono::Duration::seconds(age);
+            // The daemon writes daemon.json after it starts; allow for the clock's coarseness.
+            started <= info.started_at + chrono::Duration::seconds(10)
+        }
+        None => true,
+    }
+}
+
+fn process_age_secs(pid: i32) -> Option<i64> {
+    let out = std::process::Command::new("ps")
+        .args(["-o", "etime=", "-p", &pid.to_string()])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    parse_etime(String::from_utf8_lossy(&out.stdout).trim())
+}
+
+/// `[[dd-]hh:]mm:ss` to seconds.
+fn parse_etime(s: &str) -> Option<i64> {
+    let (days, rest) = match s.split_once('-') {
+        Some((d, r)) => (d.parse::<i64>().ok()?, r),
+        None => (0, s),
+    };
+    let mut secs = 0;
+    for part in rest.split(':') {
+        secs = secs * 60 + part.parse::<i64>().ok()?;
+    }
+    Some(days * 86400 + secs)
 }
 
 // ---------- endpoint + token resolution ----------
@@ -656,6 +698,14 @@ fn resolve_token_in(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn etime_parses() {
+        assert_eq!(super::parse_etime("01:02"), Some(62));
+        assert_eq!(super::parse_etime("1:02:03"), Some(3723));
+        assert_eq!(super::parse_etime("2-00:00:05"), Some(172805));
+        assert_eq!(super::parse_etime("junk"), None);
+    }
+
     use chrono::Utc;
     use tempfile::tempdir;
 

@@ -424,9 +424,12 @@ fn serve_detach_returns_once_healthy_and_daemons_lists_it() {
         dead_registry_dir.join("unreachable.json"),
         format!(
             r#"{{"project":"unreachable","workspace":"/tmp/nowhere","repo":"/tmp/nowhere",
-                "url":"http://127.0.0.1:1","pid":{},"started_at":"2026-01-01T00:00:00Z",
+                "url":"http://127.0.0.1:1","pid":{},"started_at":"{}",
                 "version":"0.0.0"}}"#,
-            std::process::id()
+            std::process::id(),
+            // Not in the past: a live pid that started after `started_at` is a reused pid
+            // (br-68u2) and the registry drops it.
+            chrono::Utc::now().to_rfc3339()
         ),
     )
     .expect("write stale registry entry");
