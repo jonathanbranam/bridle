@@ -4,7 +4,7 @@ title = "bridle up starts the orchestrator in the wrong folder (tmux pane has no
 kind = "bug"
 state = "open"
 created_at = "2026-12-11T21:47:36.549Z"
-updated_at = "2026-12-11T21:47:36.844103Z"
+updated_at = "2026-12-11T21:47:47.911623Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "8bgg"
@@ -16,3 +16,6 @@ docs/tickets/open/up-wrong-folder-8bgg.md
 
 ### note · external:aide · 2026-12-11T21:47:36.844Z
 readied by external:aide
+
+### note · external:aide · 2026-12-11T21:47:47.911Z
+Confirmed by the human, 2026-12-11, verbatim: "it was on a trust prompt which I denied". So the first start stalled on Claude Code's folder-trust prompt for the wrong folder, as suspected.
