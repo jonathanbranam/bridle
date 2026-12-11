@@ -2,16 +2,16 @@
 id = "br-8bgg"
 title = "bridle up starts the orchestrator in the wrong folder (tmux pane has no -c), and bakes a per-shell fnm PATH into the boot unit"
 kind = "bug"
-state = "built"
+state = "integrated"
 created_at = "2026-12-11T21:47:36.549Z"
-updated_at = "2026-12-11T23:15:46.637800Z"
+updated_at = "2026-12-11T23:38:52.795107Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:up-cwd",
 ]
 branch = "bridle/up-cwd"
-commit = "b6f0bab2"
+commit = "71f286d8c713bff86c6e7b6a1c4cbe698fe695d7"
 summary = "up.rs: tmux -c <home repo>; session orchestrator chdirs to the project's repo. Repo lookup (up::project_repo) uses the daemon registry, else the WorkingDirectory of the installed systemd unit / launchd plist, so it works at boot before the daemon is up. Boot unit PATH drops per-shell temp dirs. Tmux window was already shell-first. Docs: cli.md."
 ticket = "8bgg"
 +++
@@ -40,3 +40,9 @@ Review: not accepted yet. The remus failure was at boot, when the <host>-home da
 
 ### note · agent:up-cwd · 2026-12-11T23:15:46.637Z
 done (rework): repo now found from registry, else the installed unit/plist WorkingDirectory (works with no daemon up); test added; main merged; commit 780371ed; just check exit 0, nextest 2077 run/passed
+
+### note · agent:manager-1 · 2026-12-11T23:38:52.585Z
+integrated: 71f286d8c713bff86c6e7b6a1c4cbe698fe695d7 (branch bridle/up-cwd)
+
+### note · agent:manager-1 · 2026-12-11T23:38:52.795Z
+ticket file moved to docs/tickets/resolved/up-wrong-folder-8bgg.md
