@@ -121,7 +121,10 @@ first look (daemon start) only the newest commit is news; older ones are history
 reported commit it emits `ci.completed` (`{sha, conclusion,
 url, failures}`; `conclusion` is `success`, `failure` or `cancelled`; `failures` is text on a
 failure, else null) and remembers the result for
-`bridle status`. On `failure` only, it sends a note to the first running `manager` agent (the
+`bridle status`, unless a newer commit's result is already remembered (br-9qkf): an older commit
+that finishes, or passes a re-run, later is still reported (event, and wake on failure) but never
+replaces the newer status. "Newer" is push order, taken from the id of the commit's first run,
+not finish time. A re-run of the remembered commit does update it. On `failure` only, it sends a note to the first running `manager` agent (the
 human if none): "CI failed on <sha>: <failures>; <url>. Don't merge until it's green." The
 `ci_failed` wake carries the same `failures` text. It names each job that did not succeed
 (`cancelled` ones too), its failed step or "no steps run", and its failure annotations, so no
@@ -138,7 +141,9 @@ is reported as usual; a third no-runner failure is reported, as is any other fai
 cannot be listed, or a `gh run rerun` that errors. A missing or failing `gh run list` is one
 logged warning until the next success, and the next tick retries. The daemon's first tick
 after a restart reports the newest commit again, so a red tip is reported again then.
-`bridle ci` reads the remembered result (exit 0 only when it is `success`).
+`bridle ci` reads the remembered result (exit 0 only when it is `success`). It is in memory only:
+after a restart there is none until the newest listed commit finishes, since older ones are
+history and are never reported.
 
 ## Branch pattern
 

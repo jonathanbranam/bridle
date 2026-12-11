@@ -265,6 +265,12 @@ fn conclude(runs: &[Run]) -> &'static str {
     }
 }
 
+/// Where a commit comes in push order: the id of its first run. Run ids only
+/// grow and a re-run keeps its id, so finish and re-run times don't matter.
+fn pushed_order(runs: &[Run]) -> u64 {
+    runs.iter().map(|r| r.database_id).min().unwrap_or(0)
+}
+
 #[derive(Default)]
 struct State {
     /// Commits already reported (or, on the first look, already history), with
@@ -289,7 +295,8 @@ struct Inner {
     manager: AgentManager,
     emitter: Emitter,
     state: tokio::sync::Mutex<State>,
-    last: Mutex<Option<CiStatus>>,
+    /// The status and its commit's [`pushed_order`].
+    last: Mutex<Option<(u64, CiStatus)>>,
 }
 
 #[derive(Clone)]
@@ -316,9 +323,10 @@ impl CiWatcher {
         }))
     }
 
-    /// The last finished result, for `bridle status`.
+    /// The result of the newest commit that has finished, for `bridle status`.
     pub fn last(&self) -> Option<CiStatus> {
-        self.0.last.lock().expect("ci last lock").clone()
+        let last = self.0.last.lock().expect("ci last lock");
+        last.as_ref().map(|(_, status)| status.clone())
     }
 
     pub async fn tick(&self) {
@@ -330,8 +338,8 @@ impl CiWatcher {
         let Some(runs) = self.call(&mut st, move |gh| gh.branch_runs(&branch)).await else {
             return;
         };
-        // Group by commit, newest first. A commit with no runs yet is not in
-        // the list; it shows up on a later tick.
+        // Group by commit, newest push first. A commit with no runs yet is not
+        // in the list; it shows up on a later tick.
         let mut commits: Vec<(String, Vec<Run>)> = Vec::new();
         for run in runs {
             match commits.iter_mut().find(|(sha, _)| *sha == run.head_sha) {
@@ -339,6 +347,7 @@ impl CiWatcher {
                 None => commits.push((run.head_sha.clone(), vec![run])),
             }
         }
+        commits.sort_by_key(|(_, group)| std::cmp::Reverse(pushed_order(group)));
         if !st.started {
             // Only the newest commit is news on the first look (a restart or
             // a new project); the rest is history.
@@ -469,12 +478,21 @@ impl CiWatcher {
             .or(runs.first())
             .map(|r| r.url.clone());
 
-        *self.0.last.lock().expect("ci last lock") = Some(CiStatus {
-            sha: sha.to_string(),
-            conclusion: conclusion.to_string(),
-            url: url.clone(),
-            completed_at: Utc::now(),
-        });
+        // An older commit can finish, or pass a re-run, after a newer one: it
+        // is still reported, but must not hide the newer one's result.
+        let order = pushed_order(&runs);
+        {
+            let mut last = self.0.last.lock().expect("ci last lock");
+            if last.as_ref().is_none_or(|(newest, _)| order >= *newest) {
+                let status = CiStatus {
+                    sha: sha.to_string(),
+                    conclusion: conclusion.to_string(),
+                    url: url.clone(),
+                    completed_at: Utc::now(),
+                };
+                *last = Some((order, status));
+            }
+        }
         let _ = self
             .0
             .emitter
@@ -833,6 +851,61 @@ mod tests {
         f.watcher.tick().await;
         assert_eq!(ci_events(&f.store).await.len(), 4);
         assert_eq!(f.watcher.last().unwrap().sha, "c3");
+    }
+
+    #[tokio::test]
+    async fn an_older_commit_never_replaces_a_newer_result() {
+        let new = |status, conclusion| run_for("new", 2, status, conclusion);
+        let old = |status, conclusion| run_for("old", 1, status, conclusion);
+        let f = fixture(
+            true,
+            script(vec![
+                // An empty first look, so that "old" is not taken for history.
+                Ok(vec![]),
+                Ok(vec![new("completed", "failure"), old("in_progress", "")]),
+                Ok(vec![
+                    new("completed", "failure"),
+                    old("completed", "success"),
+                ]),
+                Ok(vec![
+                    new("completed", "success"),
+                    old("completed", "success"),
+                ]),
+            ]),
+        )
+        .await;
+        let status = || {
+            let last = f.watcher.last().unwrap();
+            (last.sha, last.conclusion)
+        };
+        let red = ("new".to_string(), "failure".to_string());
+        f.watcher.tick().await;
+        f.watcher.tick().await;
+        assert_eq!(status(), red);
+        f.watcher.tick().await;
+        assert_eq!(status(), red);
+        // Still reported, just not as the status.
+        assert_eq!(ci_events(&f.store).await.len(), 2);
+        f.watcher.tick().await;
+        assert_eq!(status(), ("new".to_string(), "success".to_string()));
+    }
+
+    #[tokio::test]
+    async fn push_order_is_the_first_run_not_the_latest() {
+        // A second workflow for the old commit started after the new push, so
+        // gh lists the old commit first.
+        let f = fixture(
+            true,
+            script(vec![Ok(vec![
+                run_for("old", 3, "completed", "success"),
+                run_for("new", 2, "completed", "failure"),
+                run_for("old", 1, "completed", "success"),
+            ])]),
+        )
+        .await;
+        f.watcher.tick().await;
+        assert_eq!(f.watcher.last().unwrap().sha, "new");
+        assert_eq!(ci_events(&f.store).await.len(), 1);
     }
 
     #[tokio::test]
