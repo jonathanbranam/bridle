@@ -111,3 +111,4 @@
 {"actor":"agent:pid-reuse","at":"2026-12-11T22:11:53.909809Z","from":"claimed","task":"br-68u2","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-11T22:12:06.903275Z","from":"built","task":"br-68u2","to":"integrated"}
 {"actor":"agent:up-cwd","at":"2026-12-11T22:23:10.165061Z","from":"claimed","task":"br-8bgg","to":"built"}
+{"actor":"agent:down-alert","at":"2026-12-11T23:37:41.743017Z","from":"claimed","task":"br-y3xg","to":"built"}
