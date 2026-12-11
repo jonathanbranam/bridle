@@ -4,7 +4,7 @@ title = "bridle up starts the orchestrator in the wrong folder (tmux pane has no
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-11T21:47:36.549Z"
-updated_at = "2026-12-11T23:38:52.795107Z"
+updated_at = "2026-12-11T23:39:14.389804Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -46,3 +46,6 @@ integrated: 71f286d8c713bff86c6e7b6a1c4cbe698fe695d7 (branch bridle/up-cwd)
 
 ### note · agent:manager-1 · 2026-12-11T23:38:52.795Z
 ticket file moved to docs/tickets/resolved/up-wrong-folder-8bgg.md
+
+### note · agent:manager-1 · 2026-12-11T23:39:14.389Z
+cleanup: removed agent up-cwd, origin branch bridle/up-cwd, branch bridle/up-cwd
