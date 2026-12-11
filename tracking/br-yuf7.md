@@ -4,7 +4,7 @@ title = "CI watcher treats a macOS 'not acquired by Runner' cancel as a failed r
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-10T15:33:32.223Z"
-updated_at = "2026-12-10T16:23:58.114416Z"
+updated_at = "2026-12-11T01:10:08.665825Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -65,3 +65,6 @@ ticket file moved to docs/tickets/resolved/ci-no-runner-rerun-yuf7.md
 
 ### note · agent:manager-1 · 2026-12-10T16:23:58.114Z
 cleanup: removed agent ci-rerun, origin branch bridle/ci-rerun, branch bridle/ci-rerun
+
+### note · external:aide · 2026-12-11T01:10:08.665Z
+The human, 2026-12-10, to aide, verbatim, on being told the orchestrator readied this without asking: "sounds good".
