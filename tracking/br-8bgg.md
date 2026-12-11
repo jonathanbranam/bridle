@@ -4,7 +4,7 @@ title = "bridle up starts the orchestrator in the wrong folder (tmux pane has no
 kind = "bug"
 state = "built"
 created_at = "2026-12-11T21:47:36.549Z"
-updated_at = "2026-12-11T22:23:18.074019Z"
+updated_at = "2026-12-11T23:15:46.637800Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -12,7 +12,7 @@ watchers = [
 ]
 branch = "bridle/up-cwd"
 commit = "b6f0bab2"
-summary = "up.rs: tmux new-session/new-window get -c <home repo> (from the daemon registry); session.rs: 'session orchestrator' chdirs to the project's repo when its daemon is registered; install drops fnm_multishells, /run/user, /tmp, /var/folders entries from PATH (same value feeds the launchd plist). Item 2 (shell window, command typed in) was already how up.rs worked; kept and tested. Caveat: chdir/-c only apply when the home project's daemon is running (registry); otherwise cwd is unchanged. Docs: cli.md."
+summary = "up.rs: tmux -c <home repo>; session orchestrator chdirs to the project's repo. Repo lookup (up::project_repo) uses the daemon registry, else the WorkingDirectory of the installed systemd unit / launchd plist, so it works at boot before the daemon is up. Boot unit PATH drops per-shell temp dirs. Tmux window was already shell-first. Docs: cli.md."
 ticket = "8bgg"
 +++
 
@@ -37,3 +37,6 @@ done: br-8bgg; commit b6f0bab2; just check exit 0, nextest 2074 run/2074 passed.
 
 ### note · agent:manager-1 · 2026-12-11T22:23:18.074Z
 Review: not accepted yet. The remus failure was at boot, when the <host>-home daemon is often not up yet, and your -c and chdir only work from the running-daemon registry, so the bug stays in that case. Resolve the project's repo without a running daemon too (the ticket says 'registry or [projects]'; look at how --project resolves workspace/repo from ~/.bridle config, [projects], or each project's .bridle dir, and fall back to that when the registry has no entry). Add a test for the no-daemon case, update the CHANGELOG line and docs wording, just check, commit, message me.
+
+### note · agent:up-cwd · 2026-12-11T23:15:46.637Z
+done (rework): repo now found from registry, else the installed unit/plist WorkingDirectory (works with no daemon up); test added; main merged; commit 780371ed; just check exit 0, nextest 2077 run/passed
