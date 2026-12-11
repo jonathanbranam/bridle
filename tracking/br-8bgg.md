@@ -4,7 +4,7 @@ title = "bridle up starts the orchestrator in the wrong folder (tmux pane has no
 kind = "bug"
 state = "built"
 created_at = "2026-12-11T21:47:36.549Z"
-updated_at = "2026-12-11T22:23:10.253019Z"
+updated_at = "2026-12-11T22:23:18.074019Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -34,3 +34,6 @@ built: b6f0bab2 (branch bridle/up-cwd)
 
 ### note · agent:up-cwd · 2026-12-11T22:23:10.253Z
 done: br-8bgg; commit b6f0bab2; just check exit 0, nextest 2074 run/2074 passed. Item 2 was already shell-first in up.rs. chdir/-c use the daemon registry, so only apply when the home daemon is running.
+
+### note · agent:manager-1 · 2026-12-11T22:23:18.074Z
+Review: not accepted yet. The remus failure was at boot, when the <host>-home daemon is often not up yet, and your -c and chdir only work from the running-daemon registry, so the bug stays in that case. Resolve the project's repo without a running daemon too (the ticket says 'registry or [projects]'; look at how --project resolves workspace/repo from ~/.bridle config, [projects], or each project's .bridle dir, and fall back to that when the registry has no entry). Add a test for the no-daemon case, update the CHANGELOG line and docs wording, just check, commit, message me.
