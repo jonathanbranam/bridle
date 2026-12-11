@@ -94,3 +94,5 @@
 {"actor":"agent:project-manager-1","at":"2026-12-10T16:10:14.120640Z","from":"open","task":"br-9qkf","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-10T16:10:15.440477Z","queue":"reprioritized"}
 {"actor":"agent:manager-1","at":"2026-12-10T16:23:41.569527Z","from":"built","task":"br-yuf7","to":"integrated"}
+{"actor":"agent:ci-order","at":"2026-12-11T01:32:49.124322Z","from":"claimed","task":"br-9qkf","to":"built"}
+{"actor":"agent:manager-1","at":"2026-12-11T01:32:56.506009Z","from":"built","task":"br-9qkf","to":"integrated"}
