@@ -222,6 +222,15 @@ pub async fn run(cli: &Cli, role: &SessionRole) -> Result<(), CliError> {
             "bridle session orchestrator --project {home}",
         )?;
     }
+    // Start in the project's repo, not the caller's folder: a boot hook or a hand run from
+    // elsewhere would otherwise stall on Claude Code's folder-trust prompt (br-8bgg).
+    if matches!(role, SessionRole::Orchestrator { .. })
+        && let Some(repo) = crate::up::project_repo(&project)
+        && repo.is_dir()
+    {
+        std::env::set_current_dir(&repo)
+            .with_context(|| format!("changing to {}", repo.display()))?;
+    }
     let suffix = std::env::var("BRIDLE_SESSION_SUFFIX").unwrap_or_default();
     let home = bridle_home();
     let layer_hooks = session_layer_hooks();

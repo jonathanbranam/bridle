@@ -43,6 +43,7 @@ fn ensure_orchestrator(
     bridle_home: &Path,
     tmux_bin: &str,
     command: &str,
+    start_dir: Option<&Path>,
 ) -> anyhow::Result<String> {
     if bridle_home.join("no-autostart").exists() {
         return Ok(format!(
@@ -70,6 +71,12 @@ fn ensure_orchestrator(
         vec!["new-session", "-d", "-s", SESSION]
     };
     args.extend(fmt);
+    // The pane's shell starts in the home project's repo, not wherever tmux or the unit's cwd
+    // is (br-8bgg); a bare $HOME stalls on Claude Code's folder-trust prompt.
+    let dir = start_dir.map(|d| d.to_string_lossy().into_owned());
+    if let Some(d) = &dir {
+        args.extend(["-c", d]);
+    }
     // A shell window first, then the command typed into it (rule tmux-shell-first): a window
     // running the launcher itself closes with the session.
     let pane = tmux(tmux_bin, &args).map_err(|e| anyhow!("tmux {}: {e}", args[0]))?;
@@ -93,7 +100,13 @@ pub fn run(cli: &Cli, a: &UpArgs) -> Result<(), CliError> {
     let exe = std::env::current_exe().context("locating the bridle binary")?;
     let machines = MachineMap::load(&discovery::bridle_home()).map_err(|e| anyhow!("{e}"))?;
     let (command, project_note) = orchestrator_command(&exe.to_string_lossy(), &machines);
-    let message = ensure_orchestrator(&discovery::bridle_home(), "tmux", &command)?;
+    let start_dir = command_project(&command).and_then(project_repo);
+    let message = ensure_orchestrator(
+        &discovery::bridle_home(),
+        "tmux",
+        &command,
+        start_dir.as_deref(),
+    )?;
     let message = format!("{message} ({project_note})");
     if cli.json {
         render::print_json(&serde_json::json!({ "message": message }))?;
@@ -128,6 +141,75 @@ fn orchestrator_command(exe: &str, machines: &MachineMap) -> (String, String) {
                 .to_string(),
         ),
     }
+}
+
+/// The project a launcher command names with `--project`.
+fn command_project(command: &str) -> Option<&str> {
+    Some(
+        command
+            .split_once("--project ")?
+            .1
+            .trim()
+            .trim_matches('\''),
+    )
+}
+
+/// The repo of `project` without needing its daemon: the running daemon's registry entry, else
+/// the `WorkingDirectory` of its installed systemd unit or launchd plist (at boot the
+/// `<host>-home` daemon is often not up yet, br-8bgg).
+fn lookup_repo(
+    project: &str,
+    registry: &[bridle_api::types::DaemonInfo],
+    home: &Path,
+    config_home: &Path,
+) -> Option<PathBuf> {
+    if let Some(d) = registry.iter().find(|d| d.project == project) {
+        return Some(PathBuf::from(&d.repo));
+    }
+    let unit =
+        std::fs::read_to_string(config_home.join(format!("systemd/user/bridle-{project}.service")))
+            .ok()
+            .and_then(|t| {
+                t.lines()
+                    .find_map(|l| l.strip_prefix("WorkingDirectory="))
+                    .map(|v| v.trim().trim_matches('"').to_string())
+            });
+    let plist = || {
+        let t = std::fs::read_to_string(
+            home.join(format!("Library/LaunchAgents/dev.bridle.{project}.plist")),
+        )
+        .ok()?;
+        let rest = t.split_once("<key>WorkingDirectory</key>")?.1;
+        let v = rest.split_once("<string>")?.1.split_once("</string>")?.0;
+        Some(v.replace("&amp;", "&"))
+    };
+    unit.or_else(plist).map(PathBuf::from)
+}
+
+/// `lookup_repo` against this machine's real registry and unit directories.
+pub(crate) fn project_repo(project: &str) -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let config_home = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(".config"));
+    lookup_repo(project, &discovery::list_registry(), &home, &config_home)
+}
+
+/// Drops per-shell temp dirs (fnm_multishells, anything under /run/user or /tmp) from a PATH:
+/// they are gone after a reboot, and the boot unit must not depend on them (br-8bgg).
+fn stable_path(path: &str) -> String {
+    path.split(':')
+        .filter(|e| {
+            !e.is_empty()
+                && !e.contains("fnm_multishells")
+                && !e.starts_with("/run/user/")
+                && !e.starts_with("/tmp/")
+                && !e.starts_with("/private/tmp/")
+                && !e.starts_with("/var/folders/")
+        })
+        .collect::<Vec<_>>()
+        .join(":")
 }
 
 fn shell_quote(s: &str) -> String {
@@ -212,7 +294,7 @@ fn install(cli: &Cli, force: bool) -> Result<(), CliError> {
     }
     let exe = std::env::current_exe().context("locating the bridle binary")?;
     let (exe, home_s) = (exe.to_string_lossy(), home.to_string_lossy());
-    let env_path = std::env::var("PATH").unwrap_or_default();
+    let env_path = stable_path(&std::env::var("PATH").unwrap_or_default());
     let log = discovery::bridle_home().join("up.log");
     let log = log.to_string_lossy();
     let (text, load, unload) = if os == "macos" {
@@ -291,7 +373,7 @@ esac
         let bin = fake_tmux(t.path());
         std::fs::write(t.path().join("server"), "").unwrap();
         std::fs::write(t.path().join("panes"), "%1 \n%4 orchestrator\n").unwrap();
-        let m = ensure_orchestrator(home.path(), &bin, "cmd").unwrap();
+        let m = ensure_orchestrator(home.path(), &bin, "cmd", None).unwrap();
         assert!(m.contains("already running in pane %4"), "{m}");
         assert_eq!(calls(t.path()).len(), 1);
     }
@@ -301,7 +383,7 @@ esac
         let home = tempfile::tempdir().unwrap();
         let t = tempfile::tempdir().unwrap();
         let bin = fake_tmux(t.path());
-        let m = ensure_orchestrator(home.path(), &bin, "cmd").unwrap();
+        let m = ensure_orchestrator(home.path(), &bin, "cmd", None).unwrap();
         assert!(m.contains("started"), "{m}");
         let c = calls(t.path());
         assert!(
@@ -313,7 +395,7 @@ esac
                 .any(|l| l == "set-option -p -t %9 @bridle orchestrator"),
             "{c:?}"
         );
-        let m = ensure_orchestrator(home.path(), &bin, "cmd").unwrap();
+        let m = ensure_orchestrator(home.path(), &bin, "cmd", None).unwrap();
         assert!(m.contains("already running"), "{m}");
         assert_eq!(
             calls(t.path())
@@ -331,7 +413,7 @@ esac
         let bin = fake_tmux(t.path());
         std::fs::write(t.path().join("server"), "").unwrap();
         std::fs::write(t.path().join("panes"), "%1 \n").unwrap();
-        ensure_orchestrator(home.path(), &bin, "cmd").unwrap();
+        ensure_orchestrator(home.path(), &bin, "cmd", None).unwrap();
         assert!(
             calls(t.path())
                 .iter()
@@ -348,7 +430,7 @@ esac
         std::fs::write(home.path().join("no-autostart"), "").unwrap();
         let t = tempfile::tempdir().unwrap();
         let bin = fake_tmux(t.path());
-        let m = ensure_orchestrator(home.path(), &bin, "cmd").unwrap();
+        let m = ensure_orchestrator(home.path(), &bin, "cmd", None).unwrap();
         assert!(m.contains("no-autostart"), "{m}");
         assert!(calls(t.path()).is_empty());
     }
@@ -375,6 +457,76 @@ esac
             assert_eq!(cmd, "'/bin/bridle' session orchestrator");
             assert!(note.contains("no <host>-home"), "{note}");
         }
+    }
+
+    #[test]
+    fn pane_starts_in_the_home_repo() {
+        let home = tempfile::tempdir().unwrap();
+        let t = tempfile::tempdir().unwrap();
+        let bin = fake_tmux(t.path());
+        ensure_orchestrator(home.path(), &bin, "cmd", Some(Path::new("/r/home"))).unwrap();
+        let c = calls(t.path());
+        assert!(
+            c.iter()
+                .any(|l| l.starts_with("new-session -d -s bridle") && l.contains("-c /r/home")),
+            "{c:?}"
+        );
+        let info = |p: &str, r: &str| {
+            serde_json::from_value::<bridle_api::types::DaemonInfo>(serde_json::json!(
+                {"project": p, "repo": r, "pid": 1, "url": "", "workspace": "",
+                 "started_at": "2026-01-01T00:00:00Z", "version": "t"}
+            ))
+            .unwrap()
+        };
+        let reg = [info("x", "/r/x"), info("v-home", "/r/home")];
+        let (h, c) = (Path::new("/nonexistent"), Path::new("/nonexistent"));
+        assert_eq!(
+            command_project("'b' session orchestrator --project 'v-home'"),
+            Some("v-home")
+        );
+        assert_eq!(command_project("'b' session orchestrator"), None);
+        assert_eq!(
+            lookup_repo("v-home", &reg, h, c),
+            Some(PathBuf::from("/r/home"))
+        );
+        assert_eq!(lookup_repo("nope", &reg, h, c), None);
+    }
+
+    #[test]
+    fn repo_is_found_from_the_installed_unit_when_no_daemon_runs() {
+        let d = tempfile::tempdir().unwrap();
+        let units = d.path().join(".config/systemd/user");
+        std::fs::create_dir_all(&units).unwrap();
+        std::fs::write(
+            units.join("bridle-v-home.service"),
+            "[Service]\nWorkingDirectory=\"/srv/v-home\"\n",
+        )
+        .unwrap();
+        let agents = d.path().join("Library/LaunchAgents");
+        std::fs::create_dir_all(&agents).unwrap();
+        std::fs::write(
+            agents.join("dev.bridle.m-home.plist"),
+            "<key>WorkingDirectory</key>\n  <string>/Users/a &amp; b/m-home</string>",
+        )
+        .unwrap();
+        let (h, c) = (d.path(), &d.path().join(".config"));
+        assert_eq!(
+            lookup_repo("v-home", &[], h, c),
+            Some(PathBuf::from("/srv/v-home"))
+        );
+        assert_eq!(
+            lookup_repo("m-home", &[], h, c),
+            Some(PathBuf::from("/Users/a & b/m-home"))
+        );
+        assert_eq!(lookup_repo("none", &[], h, c), None);
+    }
+
+    #[test]
+    fn unit_path_drops_per_shell_temp_dirs() {
+        let p = stable_path(
+            "/usr/bin:/run/user/1000/fnm_multishells/12_3/bin:/tmp/x:/home/u/.cargo/bin:/opt/fnm_multishells/a",
+        );
+        assert_eq!(p, "/usr/bin:/home/u/.cargo/bin");
     }
 
     #[test]
