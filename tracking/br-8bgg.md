@@ -2,9 +2,9 @@
 id = "br-8bgg"
 title = "bridle up starts the orchestrator in the wrong folder (tmux pane has no -c), and bakes a per-shell fnm PATH into the boot unit"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-11T21:47:36.549Z"
-updated_at = "2026-12-11T21:48:11.804397Z"
+updated_at = "2026-12-11T21:58:01.891955Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "8bgg"
