@@ -19,11 +19,6 @@ claimed_by = "human"
 claimed_at = "2026-10-25T16:07:02.620Z"
 
 [[claim]]
-task = "br-68u2"
-claimed_by = "agent:pid-reuse"
-claimed_at = "2026-12-11T21:47:45.210420Z"
-
-[[claim]]
 task = "br-y3xg"
 claimed_by = "agent:down-alert"
 claimed_at = "2026-12-11T21:55:46.475894Z"
