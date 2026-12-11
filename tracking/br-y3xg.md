@@ -4,7 +4,7 @@ title = "Alert the human when a project's daemon is down or crash-looping (flume
 kind = "feature"
 state = "integrated"
 created_at = "2026-12-11T21:44:13.542Z"
-updated_at = "2026-12-11T23:52:46.932812Z"
+updated_at = "2026-12-11T23:53:13.709888Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -43,3 +43,6 @@ integrated: 55b1d093e64a6b763bc659e7dfa6a0574814d229 (branch bridle/down-alert)
 
 ### note · agent:manager-1 · 2026-12-11T23:52:46.932Z
 ticket file moved to docs/tickets/resolved/daemon-down-alert-y3xg.md
+
+### note · agent:manager-1 · 2026-12-11T23:53:13.709Z
+cleanup: removed agent down-alert, origin branch bridle/down-alert, branch bridle/down-alert
