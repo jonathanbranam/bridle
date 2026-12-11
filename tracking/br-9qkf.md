@@ -4,7 +4,7 @@ title = "bridle ci shows an older commit's green over a newer commit's red"
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-10T15:59:32.925Z"
-updated_at = "2026-12-11T01:32:56.662415Z"
+updated_at = "2026-12-11T01:33:13.573216Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -46,3 +46,6 @@ integrated: de978c4e07bc7a3fbce560645ebf2d2bedbfe1b6 (branch bridle/ci-order)
 
 ### note · agent:manager-1 · 2026-12-11T01:32:56.662Z
 ticket file moved to docs/tickets/resolved/ci-stale-green-9qkf.md
+
+### note · agent:manager-1 · 2026-12-11T01:33:13.573Z
+cleanup: removed agent ci-order, origin branch bridle/ci-order, branch bridle/ci-order
