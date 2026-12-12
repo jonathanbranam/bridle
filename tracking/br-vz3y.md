@@ -2,9 +2,9 @@
 id = "br-vz3y"
 title = "Advisors hand filed tickets to the aide instead of watching them; a flag to set the watcher at creation"
 kind = "feature"
-state = "open"
+state = "planned"
 created_at = "2026-12-12T16:40:48.079Z"
-updated_at = "2026-12-12T16:41:20.046133Z"
+updated_at = "2026-12-12T16:52:04.884555Z"
 created_by = "external:advisor"
 watchers = ["external:aide"]
 ticket = "vz3y"

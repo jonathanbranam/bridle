@@ -4,7 +4,7 @@ title = "bridle ci shows no result after a daemon restart until the next CI run"
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-12T16:26:53.961Z"
-updated_at = "2026-12-12T16:40:45.339553Z"
+updated_at = "2026-12-12T16:51:56.987541Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -40,3 +40,6 @@ priority: normal -> high
 
 ### note · external:orchestrator · 2026-12-12T16:27:26.333Z
 readied by external:orchestrator
+
+### note · agent:ci-restart · 2026-12-12T16:51:56.987Z
+Fix written on bridle/ci-restart (uncommitted); just check running in the background. Cause: the CI loop's first tick is 60s after start, and first-look history never filled last while the newest run was in progress.

@@ -2,6 +2,12 @@
 tasks = ["br-tksz"]
 
 [[tier]]
+tasks = ["br-vz3y"]
+
+[[tier]]
+tasks = ["br-b2rx"]
+
+[[tier]]
 tasks = ["br-p29s"]
 
 [[tier]]
