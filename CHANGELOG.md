@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.8.2] - 2026-12-12
+
 ### Added
 
 - The machine's home daemon now raises one incident when another project's daemon on the machine is not continuously up for 5 minutes (a crash-looping systemd unit, br-68u2's flume on remus), naming the project, how long and the last lines of its daemon.log, and a recovery note when it is back; nothing is restarted (br-y3xg).
