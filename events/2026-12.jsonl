@@ -132,3 +132,4 @@
 {"actor":"external:orchestrator","at":"2026-12-12T16:27:37.590472Z","from":"planned","task":"br-z8ru","to":"integrated"}
 {"actor":"agent:project-manager-1","at":"2026-12-12T16:40:04.626152Z","from":"open","task":"br-tksz","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-12T16:40:05.714894Z","queue":"reprioritized"}
+{"actor":"human","at":"2026-12-12T16:40:48.079Z","from":"","task":"br-vz3y","to":"pending"}

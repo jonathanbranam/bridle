@@ -2,11 +2,14 @@
 id = "br-tksz"
 title = "bridle ci shows no result after a daemon restart until the next CI run"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-12T16:26:53.961Z"
-updated_at = "2026-12-12T16:40:04.626152Z"
+updated_at = "2026-12-12T16:40:45.339553Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:ci-restart",
+]
 priority = "high"
 priority_at = "2026-12-12T16:27:08.499138Z"
 ticket = "tksz"
