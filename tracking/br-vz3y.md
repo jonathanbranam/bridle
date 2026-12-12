@@ -4,7 +4,7 @@ title = "Advisors hand filed tickets to the aide instead of watching them; a fla
 kind = "feature"
 state = "integrated"
 created_at = "2026-12-12T16:40:48.079Z"
-updated_at = "2026-12-12T17:24:42.927997Z"
+updated_at = "2026-12-12T17:25:05.884873Z"
 created_by = "external:advisor"
 watchers = [
     "external:aide",
@@ -76,3 +76,6 @@ integrated: 90504145138f47a554f9af4749db962ff8fd22aa (branch bridle/watcher-flag
 
 ### note · agent:manager-1 · 2026-12-12T17:24:42.927Z
 ticket file moved to docs/tickets/resolved/advisor-handoff-watch-vz3y.md
+
+### note · agent:manager-1 · 2026-12-12T17:25:05.884Z
+cleanup: removed agent watcher-flag, origin branch bridle/watcher-flag, branch bridle/watcher-flag
