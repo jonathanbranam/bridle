@@ -12,7 +12,7 @@ use crate::cli::{Cli, MailInstallArgs};
 use crate::error::CliError;
 use crate::launchd::{project_name, xml_escape};
 use crate::render;
-use crate::systemd::quote;
+use crate::systemd::{quote, stable_path};
 
 struct ServiceEnv {
     exe: PathBuf,
@@ -163,7 +163,7 @@ pub fn install_unit(
         project,
         workdir,
         home: home.to_string_lossy().into_owned(),
-        path: std::env::var("PATH").unwrap_or_default(),
+        path: stable_path(&std::env::var("PATH").unwrap_or_default()),
         bridle_home: std::env::var("BRIDLE_HOME").ok().filter(|s| !s.is_empty()),
     };
     let text = if os == "macos" {
@@ -236,7 +236,7 @@ fn write_unit(
     (load, unload): &(String, String),
     load_hint: bool,
 ) -> Result<serde_json::Value, CliError> {
-    if path.exists() && !force {
+    if path.exists() && !force && !crate::systemd::needs_path_repair(path) {
         return Err(anyhow!(
             "{} already exists; pass --force to overwrite",
             path.display()

@@ -15,7 +15,7 @@ use crate::cli::{Cli, GatewayArgs, GatewayCommand, GatewayInstallArgs};
 use crate::error::CliError;
 use crate::launchd::xml_escape;
 use crate::render;
-use crate::systemd::quote;
+use crate::systemd::{quote, stable_path};
 
 pub async fn run(cli: &Cli, args: &GatewayArgs) -> Result<(), CliError> {
     match &args.command {
@@ -546,7 +546,7 @@ fn install(cli: &Cli, a: &GatewayInstallArgs) -> Result<(), CliError> {
     let env = ServiceEnv {
         exe: std::env::current_exe().context("locating the bridle binary")?,
         home: home.to_string_lossy().into_owned(),
-        path: std::env::var("PATH").unwrap_or_default(),
+        path: stable_path(&std::env::var("PATH").unwrap_or_default()),
         bridle_home: std::env::var("BRIDLE_HOME").ok().filter(|s| !s.is_empty()),
         log: bridle_home.join("gateway.log"),
     };
@@ -599,7 +599,7 @@ fn write_unit(
     force: bool,
     commands: impl Fn(&Path) -> (String, String),
 ) -> Result<serde_json::Value, CliError> {
-    if path.exists() && !force {
+    if path.exists() && !force && !crate::systemd::needs_path_repair(path) {
         return Err(anyhow!(
             "{} already exists; pass --force to overwrite",
             path.display()

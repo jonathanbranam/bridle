@@ -38,7 +38,7 @@ pub fn run(cli: &Cli, args: &SystemdArgs) -> Result<(), CliError> {
     let env = UnitEnv {
         exe: std::env::current_exe().context("locating the bridle binary")?,
         home: home.to_string_lossy().into_owned(),
-        path: std::env::var("PATH").unwrap_or_default(),
+        path: stable_path(&std::env::var("PATH").unwrap_or_default()),
         user: std::env::var("USER").unwrap_or_else(|_| "$USER".into()),
     };
     let out = install(
@@ -80,12 +80,34 @@ pub(crate) struct UnitEnv {
     user: String,
 }
 
+/// Drops per-shell temp dirs (fnm_multishells, anything under /run/user or /tmp) from a PATH:
+/// they are gone after a reboot, and a unit or plist must not depend on them (br-8bgg).
+pub(crate) fn stable_path(path: &str) -> String {
+    path.split(':')
+        .filter(|e| {
+            !e.is_empty()
+                && !e.contains("fnm_multishells")
+                && !e.starts_with("/run/user/")
+                && !e.starts_with("/tmp/")
+                && !e.starts_with("/private/tmp/")
+                && !e.starts_with("/var/folders/")
+        })
+        .collect::<Vec<_>>()
+        .join(":")
+}
+
+/// True when an already-written unit or plist carries a per-shell fnm entry in its PATH: the next
+/// install rewrites it without `--force` (br-akwt), since that entry is gone after a reboot.
+pub(crate) fn needs_path_repair(path: &Path) -> bool {
+    std::fs::read_to_string(path).is_ok_and(|t| t.contains("fnm_multishells"))
+}
+
 impl UnitEnv {
     pub(crate) fn current(home: &Path) -> anyhow::Result<Self> {
         Ok(UnitEnv {
             exe: std::env::current_exe().context("locating the bridle binary")?,
             home: home.to_string_lossy().into_owned(),
-            path: std::env::var("PATH").unwrap_or_default(),
+            path: stable_path(&std::env::var("PATH").unwrap_or_default()),
             user: std::env::var("USER").unwrap_or_else(|_| "$USER".into()),
         })
     }
@@ -167,7 +189,7 @@ fn render_unit(project: &str, repo: &Path, workspace: &Path, env: &UnitEnv) -> S
          StandardOutput=append:{log}\nStandardError=append:{log}\n\n\
          [Install]\nWantedBy=default.target\n",
         wd = quote(&repo.to_string_lossy()),
-        path = quote(&format!("PATH={}", env.path)),
+        path = quote(&format!("PATH={}", stable_path(&env.path))),
         home = quote(&format!("HOME={}", env.home)),
         log = log.display(),
     )
@@ -192,7 +214,7 @@ pub(crate) fn install(
             )));
         }
         let path = units_dir.join(format!("bridle-{project}.service"));
-        if path.exists() && !a.force {
+        if path.exists() && !a.force && !needs_path_repair(&path) {
             return Err(CliError::Other(anyhow!(
                 "{} already exists; pass --force to overwrite",
                 path.display()
@@ -307,6 +329,32 @@ mod tests {
         assert!(owned_here(Some("nope"), &m).is_err());
         let unnamed = MachineMap::default();
         assert!(owned_here(None, &unnamed).is_err());
+    }
+
+    #[test]
+    fn unit_path_drops_per_shell_temp_dirs() {
+        let p = stable_path(
+            "/usr/bin:/run/user/1000/fnm_multishells/12_3/bin:/tmp/x:/home/u/.cargo/bin:/opt/fnm_multishells/a",
+        );
+        assert_eq!(p, "/usr/bin:/home/u/.cargo/bin");
+    }
+
+    #[test]
+    fn unit_from_fnm_shell_has_no_multishell_path() {
+        let tmp = tempfile::tempdir().unwrap();
+        let ws = tmp.path().join("ws");
+        std::fs::create_dir_all(ws.join("meta-notes")).unwrap();
+        std::fs::create_dir_all(ws.join("dotfiles")).unwrap();
+        let units = tmp.path().join("systemd/user");
+        let mut e = env();
+        e.path = "/usr/bin:/run/user/1000/fnm_multishells/9_1/bin:/home/jo/.cargo/bin".into();
+        install(None, &args(false), &machines(), &ws, &units, &e).unwrap();
+        let text = std::fs::read_to_string(units.join("bridle-meta-notes.service")).unwrap();
+        assert!(
+            text.contains("Environment=PATH=/usr/bin:/home/jo/.cargo/bin\n"),
+            "{text}"
+        );
+        assert!(!text.contains("fnm_multishells"));
     }
 
     #[test]

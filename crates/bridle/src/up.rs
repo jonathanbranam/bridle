@@ -15,7 +15,7 @@ use crate::cli::{Cli, UpArgs};
 use crate::error::CliError;
 use crate::launchd::xml_escape;
 use crate::render;
-use crate::systemd::quote;
+use crate::systemd::{quote, stable_path};
 
 const TAG: &str = "orchestrator";
 const SESSION: &str = "bridle";
@@ -196,22 +196,6 @@ pub(crate) fn project_repo(project: &str) -> Option<PathBuf> {
     lookup_repo(project, &discovery::list_registry(), &home, &config_home)
 }
 
-/// Drops per-shell temp dirs (fnm_multishells, anything under /run/user or /tmp) from a PATH:
-/// they are gone after a reboot, and the boot unit must not depend on them (br-8bgg).
-fn stable_path(path: &str) -> String {
-    path.split(':')
-        .filter(|e| {
-            !e.is_empty()
-                && !e.contains("fnm_multishells")
-                && !e.starts_with("/run/user/")
-                && !e.starts_with("/tmp/")
-                && !e.starts_with("/private/tmp/")
-                && !e.starts_with("/var/folders/")
-        })
-        .collect::<Vec<_>>()
-        .join(":")
-}
-
 fn shell_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
@@ -285,7 +269,7 @@ fn install(cli: &Cli, force: bool) -> Result<(), CliError> {
     let home = PathBuf::from(std::env::var_os("HOME").ok_or_else(|| anyhow!("$HOME is not set"))?);
     let os = std::env::consts::OS;
     let path = unit_path(os, &home)?;
-    if path.exists() && !force {
+    if path.exists() && !force && !crate::systemd::needs_path_repair(&path) {
         return Err(anyhow!(
             "{} already exists; pass --force to overwrite",
             path.display()
@@ -519,14 +503,6 @@ esac
             Some(PathBuf::from("/Users/a & b/m-home"))
         );
         assert_eq!(lookup_repo("none", &[], h, c), None);
-    }
-
-    #[test]
-    fn unit_path_drops_per_shell_temp_dirs() {
-        let p = stable_path(
-            "/usr/bin:/run/user/1000/fnm_multishells/12_3/bin:/tmp/x:/home/u/.cargo/bin:/opt/fnm_multishells/a",
-        );
-        assert_eq!(p, "/usr/bin:/home/u/.cargo/bin");
     }
 
     #[test]

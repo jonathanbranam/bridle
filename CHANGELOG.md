@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Every systemd unit and launchd plist bridle writes (project daemon, mail bridge, gateway, `bridle up`) now drops per-shell temp dirs (fnm_multishells, /run/user, /tmp) from its PATH, so workers keep Node after a reboot; an existing unit that carries an fnm_multishells entry is rewritten by the next install without `--force` (br-akwt)
 - `bridle up` and `bridle session orchestrator --project X` start the orchestrator in X's repo (tmux `-c`, and the session command changes to the project's repo, found from its running daemon or else its installed boot unit), not $HOME; `bridle up --install` drops per-shell temp dirs (fnm_multishells, /run/user, /tmp) from the PATH it writes (br-8bgg)
 - A daemon no longer refuses to start when `daemon.json`'s old pid was reused by an unrelated process after a reboot: the pid must also have started no later than `started_at` (br-68u2)
 - `bridle ci` no longer shows an older commit's green over a newer commit's red: an older commit's late or re-run result is still reported but does not replace the newer status (br-9qkf).

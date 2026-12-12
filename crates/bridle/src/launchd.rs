@@ -139,7 +139,7 @@ pub(crate) fn install(
     let project = project_name(cli, &repo)?;
     let label = label(&project);
     let plist_path = agents_dir.join(format!("{label}.plist"));
-    if plist_path.exists() && !a.force {
+    if plist_path.exists() && !a.force && !crate::systemd::needs_path_repair(&plist_path) {
         return Err(CliError::Other(anyhow!(
             "{} already exists; pass --force to overwrite",
             plist_path.display()
@@ -153,7 +153,7 @@ pub(crate) fn install(
 
     let exe = std::env::current_exe().context("locating the bridle binary")?;
     let home = std::env::var("HOME").unwrap_or_default();
-    let path_env = std::env::var("PATH").unwrap_or_default();
+    let path_env = crate::systemd::stable_path(&std::env::var("PATH").unwrap_or_default());
     let plist = Plist {
         label: &label,
         // launchd has no per-code restart rule, so a shell maps the owner refusal (78) to a
