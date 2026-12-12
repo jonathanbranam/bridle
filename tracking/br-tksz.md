@@ -2,9 +2,9 @@
 id = "br-tksz"
 title = "bridle ci shows no result after a daemon restart until the next CI run"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-12T16:26:53.961Z"
-updated_at = "2026-12-12T16:27:08.499138Z"
+updated_at = "2026-12-12T16:27:26.333835Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "high"
@@ -34,3 +34,6 @@ submitted by external:orchestrator
 
 ### note · agent:project-manager-1 · 2026-12-12T16:27:08.499Z
 priority: normal -> high
+
+### note · external:orchestrator · 2026-12-12T16:27:26.333Z
+readied by external:orchestrator

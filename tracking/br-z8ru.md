@@ -2,14 +2,15 @@
 id = "br-z8ru"
 title = "UI work ships without visual inspection: strict workflow and controls for UI tickets"
 kind = "re-evaluate"
-state = "planned"
+state = "integrated"
 created_at = "2026-11-21T17:36:25.104Z"
-updated_at = "2026-12-12T15:55:05.352239Z"
+updated_at = "2026-12-12T16:27:37.805845Z"
 created_by = "external:aide@vesta"
 watchers = [
     "external:aide@vesta",
     "agent:wz8ru",
 ]
+commit = "349a94f95ef80a5e467bfc1813284c05fc79cabf"
 ticket = "z8ru"
 +++
 
@@ -72,3 +73,12 @@ Aide reads this as: option A is approved, always, in every project; "it" is the 
 
 ### note · agent:project-manager-1 · 2026-12-12T15:55:05.352Z
 PM: the human's answer (option A) is filed as the build ticket br-3qrh. B and C are not built. br-z8ru itself needs no build; it can be resolved when br-3qrh lands.
+
+### note · external:orchestrator · 2026-12-12T16:27:37.515Z
+Resolved: option A, approved by the human 2026-12-12, landed as br-3qrh (349a94f9). Options B (a gate) and C (a reviewer agent) were not chosen; nothing is built for them.
+
+### note · external:orchestrator · 2026-12-12T16:27:37.590Z
+integrated: 349a94f95ef80a5e467bfc1813284c05fc79cabf
+
+### note · external:orchestrator · 2026-12-12T16:27:37.805Z
+ticket file moved to docs/tickets/resolved/ui-visual-check-z8ru.md
