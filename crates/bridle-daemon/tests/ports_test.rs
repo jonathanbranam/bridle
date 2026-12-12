@@ -88,6 +88,7 @@ async fn an_agents_ports_are_freed_when_it_exits() {
     let c = &d.client;
     let t = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

@@ -568,6 +568,7 @@ async fn a_wake_on_a_remote_project_is_forwarded_home_once_as_a_system_message()
 
     p.b.client
         .new_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -624,6 +625,7 @@ async fn a_direct_orchestrator_with_a_home_keeps_its_rights_and_its_wakes_forwar
     let t =
         p.b.client
             .new_task(&NewTicketRequest {
+                watcher: None,
                 ticket: None,
                 parent: None,
                 for_human: false,
@@ -735,6 +737,7 @@ async fn a_wake_is_not_forwarded_to_a_visiting_orchestrator_when_there_is_a_loca
 
     p.b.client
         .new_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -877,6 +880,7 @@ async fn a_principal_of_one_project_watches_a_task_of_another_through_the_peer_t
     let task =
         p.a.client
             .new_task(&NewTicketRequest {
+                watcher: None,
                 ticket: None,
                 parent: None,
                 for_human: false,
@@ -1005,6 +1009,7 @@ async fn a_project_qualified_mention_reaches_the_role_on_that_project() {
     let task =
         p.a.client
             .new_open_task(&NewTicketRequest {
+                watcher: None,
                 ticket: None,
                 parent: None,
                 title: "t".to_string(),
@@ -1389,6 +1394,7 @@ fn remote_submit(project: &str, title: &str) -> RemoteSubmitRequest {
     RemoteSubmitRequest {
         project: project.to_string(),
         ticket: SubmitTicketRequest {
+            watcher: None,
             title: title.to_string(),
             kind: TicketKind::Bug,
             body: "details".to_string(),

@@ -131,6 +131,7 @@ async fn only_that_principal_or_the_human_may_wait() {
 async fn new_task(client: &Client) -> String {
     client
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             title: "t".to_string(),

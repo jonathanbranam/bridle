@@ -21,6 +21,7 @@ async fn new_row(daemon: &support::TestDaemon) -> String {
     daemon
         .client
         .new_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

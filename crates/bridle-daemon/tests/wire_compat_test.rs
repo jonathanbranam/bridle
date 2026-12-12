@@ -87,6 +87,7 @@ async fn old_task_paths_and_bodies_work_next_to_the_ticket_ones() {
     let made = daemon
         .client
         .new_task(&NewTicketRequest {
+            watcher: None,
             title: "new shape".to_string(),
             kind: TicketKind::Chore,
             body: String::new(),

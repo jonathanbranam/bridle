@@ -211,6 +211,7 @@ async fn report_startup_migrations(
     }
     for (title, body) in todos {
         let req = bridle_api::types::NewTicketRequest {
+            watcher: None,
             title: title.into(),
             kind: bridle_api::types::TicketKind::Chore,
             body,
@@ -238,6 +239,7 @@ async fn report_startup_migrations(
     }
     if let Some(f) = failure {
         let req = bridle_api::types::NewTicketRequest {
+            watcher: None,
             title: "Project migration failed at start-up".into(),
             kind: bridle_api::types::TicketKind::Incident,
             body: format!(

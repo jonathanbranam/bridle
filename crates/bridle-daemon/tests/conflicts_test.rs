@@ -17,6 +17,7 @@ async fn planned_task(d: &TestDaemon, title: &str, scenario: &str) -> String {
     let c = &d.client;
     let t = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

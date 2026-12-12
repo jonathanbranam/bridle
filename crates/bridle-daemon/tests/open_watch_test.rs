@@ -24,6 +24,7 @@ async fn daemon(config: &str) -> (support::TestDaemon, tempfile::TempDir) {
 
 fn req(title: &str) -> NewTicketRequest {
     NewTicketRequest {
+        watcher: None,
         ticket: None,
         parent: None,
         for_human: false,

@@ -29,6 +29,7 @@ async fn task(daemon: &support::TestDaemon, title: &str) -> String {
     daemon
         .client
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- `bridle ticket new` and `ticket submit` take `--watcher <principal>`, who watches the ticket in the creator's place; the advisor role now hands tickets it files to the aide, which follows them and reports only done or a problem (br-vz3y).
 ### Fixed
 
 - `bridle ci` reports the newest finished run right after a daemon restart, also while a newer one is still running, and no longer asks whether `[ci] github` is on when it is (br-tksz)

@@ -796,6 +796,7 @@ async fn worker_may_build_only_its_own_claimed_ticket() {
         let t = daemon
             .client
             .new_open_task(&NewTicketRequest {
+                watcher: None,
                 title: title.to_string(),
                 kind: TicketKind::Feature,
                 body: "x".to_string(),

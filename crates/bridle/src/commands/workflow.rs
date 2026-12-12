@@ -349,6 +349,7 @@ pub(super) async fn arch_propose(cli: &Cli, args: &ArchProposeArgs) -> Result<()
 
     let client = client_for(cli).await?;
     let req = NewTicketRequest {
+        watcher: None,
         ticket: None,
         parent: None,
         for_human: false,

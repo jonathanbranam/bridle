@@ -55,6 +55,7 @@ fn branch_with_changelog(d: &TestDaemon, branch: &str, file: &str, content: &str
 async fn task(d: &TestDaemon, kind: TicketKind) -> String {
     d.client
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

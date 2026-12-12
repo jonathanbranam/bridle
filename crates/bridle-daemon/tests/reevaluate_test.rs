@@ -27,6 +27,7 @@ async fn land(daemon: &support::TestDaemon, kind: TicketKind, title: &str) -> St
     let t = daemon
         .client
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

@@ -32,6 +32,7 @@ async fn spawn(d: &TestDaemon, name: &str) -> String {
 async fn file(client: &bridle_api::Client, title: &str) -> String {
     client
         .new_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

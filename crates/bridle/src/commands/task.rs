@@ -195,6 +195,7 @@ pub(super) async fn task_new(cli: &Cli, args: &RowNewArgs) -> Result<(), CliErro
             stages: Vec::new(),
             review: Vec::new(),
             claim: false,
+            watcher: None,
         };
         return crate::ticket::new(cli, &repo, &ticket_args).await;
     }
@@ -205,6 +206,7 @@ pub(super) async fn task_new(cli: &Cli, args: &RowNewArgs) -> Result<(), CliErro
         String::new()
     };
     let req = NewTicketRequest {
+        watcher: None,
         ticket: None,
         parent: args.from.clone(),
         for_human: args.for_human,

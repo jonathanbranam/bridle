@@ -350,7 +350,10 @@ bridle workflow spec coverage [--root DIR] [--tests DIR ...] [--require-all] [--
                                              and the unbound list as 'file:line: s-id title'; exits 1
                                              with --require-all if any unbound (default exit 0); local
                                              only, no daemon call
-bridle ticket new "<title>" --kind <kind> [--repos a,b] [--blocked-by ids] [--related ids] [--theme slug] [--slug words] [--body t | --body-file f] [--for-human [--priority P]]   mints and, when on the integration branch, commits the file (never pushes; br-gakc), so `ticket ready` works right after (without a body, warns on stderr that the ticket cannot be readied until its ask is written under `## The ask`)
+bridle ticket new "<title>" --kind <kind> [--repos a,b] [--blocked-by ids] [--related ids] [--theme slug] [--slug words] [--body t | --body-file f] [--for-human [--priority P]] [--watcher principal]   mints and, when on the integration branch, commits the file (never pushes; br-gakc), so `ticket ready` works right after (without a body, warns on stderr that the ticket cannot be readied until its ask is written under `## The ask`)
+                                             `--watcher` (`external:aide`, `aide`, `human`, an agent; not with
+                                             `--from-task`) watches the row in the creator's place, who is then
+                                             not a watcher; an unknown name is refused and nothing is filed
                                              `docs/tickets/open/<slug>-<id>.md` (repo root found via git): a
                                              fresh 4-character ID unique across `open/` and `resolved/`,
                                              frontmatter id, title, kind (required, no default: the task kinds), created (UTC date), created_by (the calling principal, optional; omitted when no daemon answers), repos (default: the
@@ -410,7 +413,9 @@ bridle ticket check [--quiet]                checks every ticket in `docs/ticket
                                              when the daemon is up; a missing `kind`/`tasks` is a warning for now, see
                                              `MISSING_KIND_OR_LINK_IS_ERROR` in `ticket.rs`). Problems go to stderr, one per line, exit 1; `--quiet`
                                              prints nothing when clean. Local, no daemon
-bridle ticket submit -k <kind> <title> [--body S | --body-file F|-]
+bridle ticket submit -k <kind> <title> [--body S | --body-file F|-] [--watcher principal]
+                                              `--watcher` as for `ticket new`, a principal of the daemon the task
+                                              is filed on (the target's, with `--project`).
                                               files a `pending` task on the project's daemon (any principal with a token,
                                               visitors included; no ticket file) and prints its id. The body starts
                                               `submitted by <principal>`; the project manager (else the orchestrator)

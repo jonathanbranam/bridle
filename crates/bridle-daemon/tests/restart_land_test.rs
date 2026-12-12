@@ -44,6 +44,7 @@ async fn branch_and_task(d: &support::TestDaemon, branch: &str) -> String {
     );
     d.client
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

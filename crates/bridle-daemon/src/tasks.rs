@@ -1722,6 +1722,23 @@ impl TicketManager {
         Ok((self.put(task), true))
     }
 
+    /// Makes `new` a watcher in `old`'s place, for a task just filed: no thread note, since
+    /// neither of them did anything.
+    pub fn replace_watcher(
+        &self,
+        id: &str,
+        old: &str,
+        new: &PrincipalId,
+    ) -> Result<Ticket, TicketError> {
+        let mut task = self
+            .get_task(id)
+            .ok_or_else(|| TicketError::NotFound(format!("no such task: {id}")))?;
+        task.watchers.retain(|w| w != old);
+        add_watcher(&mut task.watchers, new);
+        self.state.enqueue_task(&task)?;
+        Ok(self.put(task))
+    }
+
     // ---------- claims ----------
 
     /// Enqueues the full current claim set to the state branch's

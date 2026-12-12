@@ -2756,6 +2756,10 @@ pub struct NewTicketRequest {
     /// watchers (the creator is still added).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
+    /// Who watches the new task in the creator's place (`external:aide`, `aide`, `human`, an
+    /// agent's name); a name this daemon doesn't know is refused. Without it, the creator does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watcher: Option<String>,
 }
 
 /// A submission to the project's triage (`POST /v1/tasks/submit`): always an `open` task.
@@ -2765,6 +2769,9 @@ pub struct SubmitTicketRequest {
     pub kind: TicketKind,
     #[serde(default)]
     pub body: String,
+    /// As [`NewTicketRequest::watcher`], a principal of the daemon the task is filed on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watcher: Option<String>,
 }
 
 /// `POST /v1/submit/remote`: the caller submits to another project's triage; its own daemon

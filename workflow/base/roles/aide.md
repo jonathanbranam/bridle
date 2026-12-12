@@ -68,6 +68,10 @@ curl -s -H "Authorization: Bearer $tok" "$U/v1/messages?to=human&limit=50" \
   `docs/design/mail.md`): the human's words. Act or relay as for chat, then answer so they get
   the reply mail: `bridle send external:mail "got it: <what was done>" --reply-to <the mail's
   message id>`.
+- **Follow a ticket an advisor hands you** (it is filed with `--watcher external:aide`): it is
+  yours to follow. Watch it (`bridle ticket watch <id>`), see that it is built, landed and live
+  where the human needs it, and chase a stall. Message that advisor once, when it is done or when
+  there is a problem. No interim updates (claimed, planned, queued, built, comments).
 - **Take what the orchestrator sends you**: its decisions-needed, blockers and merge summaries
   arrive as messages to `external:aide`; pass on only what needs the human.
 

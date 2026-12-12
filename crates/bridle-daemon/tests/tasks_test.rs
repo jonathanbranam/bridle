@@ -17,6 +17,7 @@ use support::{start_daemon, wait_for_state};
 
 fn new_req(title: &str, kind: TicketKind) -> NewTicketRequest {
     NewTicketRequest {
+        watcher: None,
         ticket: None,
         parent: None,
         for_human: false,
@@ -36,6 +37,7 @@ async fn create_show_list_and_edit_a_task() {
 
     let task = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -848,6 +850,7 @@ async fn search_matches_words_in_title_body_and_summary() {
 
     let t1 = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -863,6 +866,7 @@ async fn search_matches_words_in_title_body_and_summary() {
 
     let t2 = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -878,6 +882,7 @@ async fn search_matches_words_in_title_body_and_summary() {
 
     let t3 = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -953,6 +958,7 @@ async fn search_includes_done_and_dropped_tasks() {
 
     let open_task = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -968,6 +974,7 @@ async fn search_includes_done_and_dropped_tasks() {
 
     let done_task = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -983,6 +990,7 @@ async fn search_includes_done_and_dropped_tasks() {
 
     let dropped_task = c
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

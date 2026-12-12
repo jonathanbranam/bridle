@@ -252,6 +252,7 @@ pub(crate) async fn new(cli: &Cli, repo: &Path, args: &TicketNewArgs) -> Result<
             &rel,
             args.for_human,
             priority,
+            args.watcher.as_deref(),
         )
         .await
         .map_err(|e| discard_unfiled(&path, &rel, &repos, e))?;
@@ -330,7 +331,7 @@ async fn ready_cmd(cli: &Cli, repo: &Path, args: &TicketReadyArgs) -> Result<(),
             // An older ticket file made before every ticket had a row (22ab): file it now,
             // from the file's own title and kind, as `ticket new` does.
             let rel_s = rel.display().to_string();
-            make_task(cli, &title, kind, &id, &rel_s, false, None).await?
+            make_task(cli, &title, kind, &id, &rel_s, false, None, None).await?
         }
     };
     let task = client.ready_task(&task.id).await?;
@@ -558,6 +559,7 @@ async fn submit(cli: &Cli, args: &TicketSubmitArgs) -> Result<(), CliError> {
         String::new()
     };
     let ticket = SubmitTicketRequest {
+        watcher: args.watcher.clone(),
         title: args.title.clone(),
         kind: kind_of(args.kind),
         body,
@@ -582,6 +584,7 @@ fn kind_of(arg: TicketKindArg) -> TicketKind {
 }
 
 /// Creates the task for a ticket and returns its id.
+#[allow(clippy::too_many_arguments)]
 async fn make_task(
     cli: &Cli,
     title: &str,
@@ -590,10 +593,12 @@ async fn make_task(
     rel: &str,
     for_human: bool,
     priority: Option<bridle_api::TicketPriority>,
+    watcher: Option<&str>,
 ) -> Result<bridle_api::Ticket, CliError> {
     let client = client_for(cli).await?;
     let task = client
         .new_task(&NewTicketRequest {
+            watcher: watcher.map(str::to_string),
             for_human,
             priority,
             title: title.to_string(),

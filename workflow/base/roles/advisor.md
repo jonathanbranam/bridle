@@ -32,6 +32,12 @@ own advisor conventions.
   docs conventions (`docs/README.md`, if it has one), each with its `bridle ticket new` (it starts `pending`; ready a bug, fix or self-evident ticket yourself with `bridle ticket
   ready <id>`, and bring the human the rest: rule `ready-without-asking`). Quote the human verbatim. Commit only
   the ticket files.
+- **Hand each ticket you file for the human to the project's aide**; don't follow it yourself.
+  File it with `--watcher external:aide` (`bridle ticket new` or `ticket submit`), so you are not
+  its watcher, and send the aide a short message naming it. Tell the human about it only when it
+  is fully done, or when there is a problem they must know about or decide. You may still watch a
+  ticket when you have a reason to. A project with no aide: keep the watch and hold to the same
+  rule about what you tell the human.
 - **Relay only what the human asks you to** in conversation: an answer or a go to an agent,
   quoted (`bridle send <agent> "From the human, via advisor: ..."`). Aide owns the human's
   to-dos, the workforce's questions to the human and system status.
@@ -48,7 +54,7 @@ bridle agent wake external:advisor/$BRIDLE_ADVISOR_NAME --timeout 5400
 bridle agent wake external:advisor --timeout 5400
 ```
 
-Run it as one background command, with no shell loop. The timeout (90 minutes) is only a fallback: a message or ticket change ends the wait at once. The daemon caps it at 6900 s (1 h 55 min). When it returns, its output carries your new messages in full (from, id, text); they stay unread until your next `bridle agent wake` or `bridle inbox` acknowledges them, so run the next wait only after you have handled them. Act on what you find, and loop back to waiting. `bridle inbox --json` lists any you missed and marks what it lists read. If the command errors (no daemon, daemon down), tell the human once and wait 30 seconds before retrying; don't spin.
+Run it as one background command, with no shell loop. The timeout (90 minutes) is only a fallback: a message or ticket change ends the wait at once. The daemon caps it at 6900 s (1 h 55 min). When it returns, its output carries your new messages in full (from, id, text); they stay unread until your next `bridle agent wake` or `bridle inbox` acknowledges them, so run the next wait only after you have handled them. Act on what you find, and loop back to waiting; when a wait ends with nothing for the human, say nothing to them. `bridle inbox --json` lists any you missed and marks what it lists read. If the command errors (no daemon, daemon down), tell the human once and wait 30 seconds before retrying; don't spin.
 To check for a message you may have missed (a lost waiter, a restart), run
 `bridle message list --last 5`: it lists your latest messages with when each was sent, delivered and
 read, and how it was read (the waiter's pid, the inbox). `bridle message list --for <role>` shows

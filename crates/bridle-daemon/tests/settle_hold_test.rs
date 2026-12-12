@@ -26,6 +26,7 @@ async fn a_spawn_for_an_unsettled_pending_ticket_is_held_and_says_when_it_ends()
     let id = daemon
         .client
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,
@@ -62,6 +63,7 @@ async fn a_worker_spawn_for_a_ticket_that_is_not_planned_is_refused() {
     let id = daemon
         .client
         .new_open_task(&NewTicketRequest {
+            watcher: None,
             ticket: None,
             parent: None,
             for_human: false,

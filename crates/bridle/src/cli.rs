@@ -673,6 +673,9 @@ pub struct TicketSubmitArgs {
     /// Read the body from a file (or `-` for stdin).
     #[arg(long)]
     pub body_file: Option<PathBuf>,
+    /// Who watches the ticket in your place (e.g. `external:aide`), on the daemon it is filed on.
+    #[arg(long)]
+    pub watcher: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -730,6 +733,9 @@ pub struct TicketNewArgs {
     /// Claim the new ticket for yourself, the writer of its proposal. With --version 2.
     #[arg(long)]
     pub claim: bool,
+    /// Who watches the ticket in your place (e.g. `external:aide`).
+    #[arg(long, conflicts_with = "from_task")]
+    pub watcher: Option<String>,
 }
 
 #[derive(Debug, Args)]

@@ -21,6 +21,7 @@ parent = "client"
 
 fn req(title: &str, components: &[&str]) -> NewTicketRequest {
     NewTicketRequest {
+        watcher: None,
         ticket: None,
         parent: None,
         for_human: false,

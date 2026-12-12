@@ -1981,6 +1981,21 @@ async fn canonical_target(store: &Store, to_raw: &str) -> Result<String, ApiErro
     Ok(to_raw.to_string())
 }
 
+/// The principal id a `--watcher` names, so a typo is refused rather than never notified.
+async fn watcher_principal(store: &Store, raw: &str) -> Result<PrincipalId, ApiError> {
+    let name = canonical_target(store, raw).await?;
+    if name == "human" || name.starts_with("human@") || name.starts_with("external:") {
+        resolve_targets_in(store, &name).await?;
+        return Ok(name);
+    }
+    let agent = name.strip_prefix("agent:").unwrap_or(&name);
+    let agent = store
+        .get_agent(agent)
+        .await?
+        .ok_or_else(|| ApiError::not_found(format!("no such watcher: {raw}")))?;
+    Ok(format!("agent:{}", agent.name))
+}
+
 /// Resolves a `to` string (`human`, `external:NAME`, `role:NAME` or an agent) to
 /// its delivery targets; unknown recipients are a 404.
 async fn resolve_targets_in(store: &Store, to_raw: &str) -> Result<Vec<ToTarget>, ApiError> {
@@ -3419,6 +3434,10 @@ async fn new_task(
     {
         return Err(TicketError::NotFound(format!("no such task: {parent}")).into());
     }
+    let watcher = match &req.watcher {
+        Some(w) => Some(watcher_principal(&state.store, w).await?),
+        None => None,
+    };
     let mut task = state
         .tasks
         .new_task_for_ticket(
@@ -3431,6 +3450,10 @@ async fn new_task(
             req.ticket,
         )
         .await?;
+    // Before the split and the to-do steps, so inherited and claimer watchers stay.
+    if let Some(w) = &watcher {
+        task = state.tasks.replace_watcher(&task.id, &principal.id, w)?;
+    }
     if let Some(parent) = &req.parent {
         task = state
             .tasks
@@ -3491,12 +3514,19 @@ async fn file_submission(
     creator: &str,
     req: SubmitTicketRequest,
 ) -> Result<Ticket, ApiError> {
+    let watcher = match &req.watcher {
+        Some(w) => Some(watcher_principal(&state.store, w).await?),
+        None => None,
+    };
     let id = submitter.to_string();
     let body = format!("{SUBMITTED_BY}{id}\n\n{}", req.body);
     let task = state
         .tasks
         .new_task_by(&req.title, req.kind, body, Vec::new(), None, creator)
         .await?;
+    if let Some(w) = &watcher {
+        state.tasks.replace_watcher(&task.id, creator, w)?;
+    }
     let task = state
         .tasks
         .note_task(&task.id, &id, &format!("{SUBMITTED_BY}{id}"))
