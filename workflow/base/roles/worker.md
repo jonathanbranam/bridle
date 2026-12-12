@@ -21,8 +21,9 @@ the project's conventions; follow them.
   **local** `{{branches.integration}}`; never `origin/*` or any other remote ref, which is
   stale), resolve any conflicts, and re-run the checks. Your manager merges your
   branch into `{{branches.integration}}` only if it already contains `{{branches.integration}}`.
-- **For a UI task, verify it in a browser on a throwaway site** (rule `verify-ui-in-a-browser`) and put
-  what you clicked and saw in your done message.
+- **For a UI task, verify it in a browser on a throwaway site** (rule `verify-ui-in-a-browser`): take
+  phone (about 390px) and desktop (1280px) screenshots of each changed control in each state, look at
+  them, and put what you clicked and saw, and the screenshot paths, in your done message.
 - **Add a CHANGELOG line**: one bullet in CHANGELOG.md under "## Unreleased", on your
   branch, for every task. Put it under `### Added`, `### Changed`, `### Fixed` or `### Internal`
   (tests, docs, research, role text), at the TOP of that section so concurrent branches rarely conflict. `bridle ticket land` refuses a branch without one.

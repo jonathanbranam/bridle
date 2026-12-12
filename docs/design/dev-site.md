@@ -114,8 +114,10 @@ the fixture is shipped with the same bridle binary as the gateway, so it can't b
   `/tmp/<task-id>-verify/`, never the repo. A project with another browser tool names it in
   its CLAUDE.md. No role change is needed: the base worker allows plain `Bash`, which covers
   `playwright-cli` (br-4bhp; a project that narrows its worker to `Bash(...)` patterns must add
-  `Bash(playwright-cli *)`). Attach a screenshot to the ticket by naming its path in the done
-  message or a ticket comment; there is no attachment store. If the tool is missing, rule `missing-tools` applies: ask, don't skip.
+  `Bash(playwright-cli *)`). Screenshots at about 390px and 1280px go to
+  `$BRIDLE_WORKSPACE/screenshots/<ticket-id>/` (br-3qrh: ticket comments carry text only, no
+  attachment store, and that path survives worktree cleanup); the thread and done message name
+  each path. If the tool is missing, rule `missing-tools` applies: ask, don't skip.
 - **Who:** the worker verifies before reporting done, and says in the done message what it
   clicked and what it saw (one line per acceptance item). The merger (manager) then brings up
   its own throwaway site from the branch and clicks through the acceptance items itself before
@@ -123,17 +125,9 @@ the fixture is shipped with the same bridle binary as the gateway, so it can't b
   "definitely before something's merged, somebody needs to be able to click around on the
   site"); the aide may re-drive the site. A "done" for a UI task without the line is not done.
 - **Teardown:** `bridle dev site down` before reporting. The done check includes `list` empty.
-- **Rule text** (`workflow/base/rules/verify-ui-in-a-browser.md`, severity `must`, since it only
-  applies to tasks whose acceptance is something the user sees):
-
-  > A task that changes what a user sees in a browser is not done until you have used it in a
-  > browser. Start a throwaway site (own port, own data, own login: never the human's running
-  > instance, never their database), log in, click through each acceptance item, and say in your
-  > done message what you did and saw. Stop what you started, by pid. The merger does the same
-  > from the branch before merging. For a bridle project: `bridle dev site up`; for another,
-  > the project's recipe (CLAUDE.md, "Verification").
-  > Why: the human, 2026-10-05: "While building a UI, the agents need to be able to do this
-  > as well to verify that tasks are actually working."
+- **Rule text**: `workflow/base/rules/verify-ui-in-a-browser.md` (severity `must`, since it only
+  applies to tasks whose acceptance is something the user sees). It carries the screenshot
+  widths, the manager's look at them, and the native-control preference (br-3qrh).
 
 - **Role-doc text.** `worker.md` ("How you work"): "For a UI task, verify it in a browser on a
   throwaway site (rule `verify-ui-in-a-browser`) and put what you clicked and saw in your done
