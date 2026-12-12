@@ -2,11 +2,14 @@
 id = "br-akwt"
 title = "Units bridle writes capture transient PATH entries (fnm multishell), workers lose Node after restart"
 kind = "fix"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-12T00:42:15.480Z"
-updated_at = "2026-12-12T00:53:11.296140Z"
+updated_at = "2026-12-12T00:53:53.874872Z"
 created_by = "external:orchestrator@remus"
-watchers = ["external:orchestrator@remus"]
+watchers = [
+    "external:orchestrator@remus",
+    "agent:unit-path",
+]
 ticket = "akwt"
 +++
 
