@@ -1,22 +1,7 @@
 [[claim]]
-task = "br-tksz"
-claimed_by = "agent:ci-restart"
-claimed_at = "2026-12-12T16:40:45.339553Z"
-
-[[claim]]
-task = "br-gm4w"
-claimed_by = "human"
-claimed_at = "2026-10-21T12:41:50.447Z"
-
-[[claim]]
 task = "br-z64p"
 claimed_by = "human"
 claimed_at = "2026-10-18T02:15:14.743Z"
-
-[[claim]]
-task = "br-7575"
-claimed_by = "human"
-claimed_at = "2026-10-03T11:04:49.732Z"
 
 [[claim]]
 task = "br-9667"
@@ -27,6 +12,26 @@ claimed_at = "2026-10-03T11:04:49.804Z"
 task = "br-cfb2"
 claimed_by = "human"
 claimed_at = "2026-10-07T10:01:40.850Z"
+
+[[claim]]
+task = "br-tksz"
+claimed_by = "agent:ci-restart"
+claimed_at = "2026-12-12T16:40:45.339553Z"
+
+[[claim]]
+task = "br-vz3y"
+claimed_by = "agent:watcher-flag"
+claimed_at = "2026-12-12T16:52:20.109180Z"
+
+[[claim]]
+task = "br-gm4w"
+claimed_by = "human"
+claimed_at = "2026-10-21T12:41:50.447Z"
+
+[[claim]]
+task = "br-7575"
+claimed_by = "human"
+claimed_at = "2026-10-03T11:04:49.732Z"
 
 [[claim]]
 task = "br-mru4"

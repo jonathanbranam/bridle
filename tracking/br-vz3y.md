@@ -2,11 +2,14 @@
 id = "br-vz3y"
 title = "Advisors hand filed tickets to the aide instead of watching them; a flag to set the watcher at creation"
 kind = "feature"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-12T16:40:48.079Z"
-updated_at = "2026-12-12T16:52:04.884555Z"
+updated_at = "2026-12-12T16:52:20.109180Z"
 created_by = "external:advisor"
-watchers = ["external:aide"]
+watchers = [
+    "external:aide",
+    "agent:watcher-flag",
+]
 ticket = "vz3y"
 +++
 
