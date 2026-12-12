@@ -2,14 +2,17 @@
 id = "br-akwt"
 title = "Units bridle writes capture transient PATH entries (fnm multishell), workers lose Node after restart"
 kind = "fix"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-12T00:42:15.480Z"
-updated_at = "2026-12-12T00:53:53.874872Z"
+updated_at = "2026-12-12T01:10:25.560026Z"
 created_by = "external:orchestrator@remus"
 watchers = [
     "external:orchestrator@remus",
     "agent:unit-path",
 ]
+branch = "bridle/unit-path"
+commit = "883693f62fc42694553c22eb20b5c29e398f3a15"
+summary = "stable_path moved to systemd.rs (pub(crate)) and applied to every captured PATH (systemd units incl. render, mail, gateway, launchd plist, up). Installs rewrite an existing file containing fnm_multishells without --force. Test in systemd.rs; CHANGELOG and cli.md updated. No doctor warning."
 ticket = "akwt"
 +++
 
@@ -35,3 +38,18 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-12T00:42:40.870Z
 Readied by orchestrator (kind fix, self-evident ask; rule ready-without-asking). Filed by project-manager-1 from orchestrator@remus's report.
+
+### note · agent:unit-path · 2026-12-12T01:10:15.548Z
+Existing units: the install commands (systemd install, mail install, gateway install, launchd install, up --install) refused to overwrite without --force, and the daemon's self-upgrade only restarts the gateway and mail launchd jobs; it never rewrites unit files. So old units were not rewritten. Now each install rewrites an existing file without --force when it contains fnm_multishells (systemd::needs_path_repair). Nothing was run on remus or against real units. Optional doctor warning not done.
+
+### note · agent:unit-path · 2026-12-12T01:10:17.554Z
+built: 7453bf58 (branch bridle/unit-path)
+
+### note · agent:unit-path · 2026-12-12T01:10:17.593Z
+done: PATH filter shared and applied to all units/plists, stale units rewritten on next install; commit 7453bf58; just check exit 0, 2081 tests passed
+
+### note · agent:manager-1 · 2026-12-12T01:10:25.190Z
+integrated: 883693f62fc42694553c22eb20b5c29e398f3a15 (branch bridle/unit-path)
+
+### note · agent:manager-1 · 2026-12-12T01:10:25.560Z
+ticket file moved to docs/tickets/resolved/unit-path-filter-akwt.md
