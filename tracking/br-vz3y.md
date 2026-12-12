@@ -2,9 +2,9 @@
 id = "br-vz3y"
 title = "Advisors hand filed tickets to the aide instead of watching them; a flag to set the watcher at creation"
 kind = "feature"
-state = "pending"
+state = "open"
 created_at = "2026-12-12T16:40:48.079Z"
-updated_at = "2026-12-12T16:41:01.119434Z"
+updated_at = "2026-12-12T16:41:20.046133Z"
 created_by = "external:advisor"
 watchers = ["external:aide"]
 ticket = "vz3y"
@@ -52,3 +52,9 @@ stopped watching the task
 
 ### note · external:aide · 2026-12-12T16:41:01.119Z
 watching the task
+
+### note · external:orchestrator · 2026-12-12T16:41:19.834Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-12T16:41:20.046Z
+Readied on the human's go, relayed by external:advisor (track-web) and quoted in The ask: 'yes, please file that ticket'.
