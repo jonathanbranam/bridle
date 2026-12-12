@@ -143,3 +143,5 @@
 {"actor":"agent:manager-1","at":"2026-12-12T17:06:53.445126Z","from":"built","task":"br-tksz","to":"integrated"}
 {"actor":"agent:watcher-flag","at":"2026-12-12T17:24:31.374042Z","from":"claimed","task":"br-vz3y","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-12T17:24:42.733104Z","from":"built","task":"br-vz3y","to":"integrated"}
+{"actor":"agent:flaky-project","at":"2026-12-12T17:40:38.355107Z","from":"claimed","task":"br-b2rx","to":"built"}
+{"actor":"agent:manager-1","at":"2026-12-12T17:40:47.575292Z","from":"built","task":"br-b2rx","to":"integrated"}

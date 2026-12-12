@@ -1,9 +1,4 @@
 [[claim]]
-task = "br-b2rx"
-claimed_by = "agent:flaky-project"
-claimed_at = "2026-12-12T17:25:16.970161Z"
-
-[[claim]]
 task = "br-z64p"
 claimed_by = "human"
 claimed_at = "2026-10-18T02:15:14.743Z"
