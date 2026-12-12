@@ -4,7 +4,7 @@ title = "bridle ci shows no result after a daemon restart until the next CI run"
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-12T16:26:53.961Z"
-updated_at = "2026-12-12T16:51:56.987541Z"
+updated_at = "2026-12-12T16:56:23.061513Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -12,6 +12,7 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-12T16:27:08.499138Z"
+summary = "bridle ci now reports the newest finished run right after a daemon restart. Two causes: the CI loop slept a full 60s before its first tick (seen here: restart 16:26:18 UTC, first ci.completed 16:27:19), and the first look marked older commits as history that never filled 'last', so a still-running newest commit left it empty. Now the daemon looks once at start (lib.rs), and history commits fill the status silently, with no event or wake (ci.rs). completed_at comes from the run's updatedAt, not the time it was seen. Status gained ci_github (Option<bool>) so the CLI only says '[ci] github is off' when it is. Nothing persisted. Caveat: a request in the second or two before the first gh reply still gets 'no CI result yet'."
 ticket = "tksz"
 +++
 
@@ -43,3 +44,6 @@ readied by external:orchestrator
 
 ### note · agent:ci-restart · 2026-12-12T16:51:56.987Z
 Fix written on bridle/ci-restart (uncommitted); just check running in the background. Cause: the CI loop's first tick is 60s after start, and first-look history never filled last while the newest run was in progress.
+
+### note · agent:ci-restart · 2026-12-12T16:56:23.061Z
+Fix committed (d4bcd806 after merging main); re-running just check before reporting.
