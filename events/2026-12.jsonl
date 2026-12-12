@@ -141,3 +141,5 @@
 {"actor":"agent:project-manager-1","at":"2026-12-12T16:52:06.612143Z","queue":"reprioritized"}
 {"actor":"agent:ci-restart","at":"2026-12-12T17:06:42.709530Z","from":"claimed","task":"br-tksz","to":"built"}
 {"actor":"agent:manager-1","at":"2026-12-12T17:06:53.445126Z","from":"built","task":"br-tksz","to":"integrated"}
+{"actor":"agent:watcher-flag","at":"2026-12-12T17:24:31.374042Z","from":"claimed","task":"br-vz3y","to":"built"}
+{"actor":"agent:manager-1","at":"2026-12-12T17:24:42.733104Z","from":"built","task":"br-vz3y","to":"integrated"}

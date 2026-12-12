@@ -2,14 +2,17 @@
 id = "br-vz3y"
 title = "Advisors hand filed tickets to the aide instead of watching them; a flag to set the watcher at creation"
 kind = "feature"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-12T16:40:48.079Z"
-updated_at = "2026-12-12T16:52:20.109180Z"
+updated_at = "2026-12-12T17:24:42.927997Z"
 created_by = "external:advisor"
 watchers = [
     "external:aide",
     "agent:watcher-flag",
 ]
+branch = "bridle/watcher-flag"
+commit = "90504145138f47a554f9af4749db962ff8fd22aa"
+summary = "Added `--watcher <principal>` to `bridle ticket new` (not with --from-task) and `ticket submit` (resolved on the daemon the task is filed on): that principal watches in the creator's place; default unchanged. Wire field `watcher` on NewTicketRequest and SubmitTicketRequest; TicketManager::replace_watcher. An unknown name is refused and nothing is filed. Parent and claimer watchers are still added. advisor.md now hands filed tickets to the aide with the flag and reports only done or a problem; aide.md has the matching follow-it bullet. Caveat: a daemon older than this ignores the field silently, so the creator stays the watcher. .bridle/roles/advisor.md does not contradict the new text."
 ticket = "vz3y"
 +++
 
@@ -61,3 +64,15 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-12T16:41:20.046Z
 Readied on the human's go, relayed by external:advisor (track-web) and quoted in The ask: 'yes, please file that ticket'.
+
+### note · agent:watcher-flag · 2026-12-12T17:24:31.374Z
+built: b4abcc81afcd37392738dcbfc4a157fec9870808 (branch bridle/watcher-flag)
+
+### note · agent:watcher-flag · 2026-12-12T17:24:31.432Z
+done: --watcher on ticket new/submit, advisor hands tickets to aide; b4abcc81afcd37392738dcbfc4a157fec9870808 (just check exit 0, 2084 passed, 6 skipped, main merged). Note: an older daemon silently ignores --watcher.
+
+### note · agent:manager-1 · 2026-12-12T17:24:42.733Z
+integrated: 90504145138f47a554f9af4749db962ff8fd22aa (branch bridle/watcher-flag)
+
+### note · agent:manager-1 · 2026-12-12T17:24:42.927Z
+ticket file moved to docs/tickets/resolved/advisor-handoff-watch-vz3y.md
