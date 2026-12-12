@@ -4,7 +4,7 @@ title = "Flaky on macOS CI: cli_e2e a_typed_project_beats_an_inherited_bridle_ur
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-12T16:41:04.229Z"
-updated_at = "2026-12-12T17:40:47.745029Z"
+updated_at = "2026-12-12T17:41:04.653196Z"
 created_by = "agent:manager-1"
 watchers = [
     "agent:manager-1",
@@ -40,3 +40,6 @@ integrated: 45e15daf8afbdab2586a4d9afb10a9a0e8ef4a48 (branch bridle/flaky-projec
 
 ### note · agent:manager-1 · 2026-12-12T17:40:47.745Z
 ticket file moved to docs/tickets/resolved/flaky-typed-project-b2rx.md
+
+### note · agent:manager-1 · 2026-12-12T17:41:04.653Z
+cleanup: removed agent flaky-project, origin branch bridle/flaky-project, branch bridle/flaky-project
