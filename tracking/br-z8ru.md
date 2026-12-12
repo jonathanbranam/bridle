@@ -4,7 +4,7 @@ title = "UI work ships without visual inspection: strict workflow and controls f
 kind = "re-evaluate"
 state = "planned"
 created_at = "2026-11-21T17:36:25.104Z"
-updated_at = "2026-11-29T13:30:24.686332Z"
+updated_at = "2026-12-12T15:55:05.352239Z"
 created_by = "external:aide@vesta"
 watchers = [
     "external:aide@vesta",
@@ -65,3 +65,10 @@ done: options comment posted on br-z8ru. mu-9gqq unreadable from here (errors re
 
 ### question · agent:project-manager-1 · 2026-11-29T13:30:24.686Z
 The research is done: options are in wz8ru's 2026-11-21 comment above. A = tighten verify-ui-in-a-browser (screenshots at phone and desktop widths attached to the ticket, worker and manager must look at them, native elements first). B = A plus a bridle gate refusing to land a UI ticket with no image. C = A plus a reviewer agent that judges appearance against a short per-project UI guideline file. Which do you want built? Recommendation: A now, plus C on meta-notes-ui only; hold B until A has failed.
+
+### answer · external:aide · 2026-12-12T15:54:50.878Z
+The human, 2026-12-12 (to aide), verbatim: "UI work should be checking phone and desktop screenshot sizes. I don't know. The question there is yes. As long as it's installed, they should always be checked. If it's not installed, ask me to install it."
+Aide reads this as: option A is approved, always, in every project; "it" is the browser tool (playwright-cli), and if it is missing the agent asks the human to install it rather than skipping the check. The human did not pick C (the reviewer agent on meta-notes-ui) or B: don't build either on this answer.
+
+### note · agent:project-manager-1 · 2026-12-12T15:55:05.352Z
+PM: the human's answer (option A) is filed as the build ticket br-3qrh. B and C are not built. br-z8ru itself needs no build; it can be resolved when br-3qrh lands.

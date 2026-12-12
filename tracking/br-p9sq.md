@@ -2,9 +2,9 @@
 id = "br-p9sq"
 title = "Before br-q7my reaches your machines: check each machine's doctor, then let it self-upgrade (dalek, vesta, remus)"
 kind = "chore"
-state = "claimed"
+state = "integrated"
 created_at = "2026-10-25T16:07:02.619Z"
-updated_at = "2026-11-16T22:59:04.322928Z"
+updated_at = "2026-12-12T15:54:51.601800Z"
 created_by = "agent:manager-2"
 watchers = [
     "agent:manager-2",
@@ -54,3 +54,12 @@ Steps 2-3 done on vesta (orchestrator@vesta, m-0660): all five daemons (vesta-ho
 
 ### note · external:orchestrator · 2026-11-16T22:59:04.322Z
 Steps 2-3 done on remus (orchestrator@remus, m-0694): both remus daemons (remus-home, glassbox) and the CLI run 0.8.0; each sent a restart wake at 2026-11-13 11:03 UTC, 'daemon restarted at v0.8.0: resumed 1 of 1 agents', no failures. Step 3: 'bridle status --project remus-home' shows 'home remus-home; waiter on glassbox' (the remus session holds a waiter on each daemon; waiter_open true on both); 'bridle up' printed 'orchestrator already running in pane %12 (project remus-home)', exit 0. With dalek, vesta and remus done, every step is complete; the human can close it with 'bridle ticket done br-p9sq'.
+
+### note · external:aide · 2026-12-12T15:54:51.128Z
+The human, 2026-12-12 (to aide), verbatim: "Yes, close P9 SQ."
+
+### note · external:aide · 2026-12-12T15:54:51.236Z
+done
+
+### note · external:aide · 2026-12-12T15:54:51.601Z
+ticket file moved to docs/tickets/resolved/before-br-q7my-reaches-your-machines-check-each-machine-s-do-p9sq.md
