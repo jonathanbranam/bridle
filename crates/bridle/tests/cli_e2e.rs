@@ -2106,6 +2106,32 @@ fn daemon_list_and_migrate_find_the_daemon_by_bridle_url_without_a_registry() {
     );
 }
 
+/// br-b2rx: the registry entry is written before `daemon.json`, so a daemon seen to be up is
+/// already found by `--project`. Shown by making the registry unwritable.
+#[test]
+fn daemon_json_is_not_published_before_the_registry_entry() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let home = tmp.path().join("home");
+    std::fs::create_dir_all(&home).expect("home");
+    std::fs::write(home.join("daemons"), "not a directory").expect("block the registry");
+    let repo = tmp.path().join("ws").join("repo");
+    init_repo(&repo);
+    let mut cmd = Command::new(bridle_bin());
+    cmd.args(["serve", "--listen", "127.0.0.1:0", "--repo"])
+        .arg(&repo)
+        .env("BRIDLE_CLAUDE_BIN", fake_claude_path())
+        .env("BRIDLE_HOME", &home)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    strip_bridle_env(&mut cmd);
+    let out = cmd.output().expect("run bridle serve");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{err}");
+    assert!(err.contains("writing registry entry"), "{err}");
+    assert!(!tmp.path().join("ws/.bridle/daemon.json").exists());
+}
+
 /// br-5akm: a typed `--project` beats an inherited `$BRIDLE_URL`; the URL's daemon is never
 /// filed on by default, and its token never goes to the other one.
 #[test]

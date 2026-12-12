@@ -52,7 +52,8 @@ repo. The workspace defaults to the repo's parent directory. The daemon refuses
 to start if this workspace's daemon is already running (the pid in `daemon.json` is alive *and* started no later than its `started_at`, so a pid reused after a reboot does not count, br-68u2), or if another
 workspace has registered the same project name. The
 state branch's worktree goes under `<workspace>/.bridle/state/`
-([[docs/design/storage#The state branch|storage]]).
+([[docs/design/storage#The state branch|storage]]). At start the registry entry is written before
+`daemon.json`, so a daemon seen to be up is already found by `--project` (br-b2rx).
 
 `bridle serve` takes the repo from `--repo` or the cwd; `--project` only names it. When `--project`
 names a different project than the one the repo's workspace belongs to, `serve` refuses before

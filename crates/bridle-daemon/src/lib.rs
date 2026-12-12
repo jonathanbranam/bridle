@@ -664,12 +664,14 @@ async fn start_inner(
         version: env!("CARGO_PKG_VERSION").to_string(),
         task_prefix: Some(task_prefix),
     };
-    discovery::write_daemon_json(&ws.workspace, &info).context("writing daemon.json")?;
-    // Serving: an upgrade that brought us here stands.
-    rollback::clear(&ws);
+    // The registry first: `daemon.json` is what says this daemon is up, and whoever acts on that
+    // must already find it by `--project` (br-b2rx).
     if overrides.write_registry {
         discovery::write_registry(&info).context("writing registry entry")?;
     }
+    discovery::write_daemon_json(&ws.workspace, &info).context("writing daemon.json")?;
+    // Serving: an upgrade that brought us here stands.
+    rollback::clear(&ws);
 
     let _ = emitter
         .emit(
