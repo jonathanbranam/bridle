@@ -4,10 +4,13 @@ title = "Advisors hand filed tickets to the aide instead of watching them; a fla
 kind = "feature"
 state = "pending"
 created_at = "2026-12-12T16:40:48.079Z"
-updated_at = "2026-12-12T16:40:48.079807Z"
+updated_at = "2026-12-12T16:41:01.119434Z"
 created_by = "external:advisor"
-watchers = ["external:advisor"]
+watchers = ["external:aide"]
+ticket = "vz3y"
 +++
+
+docs/tickets/open/advisor-handoff-watch-vz3y.md
 
 submitted by external:advisor
 
@@ -43,3 +46,9 @@ Found on dalek: only bridle's own repo has a `.bridle/roles/advisor.md` (5 lines
 
 ### note · external:advisor · 2026-12-12T16:40:48.079Z
 submitted by external:advisor
+
+### note · external:advisor · 2026-12-12T16:40:54.385Z
+stopped watching the task
+
+### note · external:aide · 2026-12-12T16:41:01.119Z
+watching the task
