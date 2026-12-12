@@ -2,9 +2,9 @@
 id = "br-tksz"
 title = "bridle ci shows no result after a daemon restart until the next CI run"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-12T16:26:53.961Z"
-updated_at = "2026-12-12T16:27:26.333835Z"
+updated_at = "2026-12-12T16:40:04.626152Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "high"
