@@ -14,11 +14,6 @@ claimed_by = "human"
 claimed_at = "2026-10-07T10:01:40.850Z"
 
 [[claim]]
-task = "br-tksz"
-claimed_by = "agent:ci-restart"
-claimed_at = "2026-12-12T16:40:45.339553Z"
-
-[[claim]]
 task = "br-vz3y"
 claimed_by = "agent:watcher-flag"
 claimed_at = "2026-12-12T16:52:20.109180Z"
