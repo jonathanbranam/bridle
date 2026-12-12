@@ -724,6 +724,10 @@ Newest first. One line per item: what happened, who did it, what it says about r
   the session ("Ok push the tag"). v0.6.0 went through in an earlier session. Releases are the
   orchestrator's by the operating model; an allow rule for `git push origin main vX.Y.Z` would
   remove the round trip.
+- **2026-12-12: releases need no confirmation from the human** (via aide, verbatim): "Yes, cut a
+  release. You shouldn't have to confirm with me for that. Just cut a release." This replaces the
+  2026-10-11 and eighteenth-session notes. v0.8.2 went out with `scripts/release.sh patch -y` from
+  the orchestrator session, with nothing refused.
 - **2026-10-11: the orchestrator commits for the manager.** manager-2 ran `bridle ticket resolve
   3haz` but `git add` is denied to it, so the move sat uncommitted until the orchestrator committed
   it. Ticket moves made by managers need a committing path (or the CLI should commit them).

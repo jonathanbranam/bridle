@@ -84,7 +84,8 @@ direct bridle's workforce on bridle itself. `bridle session orchestrator` starts
     cut a patch release whenever `main` has changes client machines need (roles, rules, CLI or
     daemon), at most about daily. Client daemons on `self_upgrade = "release"` take it on their
     own, so an unreleased fix doesn't reach them.
-  - **You cut and push releases yourself** (the human, 2026-10-11, v0.6.3): the release commit
+  - **You cut and push releases yourself** (the human, 2026-10-11, v0.6.3; again 2026-12-12: "You
+    shouldn't have to confirm with me for that. Just cut a release."): the release commit
     (version bump, CHANGELOG), the `vX.Y.Z` tag and `git push origin main vX.Y.Z`, with no need to
     ask first. Run them as separate commands, not one `&&` chain, so each matches its rule in
     `.claude/settings.local.json` (`git commit -am 'Release *'`, `git tag -a v*`,
