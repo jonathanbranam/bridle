@@ -1069,6 +1069,11 @@ async fn start_inner(
         }
     });
     let release_state = tick_state.clone();
+    // The first look now, not a tick from now: `bridle ci` has no result until it (br-tksz).
+    tokio::spawn({
+        let ci = ci.clone();
+        async move { ci.tick().await }
+    });
     let ci_task = spawn_loop(shutdown_rx.clone(), overrides.ci_tick_interval, {
         let ci = ci.clone();
         move || {

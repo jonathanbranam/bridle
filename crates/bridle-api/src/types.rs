@@ -150,6 +150,9 @@ pub struct Status {
     /// until one finishes, or when `[ci] github` is off.
     #[serde(default)]
     pub ci: Option<CiStatus>,
+    /// Whether `[ci] github` is on; `None` from a daemon that doesn't say.
+    #[serde(default)]
+    pub ci_github: Option<bool>,
     /// Names of stopped agents whose branch is already merged into the
     /// integration branch: leftovers `bridle task done` would have removed.
     #[serde(default)]

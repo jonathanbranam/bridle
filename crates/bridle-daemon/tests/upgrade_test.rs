@@ -26,6 +26,7 @@ impl Gh for FakeGh {
             url: String::new(),
             head_sha: String::new(),
             attempt: 1,
+            updated_at: None,
         }])
     }
     fn failed_jobs(&self, _: u64) -> Result<Vec<Job>, String> {
@@ -976,6 +977,52 @@ async fn self_upgrade_stays_put_when_the_installed_binary_is_not_newer() {
     let (daemon, _tmp) = support::start_daemon_with_config(Some(o), Some(SELF_UPGRADE)).await;
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert!(!daemon.running.restart_requested());
+    daemon.running.shutdown();
+    daemon.running.join().await.expect("join");
+}
+
+/// GitHub already holds a finished run, with a newer one still going.
+struct HistoryGh;
+
+impl Gh for HistoryGh {
+    fn branch_runs(&self, _: &str) -> Result<Vec<Run>, String> {
+        let run = |database_id, sha: &str, status: &str, conclusion: &str| Run {
+            database_id,
+            status: status.to_string(),
+            conclusion: conclusion.to_string(),
+            url: String::new(),
+            head_sha: sha.to_string(),
+            attempt: 1,
+            updated_at: None,
+        };
+        Ok(vec![
+            run(2, "newer", "in_progress", ""),
+            run(1, "finished", "completed", "success"),
+        ])
+    }
+    fn runs(&self, _: &str) -> Result<Vec<Run>, String> {
+        Ok(Vec::new())
+    }
+    fn failed_jobs(&self, _: u64) -> Result<Vec<Job>, String> {
+        Ok(Vec::new())
+    }
+    fn rerun_failed(&self, _: u64) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn a_started_daemon_reports_the_finished_run_at_once() {
+    // The tick interval stays at an hour: only the look at start can answer.
+    let mut o = support::default_overrides();
+    o.upgrade.gh = Some(Arc::new(HistoryGh));
+    let (daemon, _tmp) =
+        support::start_daemon_with_config(Some(o), Some("[ci]\ngithub = true\n")).await;
+    let ci = support::wait_for("the CI status", || async {
+        daemon.client.status().await.ok()?.ci
+    })
+    .await;
+    assert_eq!(ci.sha, "finished");
     daemon.running.shutdown();
     daemon.running.join().await.expect("join");
 }

@@ -434,6 +434,7 @@ mod tests {
             claude_version: None,
             budget_state: Default::default(),
             ci: None,
+            ci_github: None,
             merged_leftovers: Vec::new(),
             state_push: None,
             load: None,

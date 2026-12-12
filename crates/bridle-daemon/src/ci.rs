@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bridle_api::types::{CiStatus, MessageKind, When, event_kind};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -29,7 +29,7 @@ const RUN_LIMIT: u32 = 50;
 const MAX_RERUNS: u32 = 2;
 /// GitHub's annotation on a job it cancelled for lack of a hosted runner.
 const NO_RUNNER: &str = "was not acquired by Runner";
-const RUN_FIELDS: &str = "databaseId,status,conclusion,url,headSha,attempt";
+const RUN_FIELDS: &str = "databaseId,status,conclusion,url,headSha,attempt,updatedAt";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +46,9 @@ pub struct Run {
     /// 1 for the first try; each re-run keeps the run id and adds one.
     #[serde(default)]
     pub attempt: u32,
+    /// When the run last changed: its finish time once completed.
+    #[serde(default)]
+    pub updated_at: Option<DateTime<Utc>>,
 }
 
 /// A job of a run that did not succeed.
@@ -323,6 +326,10 @@ impl CiWatcher {
         }))
     }
 
+    pub fn enabled(&self) -> bool {
+        self.0.enabled
+    }
+
     /// The result of the newest commit that has finished, for `bridle status`.
     pub fn last(&self) -> Option<CiStatus> {
         let last = self.0.last.lock().expect("ci last lock");
@@ -362,8 +369,12 @@ impl CiWatcher {
             }
             let conclusion = conclude(&group);
             match st.seen.get(&sha) {
-                // History from the first look stays unreported.
-                Some(None) => continue,
+                // History from the first look is never announced, but it answers
+                // `bridle ci` while newer runs are still going (br-tksz).
+                Some(None) => {
+                    self.remember(&sha, &group);
+                    continue;
+                }
                 Some(Some(prev)) if *prev == conclusion => continue,
                 _ => {}
             }
@@ -470,29 +481,35 @@ impl CiWatcher {
         }
     }
 
-    async fn finish(&self, sha: &str, runs: Vec<Run>, failures: Option<String>) {
-        let conclusion = conclude(&runs);
+    /// Makes a finished commit's result the status, unless a newer commit's is
+    /// held: an older one can finish, or pass a re-run, after a newer one.
+    fn remember(&self, sha: &str, runs: &[Run]) -> (&'static str, Option<String>) {
+        let conclusion = conclude(runs);
         let url = runs
             .iter()
             .find(|r| is_failed(r))
             .or(runs.first())
             .map(|r| r.url.clone());
-
-        // An older commit can finish, or pass a re-run, after a newer one: it
-        // is still reported, but must not hide the newer one's result.
-        let order = pushed_order(&runs);
-        {
-            let mut last = self.0.last.lock().expect("ci last lock");
-            if last.as_ref().is_none_or(|(newest, _)| order >= *newest) {
-                let status = CiStatus {
-                    sha: sha.to_string(),
-                    conclusion: conclusion.to_string(),
-                    url: url.clone(),
-                    completed_at: Utc::now(),
-                };
-                *last = Some((order, status));
-            }
+        let order = pushed_order(runs);
+        let mut last = self.0.last.lock().expect("ci last lock");
+        if last.as_ref().is_none_or(|(newest, _)| order >= *newest) {
+            let status = CiStatus {
+                sha: sha.to_string(),
+                conclusion: conclusion.to_string(),
+                url: url.clone(),
+                completed_at: runs
+                    .iter()
+                    .filter_map(|r| r.updated_at)
+                    .max()
+                    .unwrap_or_else(Utc::now),
+            };
+            *last = Some((order, status));
         }
+        (conclusion, url)
+    }
+
+    async fn finish(&self, sha: &str, runs: Vec<Run>, failures: Option<String>) {
+        let (conclusion, url) = self.remember(sha, &runs);
         let _ = self
             .0
             .emitter
@@ -629,6 +646,7 @@ mod tests {
             url: format!("https://gh/run/{id}"),
             head_sha: sha.to_string(),
             attempt: 1,
+            updated_at: None,
         }
     }
 
@@ -920,6 +938,28 @@ mod tests {
         .await;
         f.watcher.tick().await;
         assert_eq!(ci_events(&f.store).await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn history_answers_while_the_newest_run_is_going() {
+        let finished = Utc::now() - chrono::Duration::hours(1);
+        let mut old = run_for("old", 1, "completed", "failure");
+        old.updated_at = Some(finished);
+        let f = fixture(
+            true,
+            script(vec![Ok(vec![run_for("new", 2, "in_progress", ""), old])]),
+        )
+        .await;
+        f.watcher.tick().await;
+        f.watcher.tick().await;
+        let last = f.watcher.last().unwrap();
+        assert_eq!(
+            (last.sha.as_str(), last.conclusion.as_str()),
+            ("old", "failure")
+        );
+        assert_eq!(last.completed_at, finished);
+        assert!(ci_events(&f.store).await.is_empty());
+        assert!(human_messages(&f.store).await.is_empty());
     }
 
     #[tokio::test]

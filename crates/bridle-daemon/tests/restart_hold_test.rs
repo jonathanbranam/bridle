@@ -222,6 +222,7 @@ impl Gh for GreenGh {
             url: String::new(),
             head_sha: String::new(),
             attempt: 1,
+            updated_at: None,
         }])
     }
     fn failed_jobs(&self, _: u64) -> Result<Vec<Job>, String> {

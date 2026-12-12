@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- `bridle ci` reports the newest finished run right after a daemon restart, also while a newer one is still running, and no longer asks whether `[ci] github` is on when it is (br-tksz)
+
 ### Changed
 
 - The verify-in-a-browser rule now has workers screenshot UI changes at about 390px and 1280px, the manager look at them before merging, native or framework controls preferred over hand-built ones, and a missing browser tool raised to the human; screenshots are kept under `$BRIDLE_WORKSPACE/screenshots/<ticket-id>/` (br-3qrh).

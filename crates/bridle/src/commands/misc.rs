@@ -28,9 +28,20 @@ pub(super) async fn ci(cli: &Cli) -> Result<(), CliError> {
                 Err(CliError::Other(anyhow::anyhow!("CI is {}", ci.conclusion)))
             }
         }
-        None => Err(CliError::Other(anyhow::anyhow!(
-            "no CI result yet (is [ci] github on?)"
-        ))),
+        None => Err(CliError::Other(anyhow::anyhow!(no_ci_text(
+            status.ci_github
+        )))),
+    }
+}
+
+fn no_ci_text(github: Option<bool>) -> &'static str {
+    match github {
+        Some(true) => {
+            "no CI result yet: the daemon has seen no finished run on the integration branch \
+             (if that's wrong, look for `CI watch` in its log)"
+        }
+        Some(false) => "no CI result: [ci] github is off",
+        None => "no CI result yet",
     }
 }
 

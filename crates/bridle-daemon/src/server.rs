@@ -1489,6 +1489,7 @@ async fn status(
         claude_version,
         budget_state: state.governor.snapshot().default.state,
         ci: state.ci.last(),
+        ci_github: Some(state.ci.enabled()),
         merged_leftovers,
         state_push: state.tasks.state_push_status(),
         load: state.manager.load_status(),

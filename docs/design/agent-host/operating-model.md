@@ -139,11 +139,13 @@ daemon runs `gh run rerun <id> --failed` and reports nothing yet: no event, no w
 `attempt` (so a restart does not reset it, and a re-run by hand counts too). The finished re-run
 is reported as usual; a third no-runner failure is reported, as is any other failure, jobs that
 cannot be listed, or a `gh run rerun` that errors. A missing or failing `gh run list` is one
-logged warning until the next success, and the next tick retries. The daemon's first tick
-after a restart reports the newest commit again, so a red tip is reported again then.
-`bridle ci` reads the remembered result (exit 0 only when it is `success`). It is in memory only:
-after a restart there is none until the newest listed commit finishes, since older ones are
-history and are never reported.
+logged warning until the next success, and the next tick retries. The daemon looks once as it
+starts, then every minute. The first look after a restart reports the newest commit again, so a
+red tip is reported again then. `bridle ci` reads the remembered result (exit 0 only when it is
+`success`): the newest finished commit, by push order. It is in memory only, so after a restart
+it is filled from GitHub's list, including older commits while the newest is still running;
+those are history, never announced (no event, no wake). With no result, `bridle ci` says
+whether `[ci] github` is off or no finished run has been seen.
 
 ## Branch pattern
 
