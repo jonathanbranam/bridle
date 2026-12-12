@@ -4,7 +4,7 @@ title = "Units bridle writes capture transient PATH entries (fnm multishell), wo
 kind = "fix"
 state = "integrated"
 created_at = "2026-12-12T00:42:15.480Z"
-updated_at = "2026-12-12T01:10:25.560026Z"
+updated_at = "2026-12-12T01:10:44.838264Z"
 created_by = "external:orchestrator@remus"
 watchers = [
     "external:orchestrator@remus",
@@ -53,3 +53,6 @@ integrated: 883693f62fc42694553c22eb20b5c29e398f3a15 (branch bridle/unit-path)
 
 ### note · agent:manager-1 · 2026-12-12T01:10:25.560Z
 ticket file moved to docs/tickets/resolved/unit-path-filter-akwt.md
+
+### note · agent:manager-1 · 2026-12-12T01:10:44.838Z
+cleanup: removed agent unit-path, origin branch bridle/unit-path, branch bridle/unit-path
