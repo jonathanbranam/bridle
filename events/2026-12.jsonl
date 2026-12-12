@@ -125,3 +125,4 @@
 {"actor":"external:orchestrator","at":"2026-12-12T15:56:41.275502Z","from":"pending","task":"br-3qrh","to":"open"}
 {"actor":"agent:project-manager-1","at":"2026-12-12T16:07:02.020693Z","from":"open","task":"br-3qrh","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-12T16:07:03.279305Z","queue":"reprioritized"}
+{"actor":"agent:ui-shots","at":"2026-12-12T16:26:07.842159Z","from":"claimed","task":"br-3qrh","to":"built"}
