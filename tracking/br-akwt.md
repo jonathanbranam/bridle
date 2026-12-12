@@ -2,9 +2,9 @@
 id = "br-akwt"
 title = "Units bridle writes capture transient PATH entries (fnm multishell), workers lose Node after restart"
 kind = "fix"
-state = "pending"
+state = "open"
 created_at = "2026-12-12T00:42:15.480Z"
-updated_at = "2026-12-12T00:42:25.615677Z"
+updated_at = "2026-12-12T00:42:40.870338Z"
 created_by = "external:orchestrator@remus"
 watchers = ["external:orchestrator@remus"]
 ticket = "akwt"
@@ -26,3 +26,9 @@ Verify: write a unit from a shell where fnm is active; the unit's PATH contains 
 
 ### note · external:orchestrator@remus · 2026-12-12T00:42:15.481Z
 submitted by external:orchestrator@remus
+
+### note · external:orchestrator · 2026-12-12T00:42:40.614Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-12T00:42:40.870Z
+Readied by orchestrator (kind fix, self-evident ask; rule ready-without-asking). Filed by project-manager-1 from orchestrator@remus's report.
