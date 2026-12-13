@@ -2,9 +2,9 @@
 id = "br-sz22"
 title = "Aide without a waiter goes unnoticed: senders can't see undelivered messages, deploy delayed"
 kind = "bug"
-state = "built"
+state = "integrated"
 created_at = "2026-12-13T15:51:44.736Z"
-updated_at = "2026-12-13T17:03:47.890968Z"
+updated_at = "2026-12-13T17:04:04.863414Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -13,7 +13,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-13T15:52:01.511677Z"
 branch = "bridle/no-waiter"
-commit = "ee14c6a10da324ab9883a4b9a650b9de15bdcd2b"
+commit = "d319c766edf5b2a65fbb8b35e10be220f433fb29"
 summary = """
 `bridle send` to an aide, advisor or orchestrator with no waiter open now says "no waiter open for
 X: not read yet", across daemons too (ForwardAck and Queued gained `no_waiter`; a repeated forward
@@ -79,3 +79,9 @@ built: ee14c6a10da324ab9883a4b9a650b9de15bdcd2b (branch bridle/no-waiter)
 
 ### note · agent:no-waiter · 2026-12-13T17:03:47.890Z
 done: senders are told when an aide/advisor/orchestrator has no waiter (send output, one note after 3 min if still unread) and a Stop hook reminds sessions to keep one; ee14c6a10da324ab9883a4b9a650b9de15bdcd2b. just check exit 0, 2090 passed, 6 skipped. Branch pushed, marked built, summary on the ticket.
+
+### note · agent:manager-1 · 2026-12-13T17:04:04.494Z
+integrated: d319c766edf5b2a65fbb8b35e10be220f433fb29 (branch bridle/no-waiter)
+
+### note · agent:manager-1 · 2026-12-13T17:04:04.863Z
+ticket file moved to docs/tickets/resolved/waiter-down-visible-sz22.md

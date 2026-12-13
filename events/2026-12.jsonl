@@ -152,3 +152,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-13T16:04:04.048001Z","from":"open","task":"br-sz22","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-13T16:04:05.222747Z","queue":"reprioritized"}
 {"actor":"agent:no-waiter","at":"2026-12-13T17:03:47.842153Z","from":"claimed","task":"br-sz22","to":"built"}
+{"actor":"agent:manager-1","at":"2026-12-13T17:04:04.494981Z","from":"built","task":"br-sz22","to":"integrated"}
