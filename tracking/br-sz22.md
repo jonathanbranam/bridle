@@ -4,7 +4,7 @@ title = "Aide without a waiter goes unnoticed: senders can't see undelivered mes
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-13T15:51:44.736Z"
-updated_at = "2026-12-13T16:47:02.407396Z"
+updated_at = "2026-12-13T16:59:42.171042Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -12,6 +12,21 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-13T15:52:01.511677Z"
+summary = """
+`bridle send` to an aide, advisor or orchestrator with no waiter open now says "no waiter open for
+X: not read yet", across daemons too (ForwardAck and Queued gained `no_waiter`; a repeated forward
+says it again). The daemon holding the message records it (new table unwaited_mail, schema V31)
+and after a fixed 3 minutes sends the sender one `system` note if it is still unread and there is
+still no waiter (server.rs note_unread; wake.rs is_waiting/wait_status). New Stop hook
+`bridle hook waiter-check` (GET /v1/wake/status) reminds once per turn, silent after --stop. The
+hook is in REPLY_HOOK (session.rs), so every project gets it at its next `bridle session` start on
+the new binary; an older daemon lacks the route and the hook allows. One line added to the advisor,
+aide and orchestrator roles. br-t8wk's 15 minute incident is unchanged.
+
+Caveats: a named advisor sends as `external:advisor`, so its unread note goes to the shared
+advisor inbox. A forwarded send whose first try takes over 3 s prints no "no waiter" line (the
+3 minute note still comes). The orchestrator launcher sets no BRIDLE_SESSION_PID, so for it the
+hook accepts any open orchestrator wait."""
 ticket = "sz22"
 +++
 
@@ -53,3 +68,6 @@ readied by external:orchestrator
 
 ### note · agent:no-waiter · 2026-12-13T16:47:02.407Z
 Handoff note: built and committed on bridle/no-waiter (HEAD includes local main, 0.8.3). just check passed (2090 tests) before the merge of 0.8.3; a re-check on the merged tree is running now. Next: push-branch, summary, mark built, report to manager-1.
+
+### note · agent:no-waiter · 2026-12-13T16:59:42.171Z
+not done yet: br-sz22 is built and committed (ee14c6a1); re-running just check after two runs were killed by my context renewal and the daemon restart. Done report follows when it passes.
