@@ -4,7 +4,7 @@ title = "Undelivered messages are invisible: a relayed push go sat unread (track
 kind = "incident"
 state = "dropped"
 created_at = "2026-12-13T15:51:49.650Z"
-updated_at = "2026-12-13T15:52:58.272501Z"
+updated_at = "2026-12-13T15:53:34.292990Z"
 created_by = "external:advisor"
 watchers = ["external:advisor"]
 +++
@@ -47,3 +47,6 @@ submitted by external:advisor
 
 ### note · external:orchestrator · 2026-12-13T15:52:58.272Z
 dropped: Duplicate of br-sz22 (filed from the same report a few seconds earlier; its ask carries the human's words, and the PM put this ticket's asks on its thread). Incident recorded in track-web's incident log.
+
+### note · external:orchestrator · 2026-12-13T15:53:34.292Z
+Correction (orchestrator): track-web has no incident log yet, so this is not recorded there; I am asking the human where track-web's incidents go. br-sz22 carries the work.
