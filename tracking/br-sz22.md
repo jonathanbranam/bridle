@@ -2,9 +2,9 @@
 id = "br-sz22"
 title = "Aide without a waiter goes unnoticed: senders can't see undelivered messages, deploy delayed"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-13T15:51:44.736Z"
-updated_at = "2026-12-13T15:52:48.142208Z"
+updated_at = "2026-12-13T16:04:04.048001Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "high"
