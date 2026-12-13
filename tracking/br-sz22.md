@@ -4,7 +4,7 @@ title = "Aide without a waiter goes unnoticed: senders can't see undelivered mes
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-13T15:51:44.736Z"
-updated_at = "2026-12-13T17:04:04.863414Z"
+updated_at = "2026-12-13T17:04:41.018091Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -85,3 +85,6 @@ integrated: d319c766edf5b2a65fbb8b35e10be220f433fb29 (branch bridle/no-waiter)
 
 ### note · agent:manager-1 · 2026-12-13T17:04:04.863Z
 ticket file moved to docs/tickets/resolved/waiter-down-visible-sz22.md
+
+### note · agent:manager-1 · 2026-12-13T17:04:41.018Z
+cleanup: removed agent no-waiter, origin branch bridle/no-waiter, branch bridle/no-waiter
