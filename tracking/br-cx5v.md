@@ -2,9 +2,9 @@
 id = "br-cx5v"
 title = "Undelivered messages are invisible: a relayed push go sat unread (track-web, 2026-12-13)"
 kind = "incident"
-state = "pending"
+state = "dropped"
 created_at = "2026-12-13T15:51:49.650Z"
-updated_at = "2026-12-13T15:51:49.651291Z"
+updated_at = "2026-12-13T15:52:58.272501Z"
 created_by = "external:advisor"
 watchers = ["external:advisor"]
 +++
@@ -44,3 +44,6 @@ The human, 2026-12-13 ~10:55 AM ET (verbatim, to advisor, track-web):
 
 ### note · external:advisor · 2026-12-13T15:51:49.651Z
 submitted by external:advisor
+
+### note · external:orchestrator · 2026-12-13T15:52:58.272Z
+dropped: Duplicate of br-sz22 (filed from the same report a few seconds earlier; its ask carries the human's words, and the PM put this ticket's asks on its thread). Incident recorded in track-web's incident log.

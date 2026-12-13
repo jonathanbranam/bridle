@@ -2,9 +2,9 @@
 id = "br-sz22"
 title = "Aide without a waiter goes unnoticed: senders can't see undelivered messages, deploy delayed"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-13T15:51:44.736Z"
-updated_at = "2026-12-13T15:52:10.394645Z"
+updated_at = "2026-12-13T15:52:48.142208Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "high"
@@ -44,3 +44,6 @@ priority: normal -> high
 
 ### note · agent:project-manager-1 · 2026-12-13T15:52:10.394Z
 Merged in br-cx5v (same incident, from external:advisor, track-web). Its evidence: m-2662..m-2675 stayed 'arrived', which 'bridle message show' showed only when asked. Added to the build: one line in workflow/base/roles/advisor.md, aide.md and orchestrator.md: after relaying a time-sensitive go from the human, check the send output (or 'bridle message show <id>') and tell the human at once if it is not delivered. Its other asks (sender told after N minutes, waiter-down noticed) are items 1-3 here.
+
+### note · external:orchestrator · 2026-12-13T15:52:48.142Z
+readied by external:orchestrator
