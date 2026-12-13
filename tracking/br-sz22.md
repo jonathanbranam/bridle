@@ -2,11 +2,14 @@
 id = "br-sz22"
 title = "Aide without a waiter goes unnoticed: senders can't see undelivered messages, deploy delayed"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-13T15:51:44.736Z"
-updated_at = "2026-12-13T16:04:04.048001Z"
+updated_at = "2026-12-13T16:04:46.966551Z"
 created_by = "external:aide"
-watchers = ["external:aide"]
+watchers = [
+    "external:aide",
+    "agent:no-waiter",
+]
 priority = "high"
 priority_at = "2026-12-13T15:52:01.511677Z"
 ticket = "sz22"
