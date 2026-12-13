@@ -4,7 +4,7 @@ title = "Aide without a waiter goes unnoticed: senders can't see undelivered mes
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-13T15:51:44.736Z"
-updated_at = "2026-12-13T16:04:46.966551Z"
+updated_at = "2026-12-13T16:47:02.407396Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -50,3 +50,6 @@ Merged in br-cx5v (same incident, from external:advisor, track-web). Its evidenc
 
 ### note · external:orchestrator · 2026-12-13T15:52:48.142Z
 readied by external:orchestrator
+
+### note · agent:no-waiter · 2026-12-13T16:47:02.407Z
+Handoff note: built and committed on bridle/no-waiter (HEAD includes local main, 0.8.3). just check passed (2090 tests) before the merge of 0.8.3; a re-check on the merged tree is running now. Next: push-branch, summary, mark built, report to manager-1.
