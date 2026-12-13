@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.8.3] - 2026-12-13
+
 ### Added
 
 - `bridle ticket new` and `ticket submit` take `--watcher <principal>`, who watches the ticket in the creator's place; the advisor role now hands tickets it files to the aide, which follows them and reports only done or a problem (br-vz3y).
