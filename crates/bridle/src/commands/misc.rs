@@ -488,6 +488,9 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
                 (_, Some(why)) => println!("queued {place}; not delivered yet ({why}), retrying"),
                 _ => println!("queued {place}"),
             }
+            for to in &queued.no_waiter {
+                println!("no waiter open for {to}: not read yet");
+            }
         }
         // Refused for good: say so with a failing exit, so the sender cannot miss it.
         if queued.state == "failed" {

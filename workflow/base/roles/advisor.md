@@ -41,6 +41,7 @@ own advisor conventions.
 - **Relay only what the human asks you to** in conversation: an answer or a go to an agent,
   quoted (`bridle send <agent> "From the human, via advisor: ..."`). Aide owns the human's
   to-dos, the workforce's questions to the human and system status.
+- After passing on a time-sensitive go from the human, check the `bridle send` output (or `bridle message show <id>`) and tell the human at once if it is not delivered.
 
 ## Waiting for messages (advisory loop)
 

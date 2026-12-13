@@ -282,3 +282,76 @@ pub(super) async fn link_check(cli: &Cli) -> Result<(), CliError> {
     }
     Ok(())
 }
+
+/// The wake identity of the interactive session `role` (`BRIDLE_AS`) and the launcher session
+/// its waits carry. The orchestrator's launcher sets no session, so any wait of its counts.
+fn waiter_identity(
+    role: &str,
+    advisor: Option<&str>,
+    session: Option<String>,
+) -> Option<(String, Option<String>)> {
+    match role {
+        "orchestrator" => Some(("external:orchestrator".to_string(), None)),
+        "aide" => Some(("external:aide".to_string(), session)),
+        "advisor" => Some((
+            match advisor {
+                Some(n) => format!("external:advisor/{n}"),
+                None => "external:advisor".to_string(),
+            },
+            session,
+        )),
+        _ => None,
+    }
+}
+
+fn waiter_reason(identity: &str) -> String {
+    format!(
+        "No wake is open for this session, so messages to {identity} will sit unread. Before \
+         ending your turn run `bridle agent wake {identity} --timeout 5400` as one background \
+         command. To stop waiting on purpose: `bridle agent wake --stop {identity}`."
+    )
+}
+
+/// Claude Code's Stop hook for the orchestrator, advisor and aide sessions (br-sz22): blocks once
+/// when the turn ends with no `bridle agent wake` open. Allows (prints nothing) on the second
+/// pass, after `--stop`, outside such a session, on any error (an older daemon included) and
+/// after 5 s.
+pub(super) async fn waiter_check(cli: &Cli) -> Result<(), CliError> {
+    let input: serde_json::Value = std::io::read_to_string(std::io::stdin())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or(serde_json::Value::Null);
+    if input["stop_hook_active"].as_bool().unwrap_or(false) {
+        return Ok(());
+    }
+    let var = |n: &str| std::env::var(n).ok().filter(|s| !s.is_empty());
+    if var("BRIDLE_AGENT_ID").is_some() {
+        return Ok(());
+    }
+    let Some((identity, session)) = var("BRIDLE_AS").and_then(|role| {
+        waiter_identity(
+            &role,
+            var("BRIDLE_ADVISOR_NAME").as_deref(),
+            var("BRIDLE_SESSION_PID"),
+        )
+    }) else {
+        return Ok(());
+    };
+    let work = async {
+        let query = bridle_api::types::WakeStatusQuery {
+            principal: identity.clone(),
+            session,
+        };
+        client_for(cli).await.ok()?.wake_status(&query).await.ok()
+    };
+    if let Ok(Some(status)) = tokio::time::timeout(std::time::Duration::from_secs(5), work).await
+        && !status.waiting
+        && !status.stopped
+    {
+        println!(
+            "{}",
+            crate::stop_check::block_json(&waiter_reason(&identity))
+        );
+    }
+    Ok(())
+}

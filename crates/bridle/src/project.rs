@@ -160,6 +160,7 @@ mod tests {
             "link-check",
             NoProject("reads the cwd's repo and the hook's stdin"),
         ),
+        ("waiter-check", Daemon),
         ("orchestrator", Daemon),
         ("focus", NoProject("the human's own focus gate")),
         ("wait-for-wake", Daemon),

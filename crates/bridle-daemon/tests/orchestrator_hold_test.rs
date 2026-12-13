@@ -75,6 +75,7 @@ async fn hold_is_human_only_shows_in_status_survives_a_restart_and_releases() {
         doc_watch_interval: std::time::Duration::from_secs(3600),
         queue_nudge_debounce: std::time::Duration::from_secs(3600),
         open_watch_debounce: std::time::Duration::from_secs(3600),
+        unread_note_after: std::time::Duration::from_secs(3600),
         host: None,
     };
     let running = bridle_daemon::start(opts, overrides)

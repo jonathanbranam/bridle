@@ -246,6 +246,10 @@ pub enum Command {
     /// link task and ticket IDs it named without a link. Never blocks twice; any error allows.
     #[command(hide = true)]
     LinkCheck,
+    /// Claude Code's Stop hook for the interactive sessions: once per turn, reminds a session
+    /// that ends it with no `bridle agent wake` open. Never blocks twice; any error allows.
+    #[command(hide = true)]
+    WaiterCheck,
     /// The orchestrator's supervision hooks (docs/design/agent-host/orchestrator-supervision.md).
     Orchestrator(OrchestratorArgs),
     /// Print the bridle UI link for a ticket ID, a document path or a spec ID; nothing when no
@@ -402,6 +406,8 @@ pub enum HookAction {
     CaseGuard,
     /// Claude Code's Stop hook reminding once to link ticket IDs.
     LinkCheck,
+    /// Claude Code's Stop hook reminding a session to keep a waiter open.
+    WaiterCheck,
 }
 
 #[derive(Debug, Subcommand)]

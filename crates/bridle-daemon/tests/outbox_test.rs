@@ -1382,7 +1382,8 @@ async fn a_named_advisor_kept_on_this_daemon_is_noted_with_the_inbox_and_daemon(
         Some(
             format!(
                 "no route to gift-puzzle's own daemon; left in external:advisor@m1 on {}, \
-                 marked for advisor/gift-puzzle",
+                 marked for advisor/gift-puzzle; no waiter open for external:advisor@m1: \
+                 not read yet",
                 p.b.running.info.project
             )
             .as_str()

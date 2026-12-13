@@ -134,6 +134,8 @@ pub struct Outbox {
     last_look: Arc<Mutex<DateTime<Utc>>>,
     stuck_after: Duration,
     report_after: Duration,
+    /// Outbox id to the recipients its destination said had no waiter, until the send reads it.
+    no_waiter: Arc<Mutex<HashMap<String, Vec<String>>>>,
 }
 
 impl Outbox {
@@ -150,6 +152,7 @@ impl Outbox {
             last_look: Arc::new(Mutex::new(Utc::now())),
             stuck_after: STUCK_AFTER,
             report_after: REPORT_AFTER,
+            no_waiter: Default::default(),
         }
     }
 
@@ -169,6 +172,12 @@ impl Outbox {
         *self.last_look.lock().expect("look") = wall();
         self.wall = wall;
         self
+    }
+
+    /// The recipients of outbox entry `id` that had no waiter when it arrived, if any.
+    pub fn take_no_waiter(&self, id: &str) -> Vec<String> {
+        let mut map = self.no_waiter.lock().expect("no_waiter poisoned");
+        map.remove(id).unwrap_or_default()
     }
 
     /// This machine's `[machine] name`; `local` when it has none (a daemon pair on one machine
@@ -530,7 +539,17 @@ impl Outbox {
         };
         match tokio::time::timeout(ATTEMPT_TIMEOUT, (self.transport)(url, token, req)).await {
             Err(_) => Err(transient("timed out".to_string())),
-            Ok(Ok(ack)) => Ok(ack.message_ids),
+            Ok(Ok(ack)) => {
+                if !ack.no_waiter.is_empty() {
+                    let mut map = self.no_waiter.lock().expect("no_waiter poisoned");
+                    // Mostly nobody asks (task updates, wakes): don't let it grow for ever.
+                    if map.len() >= 100 {
+                        map.clear();
+                    }
+                    map.insert(row.id.clone(), ack.no_waiter);
+                }
+                Ok(ack.message_ids)
+            }
             Ok(Err(ClientError::Api { code, message, .. }))
                 if code == "not_found" || code == "bad_request" =>
             {
@@ -610,6 +629,7 @@ mod tests {
                         .expect("delivered")
                         .push(req.origin_id.clone());
                     Ok(ForwardAck {
+                        no_waiter: Vec::new(),
                         message_ids: vec![format!("m-{}", req.origin_id)],
                     })
                 })

@@ -78,6 +78,9 @@ pub struct AppState {
     pub ci: crate::ci::CiWatcher,
     pub wakes: std::sync::Arc<crate::wake::Wakes>,
     pub waiters: std::sync::Arc<crate::wake::Waiters>,
+    /// How long a message sent to an external with no waiter may sit unread before its sender
+    /// is told.
+    pub unread_note_after: std::time::Duration,
     pub handover: std::sync::Arc<crate::orchestrator::Handover>,
     pub sessions: std::sync::Arc<crate::sessions::Sessions>,
     pub tasks: TicketManager,
@@ -337,6 +340,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/events/stream", get(events_stream))
         .route("/v1/orchestrator/wake", get(orchestrator_wake))
         .route("/v1/wake", get(principal_wake))
+        .route("/v1/wake/status", get(wake_status))
         .route("/v1/wake/stop", post(stop_wake))
         .route("/v1/orchestrator/handover", post(orchestrator_handover))
         .route("/v1/sessions", get(list_sessions).post(register_session))
@@ -1177,6 +1181,129 @@ async fn wake_target(
         ));
     }
     Ok(target)
+}
+
+async fn wake_status(
+    State(state): State<AppState>,
+    Extension(principal): Extension<Principal>,
+    Query(q): Query<bridle_api::types::WakeStatusQuery>,
+) -> Result<Json<bridle_api::types::WakeStatusResponse>, ApiError> {
+    let target = wake_target(&state, &principal, &q.principal).await?;
+    let (waiting, stopped) = state.waiters.wait_status(&target, q.session.as_deref());
+    Ok(Json(bridle_api::types::WakeStatusResponse {
+        waiting,
+        stopped,
+    }))
+}
+
+// ---------- mail with no waiter (br-sz22) ----------
+
+/// An interactive session's address: it hears mail only while it keeps a waiter open.
+fn is_session_address(to: &str) -> bool {
+    to.strip_prefix("external:").is_some_and(|name| {
+        let base = name.split(['/', '@']).next().unwrap_or(name);
+        matches!(base, "aide" | "advisor" | "orchestrator")
+    })
+}
+
+fn no_waiter_note(to: &str) -> String {
+    format!("no waiter open for {to}: not read yet")
+}
+
+fn add_note(msg: &mut Message, note: String) {
+    msg.recipient_note = Some(match msg.recipient_note.take() {
+        Some(old) => format!("{old}; {note}"),
+        None => note,
+    });
+}
+
+/// Whether `msg`, just sent here, reached a session address with no waiter open. When it did it
+/// is looked at again later (see [`note_unread`]).
+async fn watch_unwaited(state: &AppState, msg: &Message) -> bool {
+    if msg.from.starts_with("system")
+        || msg.from == msg.to
+        || !is_session_address(&msg.to)
+        || state.waiters.is_waiting(&msg.to)
+    {
+        return false;
+    }
+    let after = chrono::Duration::from_std(state.unread_note_after).unwrap_or_default();
+    if let Err(e) = state.store.unwaited_add(&msg.id, Utc::now() + after).await {
+        tracing::warn!(message = %msg.id, error = %e, "tracking an unwaited message failed");
+    }
+    true
+}
+
+/// Tells each sender, once, of a message sent with no waiter that is still unread and whose
+/// recipient still has none.
+pub(crate) async fn note_unread(state: &AppState) {
+    let due = match state.store.unwaited_take_due(Utc::now()).await {
+        Ok(due) => due,
+        Err(e) => {
+            tracing::warn!(error = %e, "reading unwaited messages failed");
+            return;
+        }
+    };
+    for id in due {
+        if let Err(e) = note_one_unread(state, &id).await {
+            tracing::warn!(message = %id, error = e.message, "unread note not sent");
+        }
+    }
+}
+
+async fn note_one_unread(state: &AppState, id: &str) -> Result<(), ApiError> {
+    let Some(msg) = state.store.get_message(id).await? else {
+        return Ok(());
+    };
+    if matches!(msg.state, MessageState::Read | MessageState::Dropped)
+        || state.waiters.is_waiting(&msg.to)
+    {
+        return Ok(());
+    }
+    // A forwarded sender knows the message by its own outbox id.
+    let origin = state.store.forwarded_origin(id).await?;
+    let theirs = state.store.forwarded_origin_id(id).await?;
+    let body = format!(
+        "Your message {} to {} on '{}' is still unread after 3 minutes and {} has no waiter \
+         open. Tell the human, send it again or escalate.",
+        theirs.as_deref().unwrap_or(id),
+        msg.to,
+        state.project,
+        msg.to
+    );
+    if let Some((machine, daemon)) = origin
+        && daemon != state.project
+        && state.outbox.check_destination(&daemon).is_ok()
+    {
+        let to = msg
+            .from
+            .strip_suffix(&format!("@{machine}"))
+            .unwrap_or(&msg.from);
+        let from = format!("system@{}", state.outbox.machine_name());
+        let note = (MessageKind::Note, body.as_str(), When::Now, None);
+        enqueue_to_home(state, &daemon, &from, to, note).await?;
+        return Ok(());
+    }
+    for target in resolve_targets(state, &msg.from).await? {
+        let req = (&MessageKind::Note, body.as_str(), When::Now, &None);
+        if forward_to_home(state, "system", &target, req)
+            .await?
+            .is_none()
+        {
+            state
+                .manager
+                .send(
+                    "system".to_string(),
+                    target,
+                    MessageKind::Note,
+                    body.clone(),
+                    When::Now,
+                    None,
+                )
+                .await?;
+        }
+    }
+    Ok(())
 }
 
 /// `bridle agent wake --stop`: ends this session's open wait, or those of one identity.
@@ -2070,14 +2197,14 @@ async fn resolve_targets(state: &AppState, to_raw: &str) -> Result<Vec<ToTarget>
 }
 
 /// Queues one message for `home`'s daemon in this daemon's outbox and starts a delivery try in
-/// the background; returns the outbox id.
+/// the background; returns the outbox id and that try.
 async fn enqueue_to_home(
     state: &AppState,
     home: &str,
     from: &str,
     to: &str,
     msg: (MessageKind, &str, When, Option<String>),
-) -> Result<String, ApiError> {
+) -> Result<(String, tokio::task::JoinHandle<()>), ApiError> {
     let (kind, body, when, reply_to) = msg;
     let oid = state
         .store
@@ -2096,8 +2223,23 @@ async fn enqueue_to_home(
         .await?;
     let outbox = state.outbox.clone();
     let home = home.to_string();
-    tokio::spawn(async move { outbox.flush(&home).await });
-    Ok(oid)
+    let first_try = tokio::spawn(async move { outbox.flush(&home).await });
+    Ok((oid, first_try))
+}
+
+/// The answer for a message queued for another daemon, after a short wait for the first try so
+/// the sender learns at once that the recipient there has no waiter.
+async fn forwarded_answer(
+    state: &AppState,
+    first_try: tokio::task::JoinHandle<()>,
+    mut msg: Message,
+) -> (Message, Vec<String>) {
+    let _ = tokio::time::timeout(crate::outbox::FIRST_TRY_WAIT, first_try).await;
+    let no_waiter = state.outbox.take_no_waiter(&msg.id);
+    for to in &no_waiter {
+        add_note(&mut msg, no_waiter_note(to));
+    }
+    (msg, no_waiter)
 }
 
 /// A visitor with a recorded home gets its mail forwarded there through the outbox (3haz P2),
@@ -2108,7 +2250,7 @@ async fn forward_to_home(
     from: &str,
     target: &ToTarget,
     req: (&MessageKind, &str, When, &Option<String>),
-) -> Result<Option<Message>, ApiError> {
+) -> Result<Option<(Message, Vec<String>)>, ApiError> {
     let ToTarget::External(id) = target else {
         return Ok(None);
     };
@@ -2158,7 +2300,7 @@ async fn forward_to_home(
     } else {
         format!("{from}@{}", state.outbox.machine_name())
     };
-    let oid = enqueue_to_home(
+    let (oid, first_try) = enqueue_to_home(
         state,
         &home,
         &from,
@@ -2166,12 +2308,8 @@ async fn forward_to_home(
         (*kind, body, when, reply_to.clone()),
     )
     .await?;
-    Ok(Some(pending_forward(
-        oid,
-        from,
-        id.clone(),
-        (*kind, body, when, reply_to.clone()),
-    )))
+    let msg = pending_forward(oid, from, id.clone(), (*kind, body, when, reply_to.clone()));
+    Ok(Some(forwarded_answer(state, first_try, msg).await))
 }
 
 /// The answer for a message sitting in the outbox for its home daemon.
@@ -2365,8 +2503,11 @@ async fn send_message(
         }
         let from = format!("{}@{}", principal.id, state.outbox.machine_name());
         let msg = (req.kind, req.body.as_str(), req.when, req.reply_to.clone());
-        let oid = enqueue_to_home(&state, project, &from, to, msg.clone()).await?;
-        return Ok(Json(vec![pending_forward(oid, from, to.clone(), msg)]));
+        let (oid, first_try) = enqueue_to_home(&state, project, &from, to, msg.clone()).await?;
+        let pending = pending_forward(oid, from, to.clone(), msg);
+        return Ok(Json(vec![
+            forwarded_answer(&state, first_try, pending).await.0,
+        ]));
     }
     let to_raw = match (&routed, to.as_deref()) {
         (Some((_, to)), _) => to.as_str(),
@@ -2415,9 +2556,10 @@ async fn send_message(
         None => body,
     };
     let mut msgs = Vec::with_capacity(targets.len());
+    let mut unwaited = Vec::new();
     for target in targets {
         let home_req = (&req.kind, body.as_str(), req.when, &req.reply_to);
-        if let Some(msg) = forward_to_home(&state, &principal.id, &target, home_req).await? {
+        if let Some((msg, _)) = forward_to_home(&state, &principal.id, &target, home_req).await? {
             msgs.push(msg);
             continue;
         }
@@ -2432,6 +2574,9 @@ async fn send_message(
                 req.reply_to.clone(),
             )
             .await?;
+        if watch_unwaited(&state, &msg).await {
+            unwaited.push(msgs.len());
+        }
         msgs.push(msg);
     }
     // The note may have landed just before this request: the session never read it, and the
@@ -2464,6 +2609,10 @@ async fn send_message(
         for m in &mut msgs {
             m.recipient_note = Some(note.clone());
         }
+    }
+    for i in unwaited {
+        let to = msgs[i].to.clone();
+        add_note(&mut msgs[i], no_waiter_note(&to));
     }
     Ok(Json(msgs))
 }
@@ -2673,7 +2822,9 @@ async fn send_outbox(
         .outbox_info(&id)
         .await?
         .unwrap_or_else(|| ("queued".to_string(), None));
+    let no_waiter = state.outbox.take_no_waiter(&id);
     Ok(Json(Queued {
+        no_waiter,
         id,
         project: req.project,
         to: req.to,
@@ -2856,7 +3007,21 @@ async fn forward(
         req.origin_id.clone(),
     );
     if let Some(message_ids) = state.store.forwarded_seen(&origin).await? {
-        return Ok(Json(ForwardAck { message_ids }));
+        // The first answer may be the one that was lost: say again who isn't waiting.
+        let mut no_waiter = Vec::new();
+        for id in &message_ids {
+            if let Some(m) = state.store.get_message(id).await?
+                && is_session_address(&m.to)
+                && !matches!(m.state, MessageState::Read | MessageState::Dropped)
+                && !state.waiters.is_waiting(&m.to)
+            {
+                no_waiter.push(m.to);
+            }
+        }
+        return Ok(Json(ForwardAck {
+            message_ids,
+            no_waiter,
+        }));
     }
     let to = canonical_target(&state.store, &req.to).await?;
     refuse_misrouting_advisor(&state, &to).await?;
@@ -2872,9 +3037,12 @@ async fn forward(
         _ => req.body.clone(),
     };
     let mut message_ids = Vec::with_capacity(targets.len());
+    let mut no_waiter = Vec::new();
+    let mut unwaited = Vec::new();
     for target in targets {
         let home_req = (&req.kind, body.as_str(), req.when, &req.reply_to);
-        if let Some(msg) = forward_to_home(&state, &req.from, &target, home_req).await? {
+        if let Some((msg, theirs)) = forward_to_home(&state, &req.from, &target, home_req).await? {
+            no_waiter.extend(theirs);
             message_ids.push(msg.id);
             continue;
         }
@@ -2889,10 +3057,22 @@ async fn forward(
                 req.reply_to.clone(),
             )
             .await?;
-        message_ids.push(msg.id);
+        message_ids.push(msg.id.clone());
+        unwaited.push(msg);
     }
     state.store.forwarded_record(&origin, &message_ids).await?;
-    Ok(Json(ForwardAck { message_ids }))
+    // After the record, so the note can name the sender's own id.
+    if matches!(req.kind, MessageKind::Note | MessageKind::Question) {
+        for msg in unwaited {
+            if watch_unwaited(&state, &msg).await {
+                no_waiter.push(msg.to);
+            }
+        }
+    }
+    Ok(Json(ForwardAck {
+        message_ids,
+        no_waiter,
+    }))
 }
 
 /// `GET /v1/forward/{message_id}`: a peer asks how far a message it forwarded here has got.

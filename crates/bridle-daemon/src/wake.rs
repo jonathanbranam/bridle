@@ -7,7 +7,7 @@
 //! re-derives whatever was queued and undelivered. The rest are states (usage) kept in
 //! memory; each fires once per crossing. `main` moving is not a wake: it needs no decision.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
@@ -116,6 +116,8 @@ struct WaiterState {
     /// unread, and so offered again.
     unacked: Vec<(String, String, Option<String>)>,
     next_wait_id: u64,
+    /// Sessions that ran `--stop` and haven't waited since: the waiter hook stays silent.
+    stopped_sessions: HashSet<String>,
     last_closed: Option<DateTime<Utc>>,
     /// When a poll last answered with wakes (not an empty timeout); in memory only.
     last_delivered: Option<DateTime<Utc>>,
@@ -187,6 +189,9 @@ impl Waiters {
             }
         }
         st.principal_closed.remove(target);
+        if let Some(s) = session {
+            st.stopped_sessions.remove(s);
+        }
         st.next_wait_id += 1;
         let id = st.next_wait_id;
         let (end, rx) = tokio::sync::oneshot::channel();
@@ -210,6 +215,11 @@ impl Waiters {
                 None => w.target == target,
             });
         st.principal_open = keep;
+        let stopped = hit.iter().filter_map(|w| w.session.clone());
+        st.stopped_sessions.extend(stopped);
+        if let Some(s) = session {
+            st.stopped_sessions.insert(s.to_string());
+        }
         let n = hit.len();
         let now = Utc::now();
         let mut targets: Vec<String> = hit.iter().map(|w| w.target.clone()).collect();
@@ -223,6 +233,32 @@ impl Waiters {
             let _ = w.end.send(());
         }
         n
+    }
+
+    /// Whether something is waiting that a message to `target` would wake.
+    pub fn is_waiting(&self, target: &str) -> bool {
+        let st = self.state.lock().expect("waiters lock");
+        // `wait-for-wake` is the orchestrator's alone and carries no target.
+        (target == ORCHESTRATOR && st.open > 0)
+            || st.principal_open.iter().any(|w| w.target == target)
+    }
+
+    /// For the waiter Stop hook: whether `session` (else anyone, as `target`) has a wait open,
+    /// and whether it ended one on purpose.
+    pub fn wait_status(&self, target: &str, session: Option<&str>) -> (bool, bool) {
+        let waiting = match session {
+            Some(s) => {
+                let st = self.state.lock().expect("waiters lock");
+                st.principal_open
+                    .iter()
+                    .any(|w| w.session.as_deref() == Some(s))
+            }
+            None => self.is_waiting(target),
+        };
+        let st = self.state.lock().expect("waiters lock");
+        let stopped = session.is_some_and(|s| st.stopped_sessions.contains(s))
+            || st.principal_closed.get(target).is_some_and(|(_, s)| *s);
+        (waiting, stopped)
     }
 
     /// Notes that `ids` were handed to a wait of `session` as `target` and await its next call.

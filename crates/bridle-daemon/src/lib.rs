@@ -154,6 +154,8 @@ pub struct Overrides {
     /// How long the queue stays unchanged before the manager is nudged.
     pub queue_nudge_debounce: Duration,
     /// How long readied tasks must stop arriving before the PM is told they're open.
+    /// How long a message sent with no waiter may sit unread before its sender is told.
+    pub unread_note_after: Duration,
     pub open_watch_debounce: Duration,
     /// This machine's name for `owner.toml`. `None` asks `[machine] name`, then `hostname`.
     pub host: Option<String>,
@@ -183,6 +185,7 @@ impl Default for Overrides {
             doc_watch_interval: Duration::from_secs(30),
             queue_nudge_debounce: queue_nudge::DEBOUNCE,
             open_watch_debounce: open_watch::DEBOUNCE,
+            unread_note_after: Duration::from_secs(3 * 60),
             host: None,
         }
     }
@@ -947,6 +950,7 @@ async fn start_inner(
         ci: ci.clone(),
         wakes: wakes.clone(),
         waiters: waiters.clone(),
+        unread_note_after: overrides.unread_note_after,
         handover: handover.clone(),
         sessions: sessions.clone(),
         tasks: tasks.clone(),
@@ -1027,6 +1031,14 @@ async fn start_inner(
         move || {
             let state = state.clone();
             async move { schedule_tick(&state).await }
+        }
+    });
+    let unread_every = overrides.unread_note_after.min(orchestrator::TICK_INTERVAL);
+    let unread_task = spawn_loop(shutdown_rx.clone(), unread_every, {
+        let state = tick_state.clone();
+        move || {
+            let state = state.clone();
+            async move { server::note_unread(&state).await }
         }
     });
     let outbox_task = spawn_loop(shutdown_rx.clone(), outbox::TICK, {
@@ -1379,6 +1391,7 @@ async fn start_inner(
         signal_task.abort();
         stall_task.abort();
         outbox_task.abort();
+        unread_task.abort();
         schedule_task.abort();
         tracker_task.abort();
         governor_task.abort();

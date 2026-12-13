@@ -33,7 +33,8 @@ use crate::types::{
     TokenInfo, TranscriptLine, TranscriptQuery, Usage, UsageBreakdown, UsageBreakdownQuery,
     UsageGroups, UsageGroupsQuery, UsageHistoryQuery, UsageInstance, UsageInstancesQuery,
     UsagePeriods, UsagePeriodsQuery, UsageSeries, UsageSeriesQuery, UsageSessionTurn,
-    UsageSessions, UsageSessionsQuery, WakeResponse, WriteHandoverRequest,
+    UsageSessions, UsageSessionsQuery, WakeResponse, WakeStatusQuery, WakeStatusResponse,
+    WriteHandoverRequest,
 };
 
 pub use bridle_docs::documents::{
@@ -660,6 +661,14 @@ impl Client {
         query: &PrincipalWakeQuery,
     ) -> Result<PrincipalWakeResponse, ClientError> {
         self.get_json_query(&["v1", "wake"], query).await
+    }
+
+    /// `GET /v1/wake/status`: whether a wait is open (see [`WakeStatusQuery`]).
+    pub async fn wake_status(
+        &self,
+        query: &WakeStatusQuery,
+    ) -> Result<WakeStatusResponse, ClientError> {
+        self.get_json_query(&["v1", "wake", "status"], query).await
     }
 
     /// `POST /v1/wake/stop`: end open waits (see [`StopWakeRequest`]).

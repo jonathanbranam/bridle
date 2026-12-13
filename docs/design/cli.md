@@ -241,6 +241,7 @@ bridle mail uninstall                        remove that file, print the unload 
 bridle orchestrator wait-for-wake [--timeout SECS]                  the orchestrator's background watcher: waits for a wake condition, prints it and exits 0 (6 with the reason on stderr when the daemon is restarting or shutting down; `nothing` at the timeout, default and cap 6900 s); external:orchestrator only
 bridle hook arch-guard                      Claude Code PreToolUse hook: blocks design/architecture/ edits outside an arch-revision task
 bridle hook link-check                      Claude Code Stop hook (orchestrator, advisor, aide sessions): once per reply, asks the agent to link task/ticket IDs it named without a link
+bridle hook waiter-check                    Claude Code Stop hook (orchestrator, advisor, aide sessions): once per turn, reminds a session ending it with no wake open
 bridle case-check                          exit 1 naming each pair of git-tracked paths that collide case-insensitively (typescript pack check-command backstop)
 bridle hook case-guard                      Claude Code PreToolUse hook (Write/Edit/NotebookEdit): refuses a path that collides case-insensitively with an existing sibling
 bridle hook search-guard                    Claude Code PreToolUse hook (Bash): refuses whole-disk and home-folder searches (find / or ~, mdfind, locate, du/ls -R/grep -r/rg rooted there)
@@ -1080,6 +1081,13 @@ bridle ticket comment <id> [TEXT | --text-file FILE] [--notify AGENT]  plain com
   Skipped: code, paths, longer words, capitals. Allows (prints nothing) on `stop_hook_active`, with
   no `[gateway] public_url`, with nothing to flag, and on any error or timeout. It does not see
   `bridle send` or comment text.
+- **`waiter-check`** is a `Stop` hook installed beside `link-check` (same `REPLY_HOOK`, `timeout`
+  5 s; br-sz22), so every project gets it at its next `bridle session` start on a new binary. It
+  asks `GET /v1/wake/status` and blocks once when the turn ends with no `bridle agent wake` open
+  for this session (`BRIDLE_SESSION_PID`; the orchestrator's launcher sets none, so any
+  orchestrator wait counts). Silent after `bridle agent wake --stop` until the next wait, on
+  `stop_hook_active`, outside an aide, advisor or orchestrator session, and on any error or
+  timeout (an older daemon included).
 - **`stop-check`** is Claude Code's `Stop` hook, registered only for the worker role
   ([[docs/design/coordination#How agents actually hear things (Claude Code integration)|coordination.md]],
   [[docs/spikes/05-stop-hook-findings|spike 05]]). It reads the hook's JSON on stdin; if

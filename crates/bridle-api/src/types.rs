@@ -474,6 +474,23 @@ pub struct StopWakeRequest {
     pub session: Option<String>,
 }
 
+/// `GET /v1/wake/status`: asked by the waiter Stop hook (`bridle hook waiter-check`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct WakeStatusQuery {
+    pub principal: String,
+    /// The launcher's session; absent asks about any wait as `principal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct WakeStatusResponse {
+    /// A wait is open.
+    pub waiting: bool,
+    /// The last one was ended with `--stop`, on purpose.
+    pub stopped: bool,
+}
+
 /// How many waits `POST /v1/wake/stop` ended.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct StopWakeResponse {
@@ -1003,6 +1020,9 @@ pub struct Queued {
     /// Why the first try did not deliver.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_error: Option<String>,
+    /// Recipients that got it with no waiter open (see [`ForwardAck::no_waiter`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub no_waiter: Vec<String>,
 }
 
 fn queued_state() -> String {
@@ -1116,6 +1136,9 @@ pub struct ForwardRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ForwardAck {
     pub message_ids: Vec<String>,
+    /// The interactive externals (aide, advisor, orchestrator) that got it with no waiter open.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub no_waiter: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

@@ -111,6 +111,24 @@ A message sent while the agent is generating *without* tool calls is expected
 to be taken at the turn's end. That isn't verified:
 [[mid-turn-message-during-tool-less-generation-akjw|spike akjw]].
 
+## Mail with no waiter
+
+The aide, advisors and the orchestrator hear mail only while a `bridle agent wake` is open, so a
+session that ends a turn without one goes deaf (br-sz22). Three things make that visible:
+
+- **The send says so.** `bridle send` to one of them with no waiter open prints `no waiter open for
+  X: not read yet`. It works across daemons: the daemon that holds the message answers the forward
+  with `no_waiter`, and the sender's daemon waits up to 3 s for that first try. A slower try prints
+  nothing extra; the note below still arrives.
+- **One note 3 minutes later**, from `system` to the sender, if the message is still unread and the
+  recipient still has no waiter. It names the sender's id (the outbox `o-NNNN` for a forwarded
+  one). The daemon holding the message checks (`unwaited_mail`, kept across restarts); the time is
+  fixed, not configurable. Only messages sent with no waiter open are tracked, and none from
+  `system`. A named advisor sends as `external:advisor`, so its note goes to the shared inbox.
+- **The recipient is reminded** by the `bridle hook waiter-check` Stop hook ([[docs/design/cli|cli.md]]).
+
+This is separate from the 15 minute no-waiter incident ([[orchestrator-supervision]] section 5).
+
 ## System notices
 
 Bridle itself sends `note`s from `system`:

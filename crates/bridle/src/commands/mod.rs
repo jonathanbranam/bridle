@@ -114,6 +114,7 @@ pub(super) fn normalize(cmd: Command) -> Command {
             H::SearchGuard => Command::SearchGuard,
             H::CaseGuard => Command::CaseGuard,
             H::LinkCheck => Command::LinkCheck,
+            H::WaiterCheck => Command::WaiterCheck,
         },
         Command::Usage(UsageArgs { sub: Some(sub), .. }) => match sub {
             UsageSub::Cost(a) => Command::Cost(a),
@@ -270,6 +271,7 @@ pub async fn run(mut cli: Cli) -> Result<(), CliError> {
         Command::CaseGuard => case_guard(),
         Command::CaseCheck => case_check(),
         Command::LinkCheck => link_check(&cli).await,
+        Command::WaiterCheck => waiter_check(&cli).await,
         Command::Orchestrator(OrchestratorArgs {
             action: OrchestratorAction::NoteSession,
         }) => {

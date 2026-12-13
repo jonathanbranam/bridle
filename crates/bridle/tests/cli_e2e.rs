@@ -2427,3 +2427,57 @@ fn reply_to_resolves_the_id_where_it_arrived_not_on_the_named_project() {
     let all = human(&repo_b, &["inbox", "--all", "--json"]);
     assert!(!all.contains("wrong"), "{all}");
 }
+
+/// br-sz22: the send says nobody is waiting, and the Stop hook reminds a session that ends its
+/// turn with no wake open, but not one that has one or ran `--stop`.
+#[test]
+fn a_missing_waiter_shows_in_the_send_and_in_the_stop_hook() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let (_guard, repo, home) = start_daemon(tmp.path());
+    let (ok, _, err) = run_cli(&repo, &home, &["token", "create", "advisor"]);
+    assert!(ok, "token create failed: {err}");
+
+    let (ok, out, err) = run_cli(&repo, &home, &["send", "external:advisor", "hi"]);
+    assert!(ok, "send failed: {err}");
+    assert!(out.contains("no waiter open for external:advisor"), "{out}");
+
+    let as_session = |args: &[&str]| {
+        let mut cmd = Command::new(bridle_bin());
+        cmd.args(args)
+            .current_dir(&repo)
+            .env("BRIDLE_HOME", &home)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        strip_bridle_env(&mut cmd);
+        cmd.env_remove("BRIDLE_ADVISOR_NAME")
+            .env("BRIDLE_AS", "advisor")
+            .env("BRIDLE_SESSION_PID", "4242");
+        cmd
+    };
+    let hook = || {
+        let out = as_session(&["hook", "waiter-check"])
+            .output()
+            .expect("run hook");
+        assert!(out.status.success());
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    assert!(hook().contains("bridle agent wake external:advisor"));
+
+    // Read the message first, so the wait stays open.
+    let out = as_session(&["inbox"]).output().expect("inbox");
+    assert!(out.status.success());
+    let mut waiter = as_session(&["agent", "wake", "external:advisor"])
+        .spawn()
+        .expect("spawn wake");
+    wait_until("the hook to see the wait", || {
+        hook().is_empty().then_some(())
+    });
+
+    let out = as_session(&["agent", "wake", "--stop"])
+        .output()
+        .expect("stop");
+    assert!(out.status.success());
+    waiter.wait().expect("the stopped wake exits");
+    assert!(hook().is_empty());
+}

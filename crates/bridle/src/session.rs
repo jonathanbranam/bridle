@@ -25,8 +25,9 @@ const FOCUS_GATE: &str =
     r#""UserPromptSubmit":[{"hooks":[{"type":"command","command":"bridle focus gate"}]}]"#;
 
 /// The Stop hook records when the agent finishes replying, the other end of the human's reading
-/// time (ticket u6w9), and reminds once to link the IDs it named (ticket 9dcz).
-const REPLY_HOOK: &str = r#""Stop":[{"hooks":[{"type":"command","command":"bridle focus reply"},{"type":"command","command":"bridle hook link-check","timeout":5}]}]"#;
+/// time (ticket u6w9), reminds once to link the IDs it named (ticket 9dcz) and to keep a waiter
+/// open (br-sz22).
+const REPLY_HOOK: &str = r#""Stop":[{"hooks":[{"type":"command","command":"bridle focus reply"},{"type":"command","command":"bridle hook link-check","timeout":5},{"type":"command","command":"bridle hook waiter-check","timeout":5}]}]"#;
 
 /// The orchestrator restarts the daemon and stops idle agents itself (its role), which auto mode
 /// otherwise refuses (docs/context/auto-mode-blocks.md). `agent rm` is not allowed: removing an
@@ -1260,6 +1261,7 @@ mod tests {
         for s in [orchestrator_settings(), advisor_settings()] {
             assert!(s.contains("bridle focus reply"));
             assert!(s.contains("bridle hook link-check"));
+            assert!(s.contains("bridle hook waiter-check"));
             serde_json::from_str::<serde_json::Value>(&s).expect("json");
         }
     }

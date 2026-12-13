@@ -600,6 +600,33 @@ impl Store {
             .await
     }
 
+    /// The sender's outbox id of a message that arrived through `/v1/forward`.
+    pub async fn forwarded_origin_id(
+        &self,
+        message_id: &str,
+    ) -> Result<Option<String>, StoreError> {
+        let id = message_id.to_string();
+        self.with_conn(move |c| sync::forwarded_origin_id(c, &id))
+            .await
+    }
+
+    /// Remembers that `message_id` was sent with no waiter open; look again at `due`.
+    pub async fn unwaited_add(
+        &self,
+        message_id: &str,
+        due: DateTime<Utc>,
+    ) -> Result<(), StoreError> {
+        let id = message_id.to_string();
+        self.with_conn(move |c| sync::unwaited_add(c, &id, due))
+            .await
+    }
+
+    /// Takes the messages due by `now`: each is returned once.
+    pub async fn unwaited_take_due(&self, now: DateTime<Utc>) -> Result<Vec<String>, StoreError> {
+        self.with_conn(move |c| sync::unwaited_take_due(c, now))
+            .await
+    }
+
     /// The project a sender last forwarded from (br-3sta): `label` is the sender as the
     /// receiving daemon shows it (`external:aide@m1`), so a plain send to that label can go back
     /// to the project it wrote from instead of the machine's default one.
@@ -1830,6 +1857,15 @@ mod sync {
         CREATE INDEX agent_sessions_agent ON agent_sessions(agent_id, id);
     "#;
 
+    // Messages to an interactive external sent with no waiter open, until the sender has been
+    // told or there is nothing to tell (br-sz22).
+    pub(super) const SCHEMA_V31: &str = r#"
+        CREATE TABLE unwaited_mail (
+            message_id TEXT PRIMARY KEY,
+            due_at TEXT NOT NULL
+        );
+    "#;
+
     pub(super) const RATE_LIMIT_HISTORY_DAYS: i64 = 90;
 
     pub(super) const MIGRATIONS: &[&str] = &[
@@ -1837,7 +1873,7 @@ mod sync {
         SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15,
         SCHEMA_V16, SCHEMA_V17, SCHEMA_V18, SCHEMA_V19, SCHEMA_V20, SCHEMA_V21, SCHEMA_V22,
         SCHEMA_V23, SCHEMA_V24, SCHEMA_V25, SCHEMA_V26, SCHEMA_V27, SCHEMA_V28, SCHEMA_V29,
-        SCHEMA_V30,
+        SCHEMA_V30, SCHEMA_V31,
     ];
 
     pub(super) fn open(path: &Path) -> Result<Connection, StoreError> {
@@ -2627,6 +2663,48 @@ mod sync {
             }
         }
         Ok(None)
+    }
+
+    pub(super) fn forwarded_origin_id(
+        conn: &Connection,
+        message_id: &str,
+    ) -> Result<Option<String>, StoreError> {
+        let mut stmt = conn.prepare(
+            "SELECT origin_id, message_ids FROM forwarded_in
+             WHERE message_ids LIKE '%' || ?1 || '%'",
+        )?;
+        let rows = stmt.query_map(params![message_id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        for row in rows {
+            let (origin, ids) = row?;
+            if ids.split(',').any(|i| i == message_id) {
+                return Ok(Some(origin));
+            }
+        }
+        Ok(None)
+    }
+
+    pub(super) fn unwaited_add(
+        conn: &Connection,
+        message_id: &str,
+        due: DateTime<Utc>,
+    ) -> Result<(), StoreError> {
+        conn.execute(
+            "INSERT OR IGNORE INTO unwaited_mail(message_id, due_at) VALUES (?1, ?2)",
+            params![message_id, fmt_dt(due)],
+        )?;
+        Ok(())
+    }
+
+    pub(super) fn unwaited_take_due(
+        conn: &Connection,
+        now: DateTime<Utc>,
+    ) -> Result<Vec<String>, StoreError> {
+        let mut stmt =
+            conn.prepare("DELETE FROM unwaited_mail WHERE due_at <= ?1 RETURNING message_id")?;
+        let rows = stmt.query_map(params![fmt_dt(now)], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     pub(super) fn forwarded_project_of(
