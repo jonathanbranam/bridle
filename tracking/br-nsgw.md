@@ -1,0 +1,31 @@
++++
+id = "br-nsgw"
+title = "Readying a ticket while no manager runs wakes nobody"
+kind = "bug"
+state = "pending"
+created_at = "2026-12-14T17:53:55.051Z"
+updated_at = "2026-12-14T17:53:55.052832Z"
+created_by = "external:orchestrator"
+watchers = ["external:orchestrator"]
++++
+
+submitted by external:orchestrator
+
+Reported by orchestrator@remus (m-1392, 2026-12-14), from an incident on flume (remus-home docs/context/incidents.md, 2026-12-14).
+
+## What happened
+flume has `[roles.manager] autostart = false` and no manager was running. An advisor readied two tickets. Nothing woke the orchestrator, so no manager was started, and after 4h the daemon's never-planned revert put one back to pending. The work sat for 4h unseen.
+
+## The ask
+When a ticket is readied on a project with no manager running, wake the orchestrator (the forwarded wake to `<host>-home`), so it can spawn a manager (orchestrator role: "No manager running?"). At minimum, wake it when the 4h never-planned revert fires.
+
+## Related
+br-w2hj item 2 ("check nothing is lost without a manager": notes that go to the manager should wake the orchestrator when none exists). This is one concrete case of it.
+
+## Verify
+On a project with autostart = false and no manager, `bridle ticket ready <id>` produces a wake for external:orchestrator on the home daemon.
+
+## Thread
+
+### note · external:orchestrator · 2026-12-14T17:53:55.052Z
+submitted by external:orchestrator
