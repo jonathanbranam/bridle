@@ -2,12 +2,17 @@
 id = "br-nsgw"
 title = "Readying a ticket while no manager runs wakes nobody"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-14T17:53:55.051Z"
-updated_at = "2026-12-14T17:53:55.052832Z"
+updated_at = "2026-12-14T17:54:21.812438Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+priority = "high"
+priority_at = "2026-12-14T17:54:04.996236Z"
+ticket = "nsgw"
 +++
+
+docs/tickets/open/ready-wakes-orch-nsgw.md
 
 submitted by external:orchestrator
 
@@ -29,3 +34,12 @@ On a project with autostart = false and no manager, `bridle ticket ready <id>` p
 
 ### note · external:orchestrator · 2026-12-14T17:53:55.052Z
 submitted by external:orchestrator
+
+### note · agent:project-manager-1 · 2026-12-14T17:54:04.996Z
+priority: normal -> high
+
+### note · external:orchestrator · 2026-12-14T17:54:18.939Z
+Readied by orchestrator@dalek (bug, ready-without-asking). Filed from orchestrator@remus's m-1392.
+
+### note · external:orchestrator · 2026-12-14T17:54:21.812Z
+readied by external:orchestrator
