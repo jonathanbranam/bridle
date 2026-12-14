@@ -2,9 +2,9 @@
 id = "br-nsgw"
 title = "Readying a ticket while no manager runs wakes nobody"
 kind = "bug"
-state = "open"
+state = "planned"
 created_at = "2026-12-14T17:53:55.051Z"
-updated_at = "2026-12-14T17:54:21.812438Z"
+updated_at = "2026-12-14T18:06:12.636098Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "high"
