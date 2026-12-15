@@ -4,7 +4,7 @@ title = "Readying a ticket while no manager runs wakes nobody"
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-14T17:53:55.051Z"
-updated_at = "2026-12-15T03:33:48.622908Z"
+updated_at = "2026-12-15T03:48:10.653093Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -50,3 +50,6 @@ readied by external:orchestrator
 
 ### note · agent:nsgw · 2026-12-15T03:33:48.622Z
 Handoff note: implemented and committed on bridle/nsgw (main merged in); targeted tests 15/15 pass; full 'just check' is running in the background. After it exits 0: push-branch, ticket built, report to manager-3.
+
+### note · agent:nsgw · 2026-12-15T03:48:10.653Z
+Not done yet: br-nsgw is committed at 7e809fdd, targeted tests 15/15 pass, but the full 'just check' is still running. An earlier run was stopped by my too-short background limit and showed 2 open_watch_test failures, probably from the stop itself (unconfirmed). I will report done only after this run exits 0.
