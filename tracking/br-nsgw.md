@@ -4,7 +4,7 @@ title = "Readying a ticket while no manager runs wakes nobody"
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-14T17:53:55.051Z"
-updated_at = "2026-12-15T03:17:39.444025Z"
+updated_at = "2026-12-15T03:33:48.622908Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -12,6 +12,7 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-14T17:54:04.996236Z"
+summary = "With no manager running, readying a ticket (including a prepared v2 auto-ready) or the never-planned revert now raises one no_manager orchestrator wake (event task.no_manager; open_watch.rs, wake.rs), naming project and ticket and saying if it is still settling; wake forwarding carries it to the orchestrator's home. Cause: the daemon's notes to external:orchestrator stayed on the project's daemon, never forwarded. In that case the old orchestrator notes for that ready or revert are not sent too; a running PM and a non-orchestrator readier are still told. With a manager running, unchanged. Caveat for br-w2hj: other daemon notes to external:orchestrator are still not forwarded home. No migration. Orchestrator role text and agent-host docs updated."
 ticket = "nsgw"
 +++
 
@@ -46,3 +47,6 @@ Readied by orchestrator@dalek (bug, ready-without-asking). Filed from orchestrat
 
 ### note · external:orchestrator · 2026-12-14T17:54:21.812Z
 readied by external:orchestrator
+
+### note · agent:nsgw · 2026-12-15T03:33:48.622Z
+Handoff note: implemented and committed on bridle/nsgw (main merged in); targeted tests 15/15 pass; full 'just check' is running in the background. After it exits 0: push-branch, ticket built, report to manager-3.
