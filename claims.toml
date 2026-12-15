@@ -4,9 +4,9 @@ claimed_by = "human"
 claimed_at = "2026-10-03T11:04:49.804Z"
 
 [[claim]]
-task = "br-cfb2"
+task = "br-7575"
 claimed_by = "human"
-claimed_at = "2026-10-07T10:01:40.850Z"
+claimed_at = "2026-10-03T11:04:49.732Z"
 
 [[claim]]
 task = "br-z64p"
@@ -14,9 +14,14 @@ claimed_by = "human"
 claimed_at = "2026-10-18T02:15:14.743Z"
 
 [[claim]]
-task = "br-7575"
+task = "br-mru4"
 claimed_by = "human"
-claimed_at = "2026-10-03T11:04:49.732Z"
+claimed_at = "2026-10-15T03:25:37.139Z"
+
+[[claim]]
+task = "br-cfb2"
+claimed_by = "human"
+claimed_at = "2026-10-07T10:01:40.850Z"
 
 [[claim]]
 task = "br-gm4w"
@@ -24,6 +29,6 @@ claimed_by = "human"
 claimed_at = "2026-10-21T12:41:50.447Z"
 
 [[claim]]
-task = "br-mru4"
-claimed_by = "human"
-claimed_at = "2026-10-15T03:25:37.139Z"
+task = "br-nsgw"
+claimed_by = "agent:nsgw"
+claimed_at = "2026-12-15T03:17:39.444025Z"
