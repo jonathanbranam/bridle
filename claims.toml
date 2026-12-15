@@ -27,8 +27,3 @@ claimed_at = "2026-10-07T10:01:40.850Z"
 task = "br-gm4w"
 claimed_by = "human"
 claimed_at = "2026-10-21T12:41:50.447Z"
-
-[[claim]]
-task = "br-nsgw"
-claimed_by = "agent:nsgw"
-claimed_at = "2026-12-15T03:17:39.444025Z"
