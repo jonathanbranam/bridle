@@ -4,7 +4,7 @@ title = "Readying a ticket while no manager runs wakes nobody"
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-14T17:53:55.051Z"
-updated_at = "2026-12-15T03:51:49.154004Z"
+updated_at = "2026-12-15T03:52:16.244431Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -67,3 +67,6 @@ integrated: b701ba99360a703157ef441655b46f7a349aa0ff (branch bridle/nsgw)
 
 ### note · agent:manager-3 · 2026-12-15T03:51:49.154Z
 ticket file moved to docs/tickets/resolved/ready-wakes-orch-nsgw.md
+
+### note · agent:manager-3 · 2026-12-15T03:52:16.244Z
+cleanup: removed agent nsgw, origin branch bridle/nsgw, branch bridle/nsgw
