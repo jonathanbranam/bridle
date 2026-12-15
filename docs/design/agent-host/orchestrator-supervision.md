@@ -253,7 +253,9 @@ its outbox, addressed to `external:orchestrator`, body `[<reason>] <text> (as of
 `system@<machine>`. The home daemon's `/v1/forward` delivers it like any message (once: the
 origin id is deduplicated), so its ordinary message wake wakes the orchestrator's single waiter
 there; one waiter on the home daemon replaces one per project. `bridle token pair` makes this hold on the orchestrator's own machine too: it homes the orchestrator in `<machine>-home` and gives it, on each local daemon, a direct token that records that home (br-gr3v; direct so it keeps the orchestrator's rights there, br-j86p; the daemon forwards a direct token's wakes and mail to its home only when it has one). Not forwarded: `message` and
-`question` (already messages) and `daemon_stopping`. Each message states when it was true, since
+`question` (already messages) and `daemon_stopping`. So a note the daemon itself sends to
+`external:orchestrator` stays on its project; what must reach the home is a wake, such as
+`no_manager` (a ticket readied or returned to pending with no manager running, br-nsgw). Each message states when it was true, since
 usage, holds and stalls can be over by the time it is read. The local wake path is unchanged
 and still answers a waiter on the project's own daemon, so existing per-project waiters keep
 working; a daemon that is the orchestrator's home has no visitor token and sends nothing. A

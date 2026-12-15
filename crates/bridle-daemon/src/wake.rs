@@ -654,6 +654,9 @@ impl Wakes {
                 let task_id = d["task"].as_str().unwrap_or("?");
                 ("incident_created", format!("incident {task_id} created"))
             }
+            event_kind::TASK_NO_MANAGER => {
+                ("no_manager", d["text"].as_str().unwrap_or("?").to_string())
+            }
             event_kind::MESSAGE_SENT => return self.wake_for_message(ev).await,
             _ => return None,
         };

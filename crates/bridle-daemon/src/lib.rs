@@ -898,6 +898,7 @@ async fn start_inner(
     );
     let settle_wake = queue_nudge::SettleWake::new(queue_nudge.clone(), tasks.clone());
     let open_watch = open_watch::OpenWatch::new(
+        project.clone(),
         store.clone(),
         manager.clone(),
         tasks.clone(),

@@ -68,14 +68,31 @@ async fn settle() {
     tokio::time::sleep(DEBOUNCE * 3).await;
 }
 
+/// The `no_manager` wake events' texts: one per ready or return to pending.
+async fn no_manager_wakes(daemon: &support::TestDaemon) -> Vec<String> {
+    daemon
+        .client
+        .events(&bridle_api::types::EventQuery::default())
+        .await
+        .expect("events")
+        .into_iter()
+        .filter(|e| e.kind == bridle_api::types::event_kind::TASK_NO_MANAGER)
+        .map(|e| e.data["text"].as_str().expect("text").to_string())
+        .collect()
+}
+
 async fn spawn_pm(daemon: &support::TestDaemon) -> String {
+    spawn(daemon, "project-manager", "pm").await
+}
+
+async fn spawn(daemon: &support::TestDaemon, role: &str, name: &str) -> String {
     let a = daemon
         .client
         .spawn(&SpawnRequest {
             ticket: None,
             components: Vec::new(),
-            role: "project-manager".to_string(),
-            name: Some("pm".to_string()),
+            role: role.to_string(),
+            name: Some(name.to_string()),
             prompt: None,
             workdir: Some(Workdir::Repo),
             model: None,
@@ -123,6 +140,7 @@ async fn a_burst_is_one_message_naming_every_task() {
 #[tokio::test]
 async fn no_running_pm_means_the_orchestrator_is_told() {
     let (daemon, _tmp) = daemon(CONFIG).await;
+    spawn(&daemon, "manager", "mgr").await;
     let a = open_task(&daemon, "first").await;
     settle().await;
     let bodies = messages(&daemon, "external:orchestrator").await;
@@ -142,11 +160,44 @@ async fn a_task_open_too_long_goes_back_to_pending_with_a_comment() {
         "thread: {:?}",
         t.thread
     );
+    let wakes = no_manager_wakes(&daemon).await;
+    assert_eq!(wakes.len(), 2, "one per ready and revert: {wakes:?}");
+    assert!(wakes[1].contains("back to pending") && wakes[1].contains(&a));
+    assert!(messages(&daemon, "external:orchestrator").await.is_empty());
+}
+
+#[tokio::test]
+async fn a_ready_with_no_manager_wakes_the_orchestrator_once_and_says_it_is_settling() {
+    let (daemon, _tmp) = daemon(&format!("{CONFIG}[tasks]\nsettle = \"1h\"\n")).await;
+    let orch = daemon.external_client("orchestrator").await;
+    let a = open_task(&daemon, "first").await;
+    // The wake loop ticks every 10 s.
+    let got = tokio::time::timeout(Duration::from_secs(30), orch.orchestrator_wake(None))
+        .await
+        .expect("woken within a couple of ticks")
+        .expect("wake");
+    assert_eq!(got.wakes.len(), 1, "{got:?}");
+    assert_eq!(got.wakes[0].reason, "no_manager");
+    let text = no_manager_wakes(&daemon).await.remove(0);
+    assert!(
+        text.contains(&a) && text.contains("still settling"),
+        "{text}"
+    );
+    assert!(messages(&daemon, "external:orchestrator").await.is_empty());
+}
+
+#[tokio::test]
+async fn with_a_manager_running_neither_ready_nor_revert_wakes() {
+    let (daemon, _tmp) = daemon(&format!("{CONFIG}[tasks]\nopen_stale = \"1s\"\n")).await;
+    spawn(&daemon, "manager", "mgr").await;
+    let a = open_task(&daemon, "stale").await;
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let t = daemon.client.get_task(&a).await.expect("get");
+    assert_eq!(t.state, TicketState::Pending);
+    assert!(no_manager_wakes(&daemon).await.is_empty());
     let bodies = messages(&daemon, "external:orchestrator").await;
     assert!(
-        bodies
-            .iter()
-            .any(|b| b.contains("never planned") && b.contains(&a)),
+        bodies.iter().any(|b| b.contains("never planned")),
         "got {bodies:?}"
     );
 }
@@ -195,13 +246,9 @@ async fn a_version_2_ticket_opened_on_prepare_tells_the_pm_and_emits_the_event()
     settle().await;
     let t = daemon.client.get_task(&a).await.expect("get");
     assert_eq!(t.state, TicketState::Open);
-    let bodies = messages(&daemon, "external:orchestrator").await;
-    assert!(
-        bodies
-            .iter()
-            .any(|b| b.contains("not yet planned") && b.contains(&a)),
-        "got {bodies:?}"
-    );
+    let wakes = no_manager_wakes(&daemon).await;
+    assert_eq!(wakes.len(), 1, "got {wakes:?}");
+    assert!(wakes[0].contains(&a), "got {wakes:?}");
     let events = daemon
         .client
         .events(&bridle_api::types::EventQuery::default())

@@ -92,11 +92,19 @@ async fn a_running_pm_means_no_message() {
 }
 
 #[tokio::test]
-async fn no_running_manager_means_the_message_goes_to_the_orchestrator() {
+async fn no_running_manager_means_a_wake_per_ready_and_no_message() {
     let (daemon, _tmp) = start_daemon_with_config(None, Some(CONFIG)).await;
     file(&daemon, "first").await;
     file(&daemon, "second").await;
-    let bodies = wakes(&daemon, "external:orchestrator").await;
-    assert_eq!(bodies.len(), 1, "got {bodies:?}");
-    assert!(bodies[0].contains("first"), "got {bodies:?}");
+    assert!(wakes(&daemon, "external:orchestrator").await.is_empty());
+    let events = daemon
+        .client
+        .events(&bridle_api::types::EventQuery::default())
+        .await
+        .expect("events");
+    let n = events
+        .iter()
+        .filter(|e| e.kind == bridle_api::types::event_kind::TASK_NO_MANAGER)
+        .count();
+    assert_eq!(n, 2);
 }

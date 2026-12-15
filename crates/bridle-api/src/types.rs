@@ -1312,6 +1312,9 @@ pub mod event_kind {
     /// data: {task, branch, ok, commit?, error?}
     pub const INTEGRATE_FINISHED: &str = "integrate.finished";
     pub const TASK_CREATED: &str = "task.created";
+    /// data: {task, text}. A ticket was readied, or returned to pending unplanned, while no
+    /// manager was running: an orchestrator wake (br-nsgw).
+    pub const TASK_NO_MANAGER: &str = "task.no_manager";
     /// data: {from, to}
     pub const TASK_STATE: &str = "task.state";
     /// data: {fields}, the names of the fields that changed.

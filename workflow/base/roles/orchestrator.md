@@ -139,7 +139,9 @@ ticket needs the human, with `bridle ticket new "[at restart] <what>" -k chore -
   run it last. If you don't, the session is stopped at the deadline the wake names.
 - **No manager running?** Some projects set `autostart = false` (no standing manager, to save its
   idle cost). Start one (`bridle agent spawn manager`) when the human asks or there is work: a ready
-  ticket, a message for the manager, a question, a "ticket filed" note to you. Stop it (`bridle agent stop`)
+  ticket, a message for the manager, a question, a "ticket filed" note to you, or a `no_manager` wake
+  (a ticket was readied, or went back to pending unplanned, with no manager running: spawn one in the
+  project it names; if it says the ticket is still settling, the manager waits that out). Stop it (`bridle agent stop`)
   once the project is idle (nothing ready, nothing running). Roughly right is fine.
 - **Stopping an idle manager is your job.** So is stopping one past its context threshold with
   nothing running, so it can be respawned fresh. Do it yourself, without asking, and tell the aide

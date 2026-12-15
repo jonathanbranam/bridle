@@ -209,6 +209,10 @@ Also read from `.bridle/config.toml` (defaults in parentheses; each is documente
   (it stays `open`; the PM and orchestrator are told again once per period, br-h5kz). Also, when a task is readied the
   daemon messages the running project-manager (else the orchestrator) once per burst, naming each
   task, unless the PM readied it (xz4f; `open_watch.rs`, checked on the settle-wake tick).
+  With no `manager` running, each ready, and each return to pending, instead raises one `no_manager`
+  orchestrator wake (event `task.no_manager`) naming the project and ticket and saying if it is
+  still settling; it is forwarded to the orchestrator's home ([[orchestrator-supervision]], section 5),
+  and no note about that ready or return is also sent to the orchestrator (br-nsgw).
 - `[tasks] prefix` (first two alphanumerics of the project name): task id prefix
   ([[../storage|storage.md]]).
 - `workflow` (unset), `packs = []`: where the workflow layers live and which L2 packs to
