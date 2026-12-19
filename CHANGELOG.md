@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.8.4] - 2026-12-19
+
 ### Fixed
 
 - `bridle session stop` uses an already written handover note when the session has done nothing since, fails at once when no waiter is open to hear the request, and no longer suggests `--fresh` (br-ksgq).
