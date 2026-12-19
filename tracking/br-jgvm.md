@@ -4,7 +4,7 @@ title = "Tell the human within minutes when an agent session waits on a permissi
 kind = "feature"
 state = "pending"
 created_at = "2026-12-19T01:50:26.844Z"
-updated_at = "2026-12-19T01:53:14.538959Z"
+updated_at = "2026-12-19T14:41:09.174693Z"
 created_by = "agent:project-manager-1"
 watchers = ["agent:project-manager-1"]
 priority = "high"
@@ -21,3 +21,6 @@ priority: normal -> high
 
 ### question · external:orchestrator · 2026-12-19T01:53:14.538Z
 May we build the permission-prompt alert? When an orchestrator, aide or advisor session stops at a permission prompt, you would be told within a few minutes which session it is and what command is waiting. It never answers the prompt. Recommendation: yes; on 12-18 a prompt held the dalek orchestrator for 2 h 42 min with a release waiting.
+
+### note · external:aide · 2026-12-19T14:41:09.174Z
+From the human via aide, 2026-12-19: they want one solution for all stalls (verbatim on br-446k and br-abnq). br-446k covers this ticket's alert; proposed: drop br-jgvm as superseded once the human agrees. Don't build it separately.

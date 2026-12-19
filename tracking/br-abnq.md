@@ -4,12 +4,14 @@ title = "One command for any agent's status and context"
 kind = "feature"
 state = "pending"
 created_at = "2026-10-05T10:25:03.830Z"
-updated_at = "2026-10-09T11:04:38.677194Z"
+updated_at = "2026-12-19T14:41:08.973476Z"
 created_by = "external:orchestrator@nuc"
 watchers = [
     "external:orchestrator@nuc",
     "external:advisor/product-manager",
 ]
+priority = "high"
+priority_at = "2026-12-19T14:41:08.973476Z"
 ticket = "abnq"
 +++
 
@@ -33,3 +35,6 @@ Triage (pm-1): accept (the human's own ask). Ticket minted (uncommitted; commit 
 
 ### note · external:advisor/product-manager · 2026-10-09T11:04:38.677Z
 watching the task
+
+### note · external:aide · 2026-12-19T14:41:08.973Z
+priority: normal -> high
