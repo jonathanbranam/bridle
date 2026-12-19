@@ -196,6 +196,10 @@ async fn wake_status_tells_no_wait_from_an_open_one_and_a_stopped_one() {
     };
     advisor.stop_wake(&idle).await.expect("stop");
     assert!(status(&advisor, who, Some("3")).await.1);
+
+    // `session stop` run by the orchestrator may ask about another session's waiter.
+    let orchestrator = daemon.external_client("orchestrator").await;
+    assert!(!status(&orchestrator, who, None).await.0);
 }
 
 #[tokio::test]

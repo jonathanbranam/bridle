@@ -715,7 +715,7 @@ async fn restart_session(
         return detach_restart(cli, &info.identity, fresh);
     }
     if !fresh {
-        obtain_handover(&client, &info.identity, reason, false).await?;
+        obtain_handover(&client, &info.identity, reason, false, None).await?;
     }
     stop_session(info.pid).await?;
     let cmd = relaunch_command(&info.identity, info.project.as_deref());
@@ -764,12 +764,15 @@ async fn restart_session(
 
 /// Asks `identity`'s running session for a handover note and waits for it (a note written just
 /// before counts). With `stopping` the request says to record it with `--no-restart`, since the
-/// session is to end, not restart.
+/// session is to end, not restart; then a note with no activity since it also counts, and a
+/// session that can't hear the request fails at once. `session` is its registration (the
+/// orchestrator has none).
 async fn obtain_handover(
     client: &bridle_api::Client,
     identity: &str,
     reason: Option<&str>,
     stopping: bool,
+    session: Option<&bridle_api::types::SessionInfo>,
 ) -> Result<(), CliError> {
     let newest = || async {
         client
@@ -781,10 +784,26 @@ async fn obtain_handover(
     // so the session isn't asked twice.
     let latest = client.latest_handover(Some(identity)).await?;
     let before = latest.as_ref().map(|h| h.id.clone());
-    let recent = latest.is_some_and(|h| is_recent_note(h.created_at, chrono::Utc::now()));
-    if recent {
-        println!("{identity} wrote a handover note just now; using it");
-        return Ok(());
+    if let Some(h) = latest {
+        if is_recent_note(h.created_at, chrono::Utc::now()) {
+            println!("{identity} wrote a handover note just now; using it");
+            return Ok(());
+        }
+        if session.is_some_and(|s| is_idle_since(s, h.created_at)) {
+            println!(
+                "{identity} has done nothing since its handover note {}; using it",
+                h.id
+            );
+            return Ok(());
+        }
+    }
+    if stopping && cannot_hear(client, identity, session).await {
+        return Err(anyhow::anyhow!(
+            "no waiter open for {identity}, so it would not see a request for a handover note; \
+             nothing stopped. In its pane, have it run `bridle handover write --no-restart \
+             --file -`, then run this again"
+        )
+        .into());
     }
     let repo = std::env::current_dir().map_err(anyhow::Error::from)?;
     let body = handover_request(&repo, identity, reason, stopping);
@@ -802,10 +821,15 @@ async fn obtain_handover(
     let deadline = std::time::Instant::now() + handover_wait();
     while newest().await? == before {
         if std::time::Instant::now() >= deadline {
+            // Only `session restart` has --fresh.
+            let outcome = if stopping {
+                "stopped"
+            } else {
+                "restarted. Use --fresh to restart with no context"
+            };
             return Err(anyhow::anyhow!(
-                "no handover note after {}s; nothing {}. Use --fresh to restart with no context",
+                "no handover note after {}s; nothing {outcome}",
                 handover_wait().as_secs(),
-                if stopping { "stopped" } else { "restarted" }
             )
             .into());
         }
@@ -842,7 +866,7 @@ pub async fn stop(cli: &Cli, identifier: &str) -> Result<(), CliError> {
         .into());
     }
     let client = crate::commands::client_for(cli).await?;
-    let (identity, pid, start_cmd) = if identifier == "orchestrator" {
+    let (identity, pid, start_cmd, session) = if identifier == "orchestrator" {
         let file = bridle_home().join("orchestrator.pid");
         let pid = std::fs::read_to_string(&file)
             .ok()
@@ -858,6 +882,7 @@ pub async fn stop(cli: &Cli, identifier: &str) -> Result<(), CliError> {
             "orchestrator".to_string(),
             pid,
             "bridle orchestrator release".to_string(),
+            None,
         )
     } else {
         let wanted = session_identity(identifier);
@@ -870,7 +895,7 @@ pub async fn stop(cli: &Cli, identifier: &str) -> Result<(), CliError> {
                 anyhow::anyhow!("no running session {wanted:?} (see `bridle status`)")
             })?;
         let cmd = relaunch_command(&info.identity, info.project.as_deref());
-        (info.identity, info.pid, cmd)
+        (info.identity.clone(), info.pid, cmd, Some(info))
     };
     if is_descendant_of(pid) {
         return Err(anyhow::anyhow!(
@@ -878,7 +903,7 @@ pub async fn stop(cli: &Cli, identifier: &str) -> Result<(), CliError> {
         )
         .into());
     }
-    obtain_handover(&client, &identity, None, true).await?;
+    obtain_handover(&client, &identity, None, true, session.as_ref()).await?;
     if identity == "orchestrator" {
         client
             .orchestrator_hold(Some("session stop".into()))
@@ -909,6 +934,43 @@ fn is_recent_note(
     now: chrono::DateTime<chrono::Utc>,
 ) -> bool {
     now - created_at < RECENT_NOTE
+}
+
+/// Whether `session` wrote nothing more after its note at `note`: the note is its own (not an
+/// earlier session's) and its last context update is no later than the short reply that follows
+/// writing one. Unknown activity is not idle.
+fn is_idle_since(
+    session: &bridle_api::types::SessionInfo,
+    note: chrono::DateTime<chrono::Utc>,
+) -> bool {
+    note >= session.started_at
+        && session
+            .last_activity
+            .is_some_and(|a| a - note < RECENT_NOTE)
+}
+
+/// Whether a message to `identity` would go unheard: no waiter is open and it isn't busy (a
+/// session mid-turn has none until it ends the turn and starts one again). A daemon that can't
+/// say counts as heard, so the request is still sent.
+async fn cannot_hear(
+    client: &bridle_api::Client,
+    identity: &str,
+    session: Option<&bridle_api::types::SessionInfo>,
+) -> bool {
+    let busy = session
+        .and_then(|s| s.last_activity)
+        .is_some_and(|a| chrono::Utc::now() - a < RECENT_NOTE);
+    // The orchestrator's one waiter may be held by another project's daemon.
+    let elsewhere = identity == "orchestrator"
+        && bridle_daemon::wake::orchestrator_waiter(&bridle_home()).is_some();
+    if busy || elsewhere {
+        return false;
+    }
+    let query = bridle_api::types::WakeStatusQuery {
+        principal: format!("external:{identity}"),
+        session: None,
+    };
+    client.wake_status(&query).await.is_ok_and(|s| !s.waiting)
 }
 
 /// Seconds to wait after SIGTERM, and again after SIGKILL, for the launcher to exit.

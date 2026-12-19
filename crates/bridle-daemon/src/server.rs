@@ -1188,7 +1188,14 @@ async fn wake_status(
     Extension(principal): Extension<Principal>,
     Query(q): Query<bridle_api::types::WakeStatusQuery>,
 ) -> Result<Json<bridle_api::types::WakeStatusResponse>, ApiError> {
-    let target = wake_target(&state, &principal, &q.principal).await?;
+    // The orchestrator may run `session stop`, which asks whether the session can hear it.
+    let target = if principal.id == "external:orchestrator" {
+        resolve_to(&state.store, &principal, Some(&q.principal))
+            .await?
+            .unwrap_or_default()
+    } else {
+        wake_target(&state, &principal, &q.principal).await?
+    };
     let (waiting, stopped) = state.waiters.wait_status(&target, q.session.as_deref());
     Ok(Json(bridle_api::types::WakeStatusResponse {
         waiting,

@@ -887,17 +887,35 @@ fn handover_write_by_an_aide_restarts_its_own_session() {
 const MESSAGE_JSON: &str = r#"{"id":"m-9","from":"external:orchestrator","to":"external:aide","kind":"note","body":"b","reply_to":null,"when":"now","state":"pending","created_at":"2026-01-01T00:00:00Z","written_at":null,"delivered_at":null,"read_at":null}"#;
 
 /// A fake daemon for `session stop`: no note until a message is posted to the session, then one.
-/// Records each request line.
+/// Records each request line. `waiting` is what it says about the session's waiter; `note_at`
+/// is when an existing note was written, with the session last active at `active`. `answers`
+/// says whether a request is answered with a note.
+#[derive(Default, Clone, Copy)]
+struct StopCase {
+    no_waiter: bool,
+    silent: bool,
+    note_at: Option<&'static str>,
+    active: Option<&'static str>,
+}
+
 fn stop_daemon(
     identity: &str,
     pid: u32,
+    case: StopCase,
 ) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
     use std::io::{Read, Write};
     let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}", l.local_addr().unwrap());
     let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let log = seen.clone();
-    let sessions = registered(identity, pid);
+    let mut sessions = registered(identity, pid);
+    if let Some(a) = case.active {
+        sessions = sessions.replace(
+            r#""project":"p""#,
+            &format!(r#""project":"p","last_activity":"{a}""#),
+        );
+    }
+    let identity = identity.to_string();
     std::thread::spawn(move || {
         for mut c in l.incoming().flatten() {
             let mut buf = [0u8; 8192];
@@ -917,7 +935,15 @@ fn stop_daemon(
                 }
             ));
             let body = if line.starts_with("GET /v1/handovers/latest") {
-                if asked { HANDOVER_JSON } else { "null" }.to_string()
+                match case.note_at {
+                    Some(at) => format!(
+                        r#"{{"id":"h-0089","role":"{identity}","project":"p","body":"b","created_at":"{at}","created_by":"x"}}"#
+                    ),
+                    None if asked && !case.silent => HANDOVER_JSON.to_string(),
+                    None => "null".to_string(),
+                }
+            } else if line.starts_with("GET /v1/wake/status") {
+                format!(r#"{{"waiting":{},"stopped":false}}"#, !case.no_waiter)
             } else if line.starts_with("POST /v1/wake/stop") {
                 r#"{"stopped":1}"#.into()
             } else if line.starts_with("POST /v1/orchestrator/hold") {
@@ -943,6 +969,15 @@ fn stop_daemon(
 
 /// Runs `bridle session stop <who>` against a launcher shell; returns the output and the requests.
 fn stop_run(who: &str, identity: &str, pid_file: bool) -> (String, Vec<String>, bool) {
+    stop_run_case(who, identity, pid_file, StopCase::default())
+}
+
+fn stop_run_case(
+    who: &str,
+    identity: &str,
+    pid_file: bool,
+    case: StopCase,
+) -> (String, Vec<String>, bool) {
     let bin = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     let mut launcher = Command::new("sh")
@@ -966,7 +1001,7 @@ fn stop_run(who: &str, identity: &str, pid_file: bool) -> (String, Vec<String>, 
         )
         .unwrap();
     }
-    let (url, seen) = stop_daemon(identity, pid);
+    let (url, seen) = stop_daemon(identity, pid, case);
     let path = format!(
         "{}:{}",
         bin.path().display(),
@@ -988,6 +1023,7 @@ fn stop_run(who: &str, identity: &str, pid_file: bool) -> (String, Vec<String>, 
         .env("BRIDLE_HOME", home.path())
         .env("BRIDLE_LAUNCHER_TEST", "1")
         .env("BRIDLE_STOP_WAIT_SECS", "1")
+        .env("BRIDLE_HANDOVER_WAIT_SECS", "1")
         .env_remove("BRIDLE_AGENT_ID")
         .env_remove("BRIDLE_AS")
         .output()
@@ -1044,4 +1080,63 @@ fn stopping_the_orchestrator_holds_it_and_says_how_to_start_it() {
         at("POST /v1/messages").unwrap() < at("POST /v1/orchestrator/hold").expect("hold"),
         "{seen:?}"
     );
+}
+
+#[test]
+fn session_stop_uses_an_old_note_with_no_activity_since_without_asking() {
+    // The session started 2026-01-01; the note is from the next day, and it was last active
+    // seconds after writing it.
+    let case = StopCase {
+        no_waiter: true,
+        note_at: Some("2026-01-02T00:00:00Z"),
+        active: Some("2026-01-02T00:00:20Z"),
+        ..Default::default()
+    };
+    let (text, seen, died) = stop_run_case("aide", "aide", false, case);
+    assert!(
+        text.contains("nothing since its handover note h-0089"),
+        "{text}"
+    );
+    assert!(died, "{text}");
+    assert!(
+        !seen.iter().any(|l| l.starts_with("POST /v1/messages")),
+        "{seen:?}"
+    );
+
+    // Active well after the note: it is out of date.
+    let case = StopCase {
+        active: Some("2026-01-02T01:00:00Z"),
+        ..case
+    };
+    let (text, _, died) = stop_run_case("aide", "aide", false, case);
+    assert!(!died && text.contains("no waiter open"), "{text}");
+}
+
+#[test]
+fn session_stop_with_no_waiter_says_so_at_once() {
+    let case = StopCase {
+        no_waiter: true,
+        ..Default::default()
+    };
+    let (text, seen, died) = stop_run_case("aide", "aide", false, case);
+    assert!(text.contains("no waiter open for aide"), "{text}");
+    assert!(!text.contains("waiting\n") && !died, "{text}");
+    assert!(
+        !seen.iter().any(|l| l.starts_with("POST /v1/messages")),
+        "{seen:?}"
+    );
+}
+
+#[test]
+fn session_stop_without_a_note_does_not_suggest_fresh() {
+    let case = StopCase {
+        silent: true,
+        ..Default::default()
+    };
+    let (text, _, died) = stop_run_case("aide", "aide", false, case);
+    assert!(
+        text.contains("no handover note after 1s; nothing stopped"),
+        "{text}"
+    );
+    assert!(!text.contains("--fresh") && !died, "{text}");
 }
