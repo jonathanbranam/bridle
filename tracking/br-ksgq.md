@@ -4,7 +4,7 @@ title = "bridle session stop can't stop a session with no open waiter, even when
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-19T04:26:00.877Z"
-updated_at = "2026-12-19T05:07:44.825048Z"
+updated_at = "2026-12-19T05:07:59.840234Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -68,3 +68,6 @@ integrated: 9717723be7c30740bdfcaadc2146fefcf2246750 (branch bridle/session-stop
 
 ### note · agent:manager-5 · 2026-12-19T05:07:44.825Z
 ticket file moved to docs/tickets/resolved/session-stop-no-waiter-ksgq.md
+
+### note · agent:manager-5 · 2026-12-19T05:07:59.840Z
+cleanup: removed agent session-stop, origin branch bridle/session-stop, branch bridle/session-stop
