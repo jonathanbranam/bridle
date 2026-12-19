@@ -2,9 +2,9 @@
 id = "br-abnq"
 title = "One command for any agent's status and context"
 kind = "feature"
-state = "open"
+state = "planned"
 created_at = "2026-10-05T10:25:03.830Z"
-updated_at = "2026-12-19T14:46:03.857641Z"
+updated_at = "2026-12-19T14:57:06.805408Z"
 created_by = "external:orchestrator@nuc"
 watchers = [
     "external:orchestrator@nuc",
