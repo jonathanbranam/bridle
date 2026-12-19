@@ -55,8 +55,8 @@ outbox(seq INTEGER PK AUTOINCREMENT, id,              -- SCHEMA_V20, mail for an
 forwarded_in(origin_machine, origin_daemon, origin_id, message_ids, received_at,
              PRIMARY KEY(origin_machine, origin_daemon, origin_id))
                                                       -- SCHEMA_V20: origins already accepted from peers (dedup)
-unwaited_mail(message_id PK, due_at)                -- SCHEMA_V31: sent to an aide/advisor/orchestrator with no
-                                                     -- waiter; taken once at due_at (agent-host/messages.md)
+unwaited_mail(message_id PK, due_at)                -- SCHEMA_V31: unused since br-446k (the stall watch
+                                                     -- keeps its memory in meta, `stall_watch`)
 events(seq INTEGER PK AUTOINCREMENT, ts, kind, actor, agent_id, data JSON)
                                                      -- agent_id has no FK: events outlive agents
 rate_limits(window PK, status, utilization, resets_at, observed_at)
@@ -78,7 +78,7 @@ schedules(id PK 'sc-xxxx', created_by, target, body, kind 'once'|'cron', at_utc,
           last_fired_at, state 'active'|'done', created_at)
                                                      -- SCHEMA_V23: scheduled messages (daemon.md); a fired
                                                      -- once becomes done, a cron keeps its next_fire_at
-meta(key PK, value)                                  -- e.g. claude_version; orchestrator_wake_cursor; project.held (`1` while a project drain holds claims and spawns, restored at start; absent = no hold)
+meta(key PK, value)                                  -- e.g. claude_version; orchestrator_wake_cursor; stall_watch (JSON: open stalls, told senders); project.held (`1` while a project drain holds claims and spawns, restored at start; absent = no hold)
                                                      -- (event seq the orchestrator's wakes were last delivered up to)
 ```
 

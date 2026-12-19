@@ -28,7 +28,7 @@ use bridle_api::types::{
     TokenInfo, TranscriptLine, TranscriptQuery, Usage, UsageBreakdown, UsageBreakdownQuery,
     UsageGroupBy, UsageGroups, UsageGroupsQuery, UsageHistoryQuery, UsageInstance,
     UsageInstancesQuery, UsagePeriods, UsagePeriodsQuery, UsageSeries, UsageSeriesQuery,
-    UsageSessionTurn, UsageSessions, UsageSessionsQuery, WakeResponse, When, WindowStatus,
+    UsageSessionTurn, UsageSessions, UsageSessionsQuery, Verdict, WakeResponse, When, WindowStatus,
     WriteHandoverRequest, event_kind,
 };
 use bridle_api::types::{
@@ -41,8 +41,10 @@ use serde::Deserialize;
 use tokio::sync::watch;
 
 use crate::events::Emitter;
+use crate::orchestrator::{Incidents, RealIncidents};
 use crate::paths::Workspace;
-use crate::store::{Principal, Store, StoreError};
+use crate::stalls;
+use crate::store::{ListMessages, Principal, Store, StoreError};
 use crate::supervisor::{AgentManager, SupervisorError, ToTarget};
 use crate::tasks::{TicketError, TicketManager};
 
@@ -81,6 +83,9 @@ pub struct AppState {
     /// How long a message sent to an external with no waiter may sit unread before its sender
     /// is told.
     pub unread_note_after: std::time::Duration,
+    /// `[orchestrator] waiter_grace`: how long a turn may be over with no waiter open.
+    pub waiter_grace: std::time::Duration,
+    pub stalls: std::sync::Arc<std::sync::Mutex<stalls::Watch>>,
     pub handover: std::sync::Arc<crate::orchestrator::Handover>,
     pub sessions: std::sync::Arc<crate::sessions::Sessions>,
     pub tasks: TicketManager,
@@ -1225,74 +1230,172 @@ fn add_note(msg: &mut Message, note: String) {
     });
 }
 
-/// Whether `msg`, just sent here, reached a session address with no waiter open. When it did it
-/// is looked at again later (see [`note_unread`]).
-async fn watch_unwaited(state: &AppState, msg: &Message) -> bool {
-    if msg.from.starts_with("system")
-        || msg.from == msg.to
-        || !is_session_address(&msg.to)
-        || state.waiters.is_waiting(&msg.to)
-    {
-        return false;
-    }
-    let after = chrono::Duration::from_std(state.unread_note_after).unwrap_or_default();
-    if let Err(e) = state.store.unwaited_add(&msg.id, Utc::now() + after).await {
-        tracing::warn!(message = %msg.id, error = %e, "tracking an unwaited message failed");
-    }
-    true
+/// Whether `msg`, just sent here, reached a session address with no waiter open.
+fn is_unwaited(state: &AppState, msg: &Message) -> bool {
+    !msg.from.starts_with("system")
+        && msg.from != msg.to
+        && is_session_address(&msg.to)
+        && !state.waiters.is_waiting(&msg.to)
 }
 
-/// Tells each sender, once, of a message sent with no waiter that is still unread and whose
-/// recipient still has none.
-pub(crate) async fn note_unread(state: &AppState) {
-    let due = match state.store.unwaited_take_due(Utc::now()).await {
-        Ok(due) => due,
-        Err(e) => {
-            tracing::warn!(error = %e, "reading unwaited messages failed");
-            return;
-        }
-    };
-    for id in due {
-        if let Err(e) = note_one_unread(state, &id).await {
-            tracing::warn!(message = %id, error = e.message, "unread note not sent");
-        }
+/// One round of the stall watch (br-446k): diagnose, then alert the human and tell senders.
+pub(crate) async fn watch_stalls(state: &AppState) {
+    if let Err(e) = stall_round(state).await {
+        tracing::warn!(error = e.message, "stall watch failed");
     }
 }
 
-async fn note_one_unread(state: &AppState, id: &str) -> Result<(), ApiError> {
-    let Some(msg) = state.store.get_message(id).await? else {
-        return Ok(());
+async fn stall_round(state: &AppState) -> Result<(), ApiError> {
+    let now = Utc::now();
+    let mail = state
+        .store
+        .list_messages(ListMessages {
+            to: None,
+            from: None,
+            unread: true,
+            limit: None,
+        })
+        .await?;
+    let seen = stall_sources(state, &mail).await?;
+    let minutes = |d: std::time::Duration| chrono::Duration::from_std(d).unwrap_or_default();
+    let limits = stalls::Limits {
+        prompt: chrono::Duration::minutes(3),
+        no_waiter: minutes(state.waiter_grace),
+        unread: minutes(state.unread_note_after),
+        unread_working: chrono::Duration::minutes(15),
     };
-    if matches!(msg.state, MessageState::Read | MessageState::Dropped)
-        || state.waiters.is_waiting(&msg.to)
-    {
-        return Ok(());
+    let tz = state
+        .schedule_timezone
+        .parse()
+        .unwrap_or(chrono_tz::America::New_York);
+    let (actions, memory) = {
+        let mut watch = state.stalls.lock().expect("stall watch lock");
+        let actions = watch.tick(now, &seen, &mail, &limits, &state.project, tz);
+        (actions, serde_json::to_string(&*watch).unwrap_or_default())
+    };
+    state.store.swap_meta(stalls::META_KEY, &memory).await?;
+    let incidents = RealIncidents {
+        manager: state.manager.clone(),
+        emitter: state.emitter.clone(),
+    };
+    for action in actions {
+        match action {
+            stalls::Action::Alert(text) => incidents.alarm(&text).await,
+            stalls::Action::Note {
+                from,
+                to,
+                id,
+                more,
+                minutes,
+                reason,
+            } => {
+                // A forwarded sender knows the message by its own outbox id.
+                let theirs = state.store.forwarded_origin_id(&id).await?;
+                let more = match more {
+                    0 => String::new(),
+                    n => format!(" and {n} more"),
+                };
+                let body = format!(
+                    "{to} on '{}' has not read {}{more} ({minutes} min): {reason}. No need to resend.",
+                    state.project,
+                    theirs.as_deref().unwrap_or(&id),
+                );
+                if let Err(e) = send_stall_note(state, &id, &from, body).await {
+                    tracing::warn!(message = %id, error = e.message, "unread note not sent");
+                }
+            }
+        }
     }
-    // A forwarded sender knows the message by its own outbox id.
-    let origin = state.store.forwarded_origin(id).await?;
-    let theirs = state.store.forwarded_origin_id(id).await?;
-    let body = format!(
-        "Your message {} to {} on '{}' is still unread after 3 minutes and {} has no waiter \
-         open. Tell the human, send it again or escalate.",
-        theirs.as_deref().unwrap_or(id),
-        msg.to,
-        state.project,
-        msg.to
-    );
-    if let Some((machine, daemon)) = origin
+    Ok(())
+}
+
+/// Every recipient the watch looks at: the diagnosis of each live agent and session, and a
+/// stand-in for each session address with unread mail and no session here.
+async fn stall_sources(state: &AppState, mail: &[Message]) -> Result<Vec<stalls::Seen>, ApiError> {
+    let reports = crate::diagnose::reports(state, None).await?;
+    let ids: std::collections::HashMap<String, String> = state
+        .store
+        .list_agents(false)
+        .await?
+        .into_iter()
+        .map(|a| (a.name, a.id))
+        .collect();
+    let is_home = bridle_api::machines::machine_home(&state.bridle_home).is_home(&state.project);
+    // A hold or recovery mode is the human saying to leave the orchestrator alone.
+    let orchestrator_left_alone = state.handover.command_hold().is_some()
+        || state
+            .bridle_home
+            .join(crate::orchestrator::RECOVERY_FILE)
+            .exists();
+    let mut seen = Vec::new();
+    for r in reports {
+        let (target, session) = match r.kind.as_str() {
+            "agent" => match ids.get(&r.name) {
+                Some(id) => (id.clone(), false),
+                None => continue,
+            },
+            // Every daemon reads the machine's pid file: only the home one speaks for it.
+            "orchestrator" if !is_home => continue,
+            _ => (format!("external:{}", r.name), true),
+        };
+        seen.push(stalls::Seen {
+            on_purpose: r.kind == "orchestrator" && orchestrator_left_alone,
+            no_listener: r.listener.as_deref() == Some(crate::diagnose::NO_LISTENER),
+            target,
+            name: r.name,
+            session,
+            verdict: r.verdict,
+            why: r.why,
+            notes: r.notes,
+        });
+    }
+    // Right after a start no waiter has reconnected yet.
+    let settle = chrono::Duration::from_std(state.unread_note_after).unwrap_or_default();
+    if Utc::now() - state.started_at < settle.min(crate::diagnose::DAEMON_YOUNG) {
+        return Ok(seen);
+    }
+    for m in mail {
+        if !is_session_address(&m.to) || seen.iter().any(|s| s.target == m.to) {
+            continue;
+        }
+        let waiting = state.waiters.is_waiting(&m.to);
+        let name = m.to.trim_start_matches("external:").to_string();
+        seen.push(stalls::Seen {
+            target: m.to.clone(),
+            on_purpose: state.waiters.wait_status(&m.to, None).1,
+            name,
+            session: false,
+            verdict: if waiting {
+                Verdict::Listening
+            } else {
+                Verdict::NotRunning
+            },
+            why: None,
+            no_listener: !waiting,
+            notes: Vec::new(),
+        });
+    }
+    Ok(seen)
+}
+
+/// Tells `from`, wherever it lives, about its message `id` held here.
+async fn send_stall_note(
+    state: &AppState,
+    id: &str,
+    from: &str,
+    body: String,
+) -> Result<(), ApiError> {
+    if let Some((machine, daemon)) = state.store.forwarded_origin(id).await?
         && daemon != state.project
         && state.outbox.check_destination(&daemon).is_ok()
     {
-        let to = msg
-            .from
-            .strip_suffix(&format!("@{machine}"))
-            .unwrap_or(&msg.from);
+        let to = from.strip_suffix(&format!("@{machine}")).unwrap_or(from);
         let from = format!("system@{}", state.outbox.machine_name());
         let note = (MessageKind::Note, body.as_str(), When::Now, None);
         enqueue_to_home(state, &daemon, &from, to, note).await?;
         return Ok(());
     }
-    for target in resolve_targets(state, &msg.from).await? {
+    for target in resolve_targets(state, from).await? {
         let req = (&MessageKind::Note, body.as_str(), When::Now, &None);
         if forward_to_home(state, "system", &target, req)
             .await?
@@ -1597,6 +1700,7 @@ async fn status(
     } else {
         Vec::new()
     };
+    let stall_incidents = state.stalls.lock().expect("stall watch lock").incidents();
     let visitor_home = state.store.visitor_home(&principal.id.to_string()).await?;
     let home = state.bridle_home.clone();
     let ui = tokio::task::spawn_blocking(move || {
@@ -1632,7 +1736,7 @@ async fn status(
             .tasks
             .active_incidents()
             .into_iter()
-            .chain(state.waiters.deaf_incident())
+            .chain(stall_incidents)
             .collect(),
         pending_tasks: state
             .tasks
@@ -2602,7 +2706,7 @@ async fn send_message(
                 req.reply_to.clone(),
             )
             .await?;
-        if watch_unwaited(&state, &msg).await {
+        if is_unwaited(&state, &msg) {
             unwaited.push(msgs.len());
         }
         msgs.push(msg);
@@ -3089,10 +3193,9 @@ async fn forward(
         unwaited.push(msg);
     }
     state.store.forwarded_record(&origin, &message_ids).await?;
-    // After the record, so the note can name the sender's own id.
     if matches!(req.kind, MessageKind::Note | MessageKind::Question) {
         for msg in unwaited {
-            if watch_unwaited(&state, &msg).await {
+            if is_unwaited(&state, &msg) {
                 no_waiter.push(msg.to);
             }
         }

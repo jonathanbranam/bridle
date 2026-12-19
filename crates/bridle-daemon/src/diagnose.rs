@@ -17,8 +17,18 @@ use crate::server::AppState;
 use crate::store::{ListMessages, StoreError};
 use crate::wake::ORCHESTRATOR;
 
+/// A session's turn with no sign of activity for this long is stuck.
+const SILENT_SESSION: Duration = Duration::minutes(15);
+/// The reasons the stall watch tells apart (the last two are prefixes).
+pub(crate) const NO_WAITER: &str = "turn over and no waiter open";
+pub(crate) const STOPPED: &str = "turn over and the waiter was stopped on purpose";
+pub(crate) const SILENT: &str = "in a turn with no activity";
+pub(crate) const NO_RECORD: &str = "no Claude Code session record";
+/// How `bridle agent status` names a listener that is missing.
+pub(crate) const NO_LISTENER: &str = "none";
+
 /// Waiters reconnect after a daemon restart; before this a missing one proves nothing.
-const DAEMON_YOUNG: Duration = Duration::seconds(60);
+pub(crate) const DAEMON_YOUNG: Duration = Duration::seconds(60);
 
 /// Whether anything would wake the session if mail arrived.
 #[derive(Debug, Clone, PartialEq)]
@@ -43,7 +53,7 @@ impl Listener {
             }
             Listener::Elsewhere(p) => format!("waiter noted on project {p}'s daemon"),
             Listener::Stopped => "none (stopped with --stop)".into(),
-            Listener::None => "none".into(),
+            Listener::None => NO_LISTENER.into(),
         }
     }
 }
@@ -72,16 +82,20 @@ pub(crate) fn session_verdict(
     record: Option<&SessionRecord>,
     listener: &Listener,
     daemon_young: bool,
+    silent_for: Option<Duration>,
 ) -> Verdicted {
     let Some(record) = record else {
-        return unknown(
-            "no Claude Code session record (it may be at the folder-trust dialog, or not running claude)",
-        );
+        return unknown(format!(
+            "{NO_RECORD} (it may be at the folder-trust dialog, or not running claude)"
+        ));
     };
     let status = record.status.as_deref();
     match status {
         Some("waiting") => blocked(record.waiting_for.as_deref()),
-        Some("busy") => (Verdict::Working, None),
+        Some("busy") => match silent_for.filter(|d| *d >= SILENT_SESSION) {
+            Some(d) => stuck(format!("{SILENT} for {}m", d.num_minutes())),
+            None => (Verdict::Working, None),
+        },
         Some(s @ ("idle" | "shell")) => match listener {
             Listener::Open if s == "shell" => (Verdict::Listening, None),
             Listener::Open => unknown("a waiter is open but Claude Code shows no background task"),
@@ -91,11 +105,11 @@ pub(crate) fn session_verdict(
             Listener::Elsewhere(p) => unknown(format!(
                 "turn over; the waiter was noted on project {p}: ask there (--project {p})"
             )),
-            Listener::Stopped => stuck("turn over and the waiter was stopped on purpose"),
+            Listener::Stopped => stuck(STOPPED),
             Listener::None if daemon_young => {
                 unknown("no waiter yet, but the daemon has only just started")
             }
-            Listener::None => stuck("turn over and no waiter open"),
+            Listener::None => stuck(NO_WAITER),
         },
         Some(other) => unknown(format!("unrecognised Claude Code status {other:?}")),
         None => unknown("the session record has no status"),
@@ -117,10 +131,7 @@ pub(crate) fn agent_verdict(
         _ if status == Some("waiting") => blocked(record.and_then(|r| r.waiting_for.as_deref())),
         AgentState::Starting | AgentState::Stopping => (Verdict::Working, Some(state.to_string())),
         AgentState::Working => match (silent_for, status) {
-            (Some(d), _) => stuck(format!(
-                "in a turn with no activity for {}m",
-                d.num_minutes()
-            )),
+            (Some(d), _) => stuck(format!("{SILENT} for {}m", d.num_minutes())),
             (None, Some("idle" | "shell")) => {
                 unknown("the daemon says working, Claude Code says the turn is over")
             }
@@ -183,6 +194,25 @@ impl Sources {
             (Some(c), Some(r)) => session_record::transcript_tail(c, r),
             _ => TranscriptTail::default(),
         }
+    }
+
+    /// How long since a session last showed activity: its context file, transcript or status.
+    fn silent_for(
+        &self,
+        record: Option<&SessionRecord>,
+        context_at: Option<DateTime<Utc>>,
+    ) -> Option<Duration> {
+        let record = record?;
+        let transcript = self
+            .config
+            .as_deref()
+            .and_then(|c| session_record::transcript_modified(c, record))
+            .map(DateTime::<Utc>::from);
+        let last = [context_at, transcript, millis(record.status_updated_at)]
+            .into_iter()
+            .flatten()
+            .max()?;
+        Some(Utc::now() - last)
     }
 
     /// The statusline's context reading for a claude session, and when it last wrote it.
@@ -306,8 +336,10 @@ fn set(report: &mut AgentStatusReport, (verdict, why): Verdicted) {
     report.why = why;
 }
 
-fn listener(state: &AppState, target: &str, session: &str) -> Listener {
+fn listener(state: &AppState, target: &str, session: &str, started: DateTime<Utc>) -> Listener {
     let (mine, stopped) = state.waiters.wait_status(target, Some(session));
+    // A stop from before this session started was for an earlier one.
+    let stopped = stopped && !state.waiters.stale_stop(target, started);
     if mine {
         Listener::Open
     } else if state.waiters.is_waiting(target) {
@@ -335,11 +367,12 @@ async fn session_report(
     r.context_step = context_step(state, &info.identity, info.tokens);
     r.handover = state.sessions.handover(info.pid);
     r.last_activity = info.last_activity;
-    let listener = listener(state, &target, &info.pid.to_string());
+    let listener = listener(state, &target, &info.pid.to_string(), info.started_at);
     r.listener = Some(listener.describe());
     let young = Utc::now() - state.started_at < DAEMON_YOUNG;
     let verdict = if alive {
-        session_verdict(record, &listener, young)
+        let silent = sources.silent_for(record, info.last_activity);
+        session_verdict(record, &listener, young, silent)
     } else {
         (Verdict::NotRunning, Some("its process is gone".into()))
     };
@@ -375,7 +408,8 @@ async fn orchestrator_report(
     };
     r.listener = Some(listener.describe());
     let young = Utc::now() - state.started_at < DAEMON_YOUNG;
-    set(&mut r, session_verdict(record, &listener, young));
+    let silent = sources.silent_for(record, r.last_activity);
+    set(&mut r, session_verdict(record, &listener, young, silent));
     if let Some(h) = state.handover.hold() {
         r.notes.push(format!(
             "the orchestrator is held: {}",
@@ -495,7 +529,7 @@ mod tests {
     #[test]
     fn session_verdicts() {
         use Listener as L;
-        let v = |r: &SessionRecord, l: L| session_verdict(Some(r), &l, false);
+        let v = |r: &SessionRecord, l: L| session_verdict(Some(r), &l, false, None);
         assert_eq!(
             v(&record("waiting", Some("permission prompt")), L::Open),
             stuck("permission prompt")
@@ -513,11 +547,24 @@ mod tests {
             Verdict::Unknown
         );
         assert_eq!(v(&record("new", None), L::Open).0, Verdict::Unknown);
-        assert_eq!(session_verdict(None, &L::Open, false).0, Verdict::Unknown);
         assert_eq!(
-            session_verdict(Some(&record("idle", None)), &L::None, true).0,
+            session_verdict(None, &L::Open, false, None).0,
             Verdict::Unknown
         );
+        assert_eq!(
+            session_verdict(Some(&record("idle", None)), &L::None, true, None).0,
+            Verdict::Unknown
+        );
+    }
+
+    #[test]
+    fn a_silent_turn_is_stuck_after_fifteen_minutes() {
+        let v = |m| {
+            let silent = Some(Duration::minutes(m));
+            session_verdict(Some(&record("busy", None)), &Listener::None, false, silent).0
+        };
+        assert_eq!(v(14), Verdict::Working);
+        assert_eq!(v(15), Verdict::Stuck);
     }
 
     #[test]

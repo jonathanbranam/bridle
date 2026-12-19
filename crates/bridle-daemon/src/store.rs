@@ -610,23 +610,6 @@ impl Store {
             .await
     }
 
-    /// Remembers that `message_id` was sent with no waiter open; look again at `due`.
-    pub async fn unwaited_add(
-        &self,
-        message_id: &str,
-        due: DateTime<Utc>,
-    ) -> Result<(), StoreError> {
-        let id = message_id.to_string();
-        self.with_conn(move |c| sync::unwaited_add(c, &id, due))
-            .await
-    }
-
-    /// Takes the messages due by `now`: each is returned once.
-    pub async fn unwaited_take_due(&self, now: DateTime<Utc>) -> Result<Vec<String>, StoreError> {
-        self.with_conn(move |c| sync::unwaited_take_due(c, now))
-            .await
-    }
-
     /// The project a sender last forwarded from (br-3sta): `label` is the sender as the
     /// receiving daemon shows it (`external:aide@m1`), so a plain send to that label can go back
     /// to the project it wrote from instead of the machine's default one.
@@ -2683,28 +2666,6 @@ mod sync {
             }
         }
         Ok(None)
-    }
-
-    pub(super) fn unwaited_add(
-        conn: &Connection,
-        message_id: &str,
-        due: DateTime<Utc>,
-    ) -> Result<(), StoreError> {
-        conn.execute(
-            "INSERT OR IGNORE INTO unwaited_mail(message_id, due_at) VALUES (?1, ?2)",
-            params![message_id, fmt_dt(due)],
-        )?;
-        Ok(())
-    }
-
-    pub(super) fn unwaited_take_due(
-        conn: &Connection,
-        now: DateTime<Utc>,
-    ) -> Result<Vec<String>, StoreError> {
-        let mut stmt =
-            conn.prepare("DELETE FROM unwaited_mail WHERE due_at <= ?1 RETURNING message_id")?;
-        let rows = stmt.query_map(params![fmt_dt(now)], |r| r.get::<_, String>(0))?;
-        Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     pub(super) fn forwarded_project_of(

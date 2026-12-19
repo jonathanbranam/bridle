@@ -111,23 +111,27 @@ A message sent while the agent is generating *without* tool calls is expected
 to be taken at the turn's end. That isn't verified:
 [[mid-turn-message-during-tool-less-generation-akjw|spike akjw]].
 
-## Mail with no waiter
+## Mail with no waiter, and unread mail
 
 The aide, advisors and the orchestrator hear mail only while a `bridle agent wake` is open, so a
-session that ends a turn without one goes deaf (br-sz22). Three things make that visible:
+session that ends a turn without one goes deaf (br-sz22).
 
 - **The send says so.** `bridle send` to one of them with no waiter open prints `no waiter open for
   X: not read yet`. It works across daemons: the daemon that holds the message answers the forward
-  with `no_waiter`, and the sender's daemon waits up to 3 s for that first try. A slower try prints
-  nothing extra; the note below still arrives.
-- **One note 3 minutes later**, from `system` to the sender, if the message is still unread and the
-  recipient still has no waiter. It names the sender's id (the outbox `o-NNNN` for a forwarded
-  one). The daemon holding the message checks (`unwaited_mail`, kept across restarts); the time is
-  fixed, not configurable. Only messages sent with no waiter open are tracked, and none from
-  `system`. A named advisor sends as `external:advisor`, so its note goes to the shared inbox.
+  with `no_waiter`, and the sender's daemon waits up to 3 s for that first try.
+- **The stall watch** (br-446k, [[orchestrator-supervision]] section 5) tells the sender of mail
+  that stays unread, from `system`, and why. A sender gets **one note per stall**, however many
+  messages they sent, naming the oldest (the outbox `o-NNNN` for a forwarded one) and how many
+  more. It is sent by the daemon holding the message:
+  - recipient stuck: once the message is 5 minutes old and the human has been told, with the reason
+    and when they were told (a `human` sender gets no note: they have the alert);
+  - no session of it listening there (not running, or not registered on that daemon): at 5 minutes;
+  - recipient working, idle or in an unknown state: at 15 minutes, saying so;
+  - a waiter stopped with `--stop`, or a held orchestrator: nothing.
+  Mail to a running spawned agent is covered the same way. Mail from `system`, and mail older than
+  15 minutes when the watch first ran, is not. A named advisor sends as `external:advisor`, so its
+  note goes to the shared inbox.
 - **The recipient is reminded** by the `bridle hook waiter-check` Stop hook ([[docs/design/cli|cli.md]]).
-
-This is separate from the 15 minute no-waiter incident ([[orchestrator-supervision]] section 5).
 
 ## System notices
 

@@ -241,8 +241,6 @@ struct State {
     dead_noted: bool,
     /// The pid is a live `bridle session` whose start time doesn't match: reported once.
     mismatch_noted: bool,
-    /// No wake command has been running for longer than `waiter_grace`; reported once.
-    waiter_noted: bool,
     /// When the pid file and the wake polls were first seen to disagree; the orchestrator was
     /// asked then.
     disagree_since: Option<DateTime<Utc>>,
@@ -289,7 +287,6 @@ pub struct Supervisor<T, P, I, W, E> {
     launcher: String,
     backoff: Vec<Duration>,
     stable_after: Duration,
-    waiter_grace: Duration,
     tokens: [u64; 3],
     handover_deadline: Duration,
     max_uptime: Duration,
@@ -323,7 +320,6 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
             launcher,
             backoff: cfg.relaunch_backoff.clone(),
             stable_after: cfg.stable_after,
-            waiter_grace: cfg.waiter_grace,
             tokens: [cfg.note_tokens, cfg.plan_tokens, cfg.handover_tokens],
             handover_deadline: cfg.handover_deadline,
             max_uptime: cfg.max_uptime,
@@ -343,13 +339,11 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
         // Held by the human: like recovery, act on nothing, so no backoff is counted and no
         // incident is raised. The next tick after release sees the pid file as it is.
         if self.handover.command_hold().is_some() {
-            self.waiters.set_deaf_since(None);
             st.forget_backoff();
             return;
         }
         // Recovery mode: the supervisor acts on nothing (no relaunch, no notes) until cleared.
         if self.home.join(RECOVERY_FILE).exists() {
-            self.waiters.set_deaf_since(None);
             if !std::mem::replace(&mut st.recovery_noted, true) {
                 tracing::info!("orchestrator supervisor is in recovery mode: doing nothing");
             }
@@ -386,7 +380,6 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
             let two = self.waiters.open_count() > 1;
             self.crosscheck(&mut st, now, two, "two wake commands are polling")
                 .await;
-            self.check_waiter(&mut st, now, &rec).await;
             self.check_thresholds(&mut st, now, &rec).await;
             return;
         }
@@ -403,8 +396,6 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
             return;
         }
         st.mismatch_noted = false;
-        st.waiter_noted = false;
-        self.waiters.set_deaf_since(None);
         // The pid is dead but an orchestrator is polling: don't relaunch beside it.
         let polling = self.waiters.open_count() > 0;
         if self
@@ -784,28 +775,6 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
             return from_file;
         }
         transcript.and_then(transcript_tokens).or(from_file)
-    }
-
-    /// A live session with no wake command running (section 5): the human is told, the session
-    /// is left alone. Closed when a request arrives.
-    async fn check_waiter(&self, st: &mut State, now: DateTime<Utc>, rec: &PidRecord) {
-        let floor = DateTime::from_timestamp(rec.launched, 0).unwrap_or(now);
-        let absent = self.waiters.absent_since(now, self.waiter_grace, floor);
-        // `bridle status` lists it for as long as it lasts.
-        self.waiters.set_deaf_since(absent);
-        match absent {
-            None => st.waiter_noted = false,
-            Some(since) if !std::mem::replace(&mut st.waiter_noted, true) => {
-                let text = format!(
-                    "The orchestrator session (pid {}) is not listening: no wake command running (`bridle wait-for-wake`) for {} minutes, since {}. Messages to it are waiting; check whether it is stuck at a prompt.",
-                    rec.pid,
-                    (now - since).num_minutes(),
-                    since.format("%H:%M:%S UTC")
-                );
-                self.incidents.alarm(&text).await;
-            }
-            Some(_) => {}
-        }
     }
 
     /// The pid file against what the daemon sees of `external:orchestrator`. On a disagreement:
@@ -1288,7 +1257,7 @@ mod tests {
                 ..Default::default()
             };
             let t0 = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
-            let waiters = Waiters::new(t0);
+            let waiters = Waiters::new();
             let wakes = Arc::new(FakeWakes::default());
             let handover = Arc::new(Handover::default());
             let emitter = Arc::new(FakeEmitter::default());
@@ -1439,48 +1408,6 @@ mod tests {
         r.relaunch(0).await;
         assert_eq!(r.typed(), 0);
         assert!(r.incidents().is_empty());
-    }
-
-    #[tokio::test]
-    async fn live_session_without_a_waiter_is_one_incident_closed_by_a_request() {
-        let r = Rig::new();
-        r.write_pid(10, r.t0.timestamp());
-        r.procs.alive.lock().unwrap().insert(10);
-        // Within the grace of the launch: nothing yet.
-        r.tick(60).await;
-        assert!(r.incidents().is_empty());
-        r.tick(1000).await;
-        r.tick(1010).await;
-        assert_eq!(r.incidents().len(), 1, "reported once");
-        assert!(r.incidents()[0].contains("wait-for-wake"));
-        // A request arrives: the incident closes, and doesn't repeat while it is open.
-        let guard = r.waiters.opened();
-        r.tick(5000).await;
-        assert_eq!(r.incidents().len(), 1);
-        drop(guard);
-    }
-
-    /// br-efq5: the alarm fired on time but only as a note nobody read, and `bridle status`
-    /// didn't list it.
-    #[tokio::test]
-    async fn a_deaf_session_is_put_to_the_human_and_listed_in_status_until_it_listens() {
-        let r = Rig::new();
-        r.write_pid(10, r.t0.timestamp());
-        r.procs.alive.lock().unwrap().insert(10);
-        r.tick(60).await;
-        assert!(r.waiters.deaf_incident().is_none());
-        r.tick(1000).await;
-        let asked = r.incidents.2.lock().unwrap().clone();
-        assert_eq!(asked.len(), 1, "{asked:?}");
-        assert!(asked[0].contains("(pid 10)"), "{asked:?}");
-        assert!(asked[0].contains("for 16 minutes"), "{asked:?}");
-        let listed = r.waiters.deaf_incident().expect("listed in status");
-        assert_eq!(listed.since, r.t0);
-        // A wait takes it off the list at once, before the next tick.
-        let guard = r.waiters.opened();
-        assert!(r.waiters.deaf_incident().is_none());
-        r.tick(1010).await;
-        drop(guard);
     }
 
     #[tokio::test]

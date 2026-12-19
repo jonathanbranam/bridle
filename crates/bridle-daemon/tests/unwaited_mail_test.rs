@@ -1,5 +1,5 @@
-//! br-sz22: a message to an aide, advisor or orchestrator with no waiter open says so to its
-//! sender, and is mentioned to them once more if still unread.
+//! br-sz22, br-446k: a message to an aide, advisor or orchestrator with no waiter open says so to
+//! its sender, who is told once more if it stays unread.
 
 mod support;
 
@@ -144,10 +144,9 @@ async fn an_open_waiter_means_no_note_in_the_send_or_later() {
     assert!(notes(&daemon, "external:advisor").await.is_empty());
 }
 
-/// br-efq5: the orchestrator, deaf for as long as you like, is covered like the aide: every
-/// message to it is noted back to its sender.
+/// br-446k: one note per sender for one stall, however many messages they sent.
 #[tokio::test]
-async fn each_message_to_a_deaf_orchestrator_is_noted_to_its_sender() {
+async fn a_deaf_orchestrator_is_noted_once_to_its_sender() {
     let (daemon, _tmp) =
         start_daemon_named(Some("alpha"), Some(overrides()), Some(NO_MANAGER)).await;
     let _orch = daemon.external_client("orchestrator").await;
@@ -159,15 +158,10 @@ async fn each_message_to_a_deaf_orchestrator_is_noted_to_its_sender() {
         (notes(&daemon, "external:advisor").await.len() == 1).then_some(())
     })
     .await;
-    // Long after the first: a later message is tracked afresh.
     let second = send(&sender, "external:orchestrator", "two").await;
     assert!(second.recipient_note.is_some());
-    let got = wait_for("the second note", || async {
-        let got = notes(&daemon, "external:advisor").await;
-        (got.len() == 2).then_some(got)
-    })
-    .await;
-    assert!(got.iter().any(|n| n.contains(&second.id)), "{got:?}");
+    tokio::time::sleep(AFTER + Duration::from_secs(2)).await;
+    assert_eq!(notes(&daemon, "external:advisor").await.len(), 1);
 }
 
 #[tokio::test]

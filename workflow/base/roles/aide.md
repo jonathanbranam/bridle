@@ -93,9 +93,10 @@ bridle agent status orchestrator --project <machine>-home
 - `stuck: <why>`, `not running` or `unknown`: send anyway (the message is kept), and tell the human
   in this session at once, naming the message and the verdict.
 - If it hasn't replied within 30 minutes, ask again and tell the human.
-- The daemon raises an incident after 15 minutes with no orchestrator waiter: `bridle status
-  --project <machine>-home` lists it and the human is sent a question. You don't get that
-  message, so don't wait for it.
+- The daemon alerts the human when the orchestrator is stuck (5 minutes with no waiter, 3 at a
+  prompt): `bridle status --project <machine>-home` lists it and the human is sent a question. You
+  don't get that message, so don't wait for it. A `system` note about your own unread message says
+  why it is unread; don't resend it.
 
 The same command answers for any agent or session (`bridle agent status <name>`; no name lists
 all). Use it, not a guess about waiters, before saying what another agent is doing.

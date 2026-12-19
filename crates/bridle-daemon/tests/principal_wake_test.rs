@@ -467,8 +467,7 @@ async fn a_waiter_open_during_a_restart_is_told_why_and_the_event_counts_it() {
 }
 
 // br-rwj5: status shows any principal's open wait (an aide's too), and `last_wake_at` is set
-// once a wake is delivered. The no-waiter incident still counts the orchestrator's only
-// (br-vynr; `absent_since`).
+// once a wake is delivered (br-vynr).
 #[tokio::test]
 async fn status_shows_an_aides_open_wait_and_its_delivery() {
     let (daemon, _tmp) = support::start_daemon(None).await;

@@ -11,9 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
-use bridle_api::types::{
-    AgentState, Event, EventQuery, IncidentSummary, MessageKind, WakeReason, event_kind,
-};
+use bridle_api::types::{AgentState, Event, EventQuery, MessageKind, WakeReason, event_kind};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use tokio::sync::{Mutex, Notify};
@@ -93,9 +91,8 @@ pub fn clamp_timeout(requested: Option<u64>, default: Duration) -> Duration {
         .min(MAX_WAKE_TIMEOUT)
 }
 
-/// Who is waiting: a `wait-for-wake` request open now, or one that closed within the grace.
+/// Who is waiting: a `wait-for-wake` or `bridle agent wake` request open now.
 pub struct Waiters {
-    started: DateTime<Utc>,
     state: StdMutex<WaiterState>,
     /// Why the daemon is stopping, set by the first planned path to ask; `None` means a signal.
     stop_reason: StdMutex<Option<String>>,
@@ -107,7 +104,6 @@ pub struct Waiters {
 
 #[derive(Default)]
 struct WaiterState {
-    deaf_since: Option<DateTime<Utc>>,
     open: u32,
     /// `bridle agent wake` requests open now; not part of the orchestrator's presence check.
     principal_open: Vec<PrincipalWait>,
@@ -121,7 +117,6 @@ struct WaiterState {
     next_wait_id: u64,
     /// Sessions that ran `--stop` and haven't waited since: the waiter hook stays silent.
     stopped_sessions: HashSet<String>,
-    last_closed: Option<DateTime<Utc>>,
     /// When a poll last answered with wakes (not an empty timeout); in memory only.
     last_delivered: Option<DateTime<Utc>>,
 }
@@ -135,14 +130,13 @@ struct PrincipalWait {
 }
 
 /// Held for as long as a wake request is open; dropping it (also when the client hangs up)
-/// starts the grace.
+/// ends the wait.
 pub struct WaiterGuard(Arc<Waiters>);
 
 impl Drop for WaiterGuard {
     fn drop(&mut self) {
         let mut st = self.0.state.lock().expect("waiters lock");
         st.open -= 1;
-        st.last_closed = Some(Utc::now());
     }
 }
 
@@ -162,9 +156,8 @@ impl Drop for PrincipalGuard {
 }
 
 impl Waiters {
-    pub fn new(started: DateTime<Utc>) -> Arc<Self> {
+    pub fn new() -> Arc<Self> {
         Arc::new(Waiters {
-            started,
             state: Default::default(),
             stop_reason: Default::default(),
             stop_detail: Default::default(),
@@ -360,8 +353,7 @@ impl Waiters {
     }
 
     /// Whether a request is open now (the orchestrator's or any other principal's), and when
-    /// wakes were last delivered. The waiter incident does not read this: it uses
-    /// [`Self::absent_since`], which counts the orchestrator's requests only.
+    /// wakes were last delivered.
     pub fn snapshot(&self) -> (bool, Option<DateTime<Utc>>) {
         let st = self.state.lock().expect("waiters lock");
         (
@@ -370,63 +362,12 @@ impl Waiters {
         )
     }
 
-    /// Like [`Self::absent_since`] for one `bridle agent wake` target (an aide or advisor
-    /// session): `None` while a wait is open, after a `--stop`, or inside the grace. `floor` is
-    /// the session's start.
-    pub fn principal_absent_since(
-        &self,
-        target: &str,
-        now: DateTime<Utc>,
-        grace: Duration,
-        floor: DateTime<Utc>,
-    ) -> Option<DateTime<Utc>> {
+    /// Whether `target`'s `--stop` was before `floor`.
+    pub fn stale_stop(&self, target: &str, floor: DateTime<Utc>) -> bool {
         let st = self.state.lock().expect("waiters lock");
-        if st.principal_open.iter().any(|w| w.target == target) {
-            return None;
-        }
-        let since = match st.principal_closed.get(target) {
-            // A stop from before this session started was for an earlier one.
-            Some((at, true)) if *at >= floor => return None,
-            Some((at, _)) => (*at).max(floor),
-            None => self.started.max(floor),
-        };
-        (now - since > chrono::Duration::from_std(grace).unwrap_or(chrono::Duration::MAX))
-            .then_some(since)
-    }
-
-    /// The orchestrator's current no-waiter alarm, set by its supervisor's tick.
-    pub fn set_deaf_since(&self, since: Option<DateTime<Utc>>) {
-        self.state.lock().expect("waiters lock").deaf_since = since;
-    }
-
-    /// The no-waiter alarm as `bridle status` lists it; gone as soon as a wait is open, without
-    /// waiting for the supervisor's next tick.
-    pub fn deaf_incident(&self) -> Option<IncidentSummary> {
-        let st = self.state.lock().expect("waiters lock");
-        let since = st.deaf_since.filter(|_| st.open == 0)?;
-        Some(IncidentSummary {
-            id: "no-waiter".to_string(),
-            title: "orchestrator has no wake command running".to_string(),
-            since,
-        })
-    }
-
-    /// Since when nobody has been waiting, if that is longer than `grace`. `floor` is when
-    /// there could first have been a waiter (the session's launch): a session that only just
-    /// started hasn't had time to start its command.
-    pub fn absent_since(
-        &self,
-        now: DateTime<Utc>,
-        grace: Duration,
-        floor: DateTime<Utc>,
-    ) -> Option<DateTime<Utc>> {
-        let st = self.state.lock().expect("waiters lock");
-        if st.open > 0 {
-            return None;
-        }
-        let since = st.last_closed.unwrap_or(self.started).max(floor);
-        (now - since > chrono::Duration::from_std(grace).unwrap_or(chrono::Duration::MAX))
-            .then_some(since)
+        st.principal_closed
+            .get(target)
+            .is_some_and(|(at, stop)| *stop && *at < floor)
     }
 }
 
@@ -1185,58 +1126,5 @@ mod tests {
         )
         .await;
         assert_eq!(r.reasons(Utc::now()).await, ["incident_created"]);
-    }
-
-    #[test]
-    fn waiter_grace() {
-        let t0 = Utc::now();
-        let grace = Duration::from_secs(120);
-        let w = Waiters::new(t0);
-        let later = |s: i64| t0 + chrono::Duration::seconds(s);
-        // Never waited: measured from the start, or the session's launch if later.
-        assert_eq!(w.absent_since(later(60), grace, t0), None);
-        assert_eq!(w.absent_since(later(200), grace, t0), Some(t0));
-        assert_eq!(w.absent_since(later(200), grace, later(150)), None);
-        // An open request is a waiter however long it lasts; closing it starts the grace.
-        let g = w.opened();
-        assert_eq!(w.absent_since(later(10_000), grace, t0), None);
-        drop(g);
-        assert_eq!(w.absent_since(Utc::now(), grace, t0), None);
-        let gone = Utc::now() + chrono::Duration::seconds(300);
-        assert!(w.absent_since(gone, grace, t0).is_some());
-    }
-
-    #[test]
-    fn principal_waiter_grace() {
-        let t0 = Utc::now();
-        let grace = Duration::from_secs(120);
-        let w = Waiters::new(t0);
-        let aide = "external:aide";
-        let later = |s: i64| t0 + chrono::Duration::seconds(s);
-        assert_eq!(w.principal_absent_since(aide, later(60), grace, t0), None);
-        assert_eq!(
-            w.principal_absent_since(aide, later(200), grace, t0),
-            Some(t0)
-        );
-        // Open: present. Closed by itself: the grace starts then.
-        let (g, _rx) = w.principal_opened(aide, Some("1"));
-        assert_eq!(
-            w.principal_absent_since(aide, later(10_000), grace, t0),
-            None
-        );
-        drop(g);
-        let gone = Utc::now() + chrono::Duration::seconds(300);
-        assert!(w.principal_absent_since(aide, gone, grace, t0).is_some());
-        // Another target's wait doesn't count.
-        let (_g2, _rx2) = w.principal_opened("external:advisor", None);
-        assert!(w.principal_absent_since(aide, gone, grace, t0).is_some());
-        // `--stop` is on purpose, for this session; a later session starts afresh.
-        w.end_principal_waits(aide, None);
-        assert_eq!(w.principal_absent_since(aide, gone, grace, t0), None);
-        let launch = Utc::now() + chrono::Duration::seconds(1);
-        assert!(
-            w.principal_absent_since(aide, gone, grace, launch)
-                .is_some()
-        );
     }
 }

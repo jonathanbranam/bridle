@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- Stuck agents and unread mail (br-446k): the daemon diagnoses every live agent and session each minute and, per stall, alerts the human once (a question, listed in `bridle status` until it clears) and tells each sender once why their message is unread. Permission prompt or dialog after 3 minutes, turn over with no waiter after 5 (`waiter_grace`, was 15), a silent turn after 15. Replaces the 15 minute no-waiter alarms and the 3 minute unread note.
+
 ### Added
 
 - `bridle agent status [<name>]` says what state any agent or interactive session is in (working, listening, stuck and why, not running, unknown) with the evidence; `bridle agents` also lists sessions, and the aide and orchestrator roles use it instead of `waiter_open` (run `bridle workflow sync`). Daemons need upgrading to answer it (br-abnq).

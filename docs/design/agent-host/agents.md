@@ -191,8 +191,8 @@ version. Instead:
 ## Diagnosis
 
 `diagnose.rs` (br-abnq) answers "what state is it in, and why" for spawned agents, registered
-sessions and the orchestrator (`GET /v1/agent-status`, `bridle agent status`). The stall detector
-(br-446k) is meant to use the same functions (`session_verdict`, `agent_verdict`).
+sessions and the orchestrator (`GET /v1/agent-status`, `bridle agent status`). The stall watch
+(br-446k, [[orchestrator-supervision]] section 5) acts on the same reports.
 
 Claude Code's `<config>/sessions/<pid>.json` (`$CLAUDE_CONFIG_DIR`, else `~/.claude`) is
 undocumented. Seen on 2.1.353:
@@ -209,7 +209,7 @@ undocumented. Seen on 2.1.353:
 The contract suite covers `busy` and `idle`; the `waiting` states need a terminal and were checked
 by hand. A session's record is the one for the registered pid or a process below it.
 
-- **Session and orchestrator**: `waiting` is stuck; `busy` working; `shell` with a waiter open from
+- **Session and orchestrator**: `waiting` is stuck; `busy` working (stuck after 15 minutes with no change to its context file, transcript or status); `shell` with a waiter open from
   this session listening; `idle` or `shell` with no waiter stuck. Unknown: no record, `idle` with a
   waiter open, a waiter that is not this session's, one noted on another project's daemon (the
   orchestrator), or a daemon under a minute old.

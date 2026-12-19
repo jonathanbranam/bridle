@@ -53,6 +53,7 @@ pub mod signing;
 mod stage_land;
 mod stage_watch;
 pub mod stages;
+mod stalls;
 pub mod state_branch;
 pub mod store;
 mod supervisor;
@@ -154,9 +155,10 @@ pub struct Overrides {
     pub doc_watch_interval: Duration,
     /// How long the queue stays unchanged before the manager is nudged.
     pub queue_nudge_debounce: Duration,
-    /// How long readied tasks must stop arriving before the PM is told they're open.
-    /// How long a message sent with no waiter may sit unread before its sender is told.
+    /// How long mail may sit unread before the stall watch looks into it; the watch also runs
+    /// at least this often.
     pub unread_note_after: Duration,
+    /// How long readied tasks must stop arriving before the PM is told they're open.
     pub open_watch_debounce: Duration,
     /// This machine's name for `owner.toml`. `None` asks `[machine] name`, then `hostname`.
     pub host: Option<String>,
@@ -186,7 +188,7 @@ impl Default for Overrides {
             doc_watch_interval: Duration::from_secs(30),
             queue_nudge_debounce: queue_nudge::DEBOUNCE,
             open_watch_debounce: open_watch::DEBOUNCE,
-            unread_note_after: Duration::from_secs(3 * 60),
+            unread_note_after: Duration::from_secs(5 * 60),
             host: None,
         }
     }
@@ -741,7 +743,7 @@ async fn start_inner(
     );
 
     let wakes = wake::Wakes::new(store.clone());
-    let waiters = wake::Waiters::new(Utc::now());
+    let waiters = wake::Waiters::new();
     let handover: std::sync::Arc<orchestrator::Handover> = Default::default();
     // A hold set before a restart still holds (br-8fsx).
     if let Some(hold) = store
@@ -953,6 +955,14 @@ async fn start_inner(
         wakes: wakes.clone(),
         waiters: waiters.clone(),
         unread_note_after: overrides.unread_note_after,
+        waiter_grace: config.orchestrator.waiter_grace,
+        stalls: std::sync::Arc::new(std::sync::Mutex::new(
+            store
+                .get_meta(stalls::META_KEY)
+                .await?
+                .and_then(|t| serde_json::from_str(&t).ok())
+                .unwrap_or_default(),
+        )),
         handover: handover.clone(),
         sessions: sessions.clone(),
         tasks: tasks.clone(),
@@ -1035,12 +1045,12 @@ async fn start_inner(
             async move { schedule_tick(&state).await }
         }
     });
-    let unread_every = overrides.unread_note_after.min(orchestrator::TICK_INTERVAL);
+    let unread_every = overrides.unread_note_after.min(Duration::from_secs(60));
     let unread_task = spawn_loop(shutdown_rx.clone(), unread_every, {
         let state = tick_state.clone();
         move || {
             let state = state.clone();
-            async move { server::note_unread(&state).await }
+            async move { server::watch_stalls(&state).await }
         }
     });
     let outbox_task = spawn_loop(shutdown_rx.clone(), outbox::TICK, {
@@ -1302,25 +1312,9 @@ async fn start_inner(
     // Cannot fail startup: it only reads files and emits events.
     let sessions_task = spawn_loop(shutdown_rx.clone(), orchestrator::TICK_INTERVAL, {
         let sessions = sessions.clone();
-        let waiters = waiters.clone();
-        let grace = config.orchestrator.waiter_grace;
-        let incidents = orchestrator::RealIncidents {
-            manager: manager.clone(),
-            emitter: emitter.clone(),
-        };
         move || {
             let sessions = sessions.clone();
-            let waiters = waiters.clone();
-            let incidents = orchestrator::RealIncidents {
-                manager: incidents.manager.clone(),
-                emitter: incidents.emitter.clone(),
-            };
-            async move {
-                sessions.tick().await;
-                sessions
-                    .check_waiters(&waiters, grace, Utc::now(), &incidents)
-                    .await;
-            }
+            async move { sessions.tick().await }
         }
     });
     let restart_at = std::sync::Arc::new(restart_at::RestartAt::new(

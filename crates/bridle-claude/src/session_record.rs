@@ -61,8 +61,22 @@ pub struct TranscriptTail {
 
 /// The tail of `record`'s transcript; empty when it can't be found or read.
 pub fn transcript_tail(config: &Path, record: &SessionRecord) -> TranscriptTail {
+    transcript_path(config, record)
+        .and_then(|p| read_tail(&p).ok())
+        .map(|t| parse_tail(&t))
+        .unwrap_or_default()
+}
+
+/// When `record`'s transcript was last written.
+pub fn transcript_modified(config: &Path, record: &SessionRecord) -> Option<std::time::SystemTime> {
+    std::fs::metadata(transcript_path(config, record)?)
+        .and_then(|m| m.modified())
+        .ok()
+}
+
+fn transcript_path(config: &Path, record: &SessionRecord) -> Option<PathBuf> {
     let (Some(id), Some(cwd)) = (&record.session_id, &record.cwd) else {
-        return TranscriptTail::default();
+        return None;
     };
     let slug: String = cwd
         .chars()
@@ -70,13 +84,14 @@ pub fn transcript_tail(config: &Path, record: &SessionRecord) -> TranscriptTail 
         .collect();
     // The id comes from a file: refuse anything that could leave the directory.
     if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-        return TranscriptTail::default();
+        return None;
     }
-    let path = config
-        .join("projects")
-        .join(slug)
-        .join(format!("{id}.jsonl"));
-    read_tail(&path).map(|t| parse_tail(&t)).unwrap_or_default()
+    Some(
+        config
+            .join("projects")
+            .join(slug)
+            .join(format!("{id}.jsonl")),
+    )
 }
 
 fn read_tail(path: &Path) -> std::io::Result<String> {

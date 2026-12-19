@@ -120,7 +120,7 @@ max_uptime         = "12h"     # a plan-a-handover at this age; the deadline fol
 # autostart        = false  # machine config.toml only: keep it down; see "Hold" above
 relaunch_backoff   = ["30s", "2m", "10m"]   # wait before relaunch 1, 2, 3; then give up
 stable_after       = "10m"     # a session that lasts this long resets the relaunch count
-waiter_grace       = "15m"     # no wait-for-wake connected for this long (session up) = incident
+waiter_grace       = "5m"      # turn over with no waiter open this long = stuck (stall watch)
 ```
 
 The pid and session files live under `$BRIDLE_HOME` (default `~/.bridle`), the place the context
@@ -216,27 +216,29 @@ nothing is pending the poll is answered empty after 25 min and the command exits
 `nothing` (so a hung TCP connection can't linger); the model restarts it (first thing on any wake, so the gap is seconds). Auth: the
 `external:orchestrator` token, as for the other CLI calls; other principals get 403.
 
-**"Nobody is waiting" = an incident.** The daemon counts a waiter as present while a
-`wake` request is open, plus `waiter_grace` after the last one closed (so the gap while the model
-restarts the command isn't an incident). If the session is alive and there's been no waiter for
-longer than `waiter_grace`, record an incident once ("orchestrator has no wake command running");
-close it when a request arrives. The session isn't restarted for this: it is still the human's
-conversation, and the incident tells the human. It reaches them as a `system` **question** (br-efq5),
-which the mail bridge sends at once, naming the pid and how long it has been deaf; as a note it sat
-unread in the home daemon's inbox. `bridle status` on that daemon lists it (`incidents`, id
-`no-waiter`) until a wait is open. It isn't a task, and the question is not closed for you.
+**The stall watch** (`stalls.rs`, br-446k). Once a minute every daemon runs the diagnosis of
+[[agents#Diagnosis]] over its live spawned agents, registered sessions and, on the machine's home
+project only, the orchestrator (live pid in `orchestrator.pid`). It replaces the separate 15 minute
+no-waiter incidents (br-efq5, br-t8wk) and the 3 minute unread note (br-sz22).
 
-**Aide and advisor sessions get the same check** (br-t8wk; `Sessions::check_waiters`, run on the
-sessions tick with the same `waiter_grace`). A session is live while it is in the session registry
-(`bridle session aide|advisor`; the tick drops an entry whose process is gone, and `session end`
-removes it), so a never-started or closed session is never checked. For a live one the target is
-`external:<identity>` (`external:aide`, `external:advisor/<name>`): no `bridle agent wake` open for
-that target, `waiter_grace` after the last one closed (or after the session's start), is one
-incident plus one note to `external:orchestrator`; a returning wait clears it. A
-`bridle agent wake --stop` marks the target as stopped on purpose (until a later wait, or a session
-that started after it) and raises nothing. The state is in memory, so a daemon restart counts the
-grace from its own start. No nudge is typed into the session's pane (not yet: revisit if the
-incident proves too slow to act on).
+| Stuck because | Alerted after |
+|---|---|
+| at a permission prompt or a question dialog | 3 min |
+| turn over and no waiter open | 5 min (`waiter_grace`) |
+| in a turn with no sign of activity | 15 min for a session (context file, transcript or status change); `stall_after` (10 min) for a spawned agent |
+| a waiter is open but mail is not taken (sessions) | when that mail is 5 min old |
+| no Claude Code session record and no waiter (state unknown) | 15 min |
+
+Limits are measured from when the watch first saw the condition. Any other `unknown` is never
+alerted. A waiter stopped with `--stop`, an orchestrator held by `bridle orchestrator hold` or in
+recovery mode: nothing.
+
+**One stall is one alert**: a `system` **question** to the human, which the mail bridge sends at
+once, naming the session, the reason and the duration (never through the aide, which may be the
+stuck one). `bridle status` lists it (`incidents`, id `stall:<name>`) until the recipient is
+working or listening again; the question is not closed for you. Senders of unread mail get one
+note ([[messages]]). The watch's memory is kept in the `meta` table (`stall_watch`), so a restart
+repeats nothing. Nothing is restarted or typed into a stuck session.
 
 **Built as** (`wake.rs`): the conditions that are facts in the event log (exits, crashes and stalls,
 `message.sent` to the orchestrator or a question to the human, a failed `ci.completed`, a
