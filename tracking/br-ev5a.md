@@ -2,16 +2,16 @@
 id = "br-ev5a"
 title = "Deny AskUserQuestion in bridle's interactive sessions: its dialog stalls them"
 kind = "bug"
-state = "built"
+state = "integrated"
 created_at = "2026-12-19T14:40:56.715Z"
-updated_at = "2026-12-19T15:28:42.293835Z"
+updated_at = "2026-12-19T15:28:58.578502Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:ev5a",
 ]
 branch = "bridle/ev5a"
-commit = "db18efe6"
+commit = "38f18cf5c411c404a37422daf6cd977e4e742d0f"
 summary = "AskUserQuestion added to permissions.deny in LEAN (crates/bridle/src/session.rs), which covers the orchestrator, advisor and aide settings; test on both settings strings. Spawned agents need no change: the tool does not exist in -p sessions (spike 08). No role text or script told a session to use it. Spike 08 notes the reversal of the earlier keep decision; CHANGELOG line added. Sessions pick it up at next start."
 ticket = "ev5a"
 +++
@@ -34,3 +34,9 @@ built: db18efe6 (branch bridle/ev5a)
 
 ### note · agent:ev5a · 2026-12-19T15:28:42.293Z
 done: AskUserQuestion denied in interactive sessions; db18efe6; just check exit 0, 2098 tests run, 2098 passed, 6 skipped
+
+### note · agent:manager-6 · 2026-12-19T15:28:57.892Z
+integrated: 38f18cf5c411c404a37422daf6cd977e4e742d0f (branch bridle/ev5a)
+
+### note · agent:manager-6 · 2026-12-19T15:28:58.578Z
+ticket file moved to docs/tickets/resolved/deny-ask-question-ev5a.md
