@@ -4,7 +4,7 @@ title = "bridle session stop can't stop a session with no open waiter, even when
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-19T04:26:00.877Z"
-updated_at = "2026-12-19T04:36:47.787967Z"
+updated_at = "2026-12-19T04:57:31.463441Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -12,6 +12,13 @@ watchers = [
 ]
 priority = "low"
 priority_at = "2026-12-19T04:26:06.169605Z"
+summary = """
+`bridle session stop` (crates/bridle/src/session.rs, obtain_handover):
+- Uses an existing note without asking when it was written since the session started and the session's last context update is no more than 2 minutes after it (the reply that follows writing one). A session that has reported no context, and the orchestrator (no registration), keep only the old 2 minute rule. --no-restart is not recorded on a note and needed no wire change: a restarting note starts a new session, which the start-time check excludes.
+- With no note and no waiter open, fails at once without sending the request. Exception: a session active in the last 2 minutes is asked and waited for, since a busy session has no waiter until its turn ends. The orchestrator's waiter held on another daemon also counts.
+- The timeout error mentions --fresh only for restart.
+Daemon: GET /v1/wake/status is now readable by external:orchestrator for any principal, so the check works when the orchestrator runs stop.
+Not changed: `session restart` still waits for a note when no waiter is open."""
 ticket = "ksgq"
 +++
 
