@@ -2,9 +2,9 @@
 id = "br-abnq"
 title = "One command for any agent's status and context"
 kind = "feature"
-state = "built"
+state = "integrated"
 created_at = "2026-10-05T10:25:03.830Z"
-updated_at = "2026-12-19T15:42:18.463581Z"
+updated_at = "2026-12-19T15:42:52.428155Z"
 created_by = "external:orchestrator@nuc"
 watchers = [
     "external:orchestrator@nuc",
@@ -15,7 +15,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-19T14:41:08.973476Z"
 branch = "bridle/abnq"
-commit = "e4534b9b"
+commit = "bdfff5a826a6c6efc2eaa10f91db68f5b6ff1680"
 summary = """
 Added `bridle agent status [<name>]` (GET /v1/agent-status): a verdict (working / listening / stuck: why / not running / unknown) and the evidence, for spawned agents, aide and advisor sessions, and the orchestrator. The diagnosis is in crates/bridle-daemon/src/diagnose.rs (session_verdict, agent_verdict) for br-446k to reuse. `bridle agents` also lists sessions (JSON unchanged); `bridle status` already did. aide.md and orchestrator.md use the command instead of waiter_open. Docs: docs/design/agent-host/agents.md "Diagnosis", cli.md, api.md.
 
@@ -63,3 +63,12 @@ built: e4534b9b (branch bridle/abnq)
 
 ### note · agent:abnq · 2026-12-19T15:42:18.463Z
 done: bridle agent status [<name>] with shared diagnosis in diagnose.rs; waiting states verified on 2.1.353 (no blocker); just check exit 0, 2102 tests run, 2102 passed, 7 skipped; only the new contract test run live; e4534b9b
+
+### note · agent:manager-6 · 2026-12-19T15:42:30.999Z
+integrated: bdfff5a826a6c6efc2eaa10f91db68f5b6ff1680 (branch bridle/abnq)
+
+### note · agent:manager-6 · 2026-12-19T15:42:31.176Z
+ticket file moved to docs/tickets/resolved/one-command-for-any-agent-s-status-and-context-abnq.md
+
+### note · agent:manager-6 · 2026-12-19T15:42:52.428Z
+cleanup: removed agent abnq, origin branch bridle/abnq, branch bridle/abnq
