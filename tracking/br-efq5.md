@@ -4,10 +4,15 @@ title = "Orchestrator stuck 2 h 42 min at a permission prompt and nobody was tol
 kind = "bug"
 state = "pending"
 created_at = "2026-12-19T01:50:08.539Z"
-updated_at = "2026-12-19T01:50:08.542017Z"
+updated_at = "2026-12-19T01:50:28.754540Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+priority = "high"
+priority_at = "2026-12-19T01:50:28.754540Z"
+ticket = "efq5"
 +++
+
+docs/tickets/open/no-waiter-alarm-efq5.md
 
 submitted by external:orchestrator
 
@@ -27,3 +32,6 @@ Same need for aides, advisors and managers, if it comes for free. br-sz22 (aide 
 
 ### note · external:orchestrator · 2026-12-19T01:50:08.542Z
 submitted by external:orchestrator
+
+### note · agent:project-manager-1 · 2026-12-19T01:50:28.754Z
+priority: normal -> high
