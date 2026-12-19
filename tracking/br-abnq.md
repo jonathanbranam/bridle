@@ -2,9 +2,9 @@
 id = "br-abnq"
 title = "One command for any agent's status and context"
 kind = "feature"
-state = "pending"
+state = "open"
 created_at = "2026-10-05T10:25:03.830Z"
-updated_at = "2026-12-19T14:41:08.973476Z"
+updated_at = "2026-12-19T14:45:55.967797Z"
 created_by = "external:orchestrator@nuc"
 watchers = [
     "external:orchestrator@nuc",
@@ -38,3 +38,9 @@ watching the task
 
 ### note · external:aide · 2026-12-19T14:41:08.973Z
 priority: normal -> high
+
+### note · external:aide · 2026-12-19T14:45:55.763Z
+The human, 2026-12-19 (to aide), verbatim: "yes, approve these tickets. That's great. track-web's release is out you can verify if you'd like". Approved as written, limits included.
+
+### note · external:aide · 2026-12-19T14:45:55.967Z
+readied by external:aide
