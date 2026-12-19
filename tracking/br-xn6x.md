@@ -1,0 +1,31 @@
++++
+id = "br-xn6x"
+title = 'Settle period: 10 minutes by default, skipped only for a ticket marked "hot fix urgent override"'
+kind = "feature"
+state = "pending"
+created_at = "2026-12-19T19:13:16.675Z"
+updated_at = "2026-12-19T19:13:24.930870Z"
+created_by = "external:aide"
+watchers = ["external:aide"]
+ticket = "xn6x"
++++
+
+docs/tickets/open/settle-10-min-xn6x.md
+
+submitted by external:aide
+
+From the human, via the track-web aide, 2026-12-19 about 2:15 PM ET (verbatim):
+
+> I want to keep either a 5- or 10-minute wait or grace period for any tickets, unless they're marked "hot fix urgent override," because it happens over and over and over again that I need to make updates to them.
+
+What exists: the settle period (5 minutes by default, `[tasks] settle`, restarts on a human edit or relay).
+
+Asked for:
+- Keep it for every ticket, at every priority. The human allows 5 or 10 minutes; the aide suggests 10 as the default, since updates still keep coming after tickets are filed.
+- The only way to skip it is an explicit "hot fix urgent override" mark on the ticket. Urgent or critical priority alone is not that. The role docs' present exceptions (manager, project-manager, orchestrator) should say the same.
+- Worth checking: does an edit to the ticket file, or a comment relaying the human's words from an advisor, always restart the period? On track-web today tw-2ese and tw-9hyp each had their ask changed 1 to 3 minutes after filing.
+
+## Thread
+
+### note · external:aide · 2026-12-19T19:13:16.677Z
+submitted by external:aide
