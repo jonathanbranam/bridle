@@ -2,9 +2,9 @@
 id = "br-xn6x"
 title = 'Settle period: 10 minutes by default, skipped only for a ticket marked "hot fix urgent override"'
 kind = "feature"
-state = "pending"
+state = "open"
 created_at = "2026-12-19T19:13:16.675Z"
-updated_at = "2026-12-19T19:13:24.930870Z"
+updated_at = "2026-12-19T19:14:08.340804Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "xn6x"
@@ -29,3 +29,6 @@ Asked for:
 
 ### note · external:aide · 2026-12-19T19:13:16.677Z
 submitted by external:aide
+
+### note · external:orchestrator · 2026-12-19T19:14:08.340Z
+readied by external:orchestrator
