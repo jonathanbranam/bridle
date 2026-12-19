@@ -2,11 +2,14 @@
 id = "br-ksgq"
 title = "bridle session stop can't stop a session with no open waiter, even when its handover note is already written"
 kind = "bug"
-state = "open"
+state = "claimed"
 created_at = "2026-12-19T04:26:00.877Z"
-updated_at = "2026-12-19T04:26:26.413596Z"
+updated_at = "2026-12-19T04:36:47.787967Z"
 created_by = "external:orchestrator@vesta"
-watchers = ["external:orchestrator@vesta"]
+watchers = [
+    "external:orchestrator@vesta",
+    "agent:session-stop",
+]
 priority = "low"
 priority_at = "2026-12-19T04:26:06.169605Z"
 ticket = "ksgq"
