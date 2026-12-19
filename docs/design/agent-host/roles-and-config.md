@@ -200,7 +200,7 @@ Also read from `.bridle/config.toml` (defaults in parentheses; each is documente
 - `[machine] check_interval` (`"30s"`), `load_per_core` (2.5), `load_quiet_below` (`"10m"`), `load_note_gap` (`"30m"`): [[operating-model#Load watch|load watch]].
 - `[disk] check_interval` (`"1h"`), `min_free_gb` (20): [[operating-model#Disk monitor|disk monitor]].
 - `[tasks] settle` (`"5m"`; `0` turns it off): how long a ticket waits after creation, a human
-  comment/edit or a relay of the human's words before any work on it starts: claiming, planning,
+  comment/edit, a relay of the human's words or a ticket-file edit before any work on it starts: claiming, planning,
   or spawning an agent for it (`agent spawn --ticket`), in any state. A `worker` spawn with `--ticket` is also refused unless the ticket is `planned` or `claimed` (br-h6h8). An invalid value warns, falls back to
   5m and is reported by `bridle daemon doctor`; it never stops the daemon starting (coordination.md, "Settling").
 - `[tasks] open_stale` (`"4h"`; `0` turns it off): a task left `open` (no activity on it) this long

@@ -570,8 +570,9 @@ pub enum TicketRowAction {
     Built(RowBuiltArgs),
     /// Send a built ticket back for rework: `built` -> `planned`, keeping its branch.
     SendBack(RowSendBackArgs),
-    /// Skip a ticket's settle period so it can start now (recorded in its thread).
-    SkipSettle(RowSkipSettleArgs),
+    /// Mark a ticket 'hot fix urgent override': the only way to skip its settle period
+    /// (recorded in its thread).
+    HotFixUrgentOverride(RowHotFixArgs),
     /// Start watching a ticket as the calling principal (recorded in its thread).
     Watch(RowWatchArgs),
     /// Stop watching a ticket as the calling principal.
@@ -609,7 +610,7 @@ impl From<TicketRowAction> for RowAction {
             R::Unhold(a) => Self::Unhold(a),
             R::Built(a) => Self::Built(a),
             R::SendBack(a) => Self::SendBack(a),
-            R::SkipSettle(a) => Self::SkipSettle(a),
+            R::HotFixUrgentOverride(a) => Self::HotFixUrgentOverride(a),
             R::Watch(a) => Self::Watch(a),
             R::Unwatch(a) => Self::Unwatch(a),
             R::Search(a) => Self::Search(a),
@@ -2041,8 +2042,9 @@ pub enum RowAction {
     Built(RowBuiltArgs),
     /// Send a built ticket back for rework: `built` -> `planned`, keeping its branch.
     SendBack(RowSendBackArgs),
-    /// Skip a ticket's settle period so it can start now (recorded in its thread).
-    SkipSettle(RowSkipSettleArgs),
+    /// Mark a ticket 'hot fix urgent override': the only way to skip its settle period
+    /// (recorded in its thread).
+    HotFixUrgentOverride(RowHotFixArgs),
     /// Start watching a ticket as the calling principal (recorded in its thread).
     Watch(RowWatchArgs),
     /// Stop watching a ticket as the calling principal.
@@ -2256,11 +2258,10 @@ pub struct ImpactShowArgs {
 }
 
 #[derive(Debug, Args)]
-pub struct RowSkipSettleArgs {
+pub struct RowHotFixArgs {
     pub task: String,
-    /// Why. The orchestrator and PM may skip only when the human explicitly says to skip
-    /// the settle period (a deadline or 'work it now' is not that); in bridle's own
-    /// project, also for an urgent, critical fix the agent determines. The reason must say which.
+    /// The human's words asking for the override. Only the human's say-so justifies it: not
+    /// priority, a deadline, 'work it now' or an agent's own judgement of urgency.
     #[arg(long)]
     pub reason: String,
 }

@@ -105,7 +105,7 @@ pub(super) async fn task(cli: &Cli, args: &RowArgs) -> Result<(), CliError> {
             let client = client_for(cli).await?;
             print_changed(cli, client.send_back_task(&a.task, &req).await?)
         }
-        RowAction::SkipSettle(a) => task_skip_settle(cli, a).await,
+        RowAction::HotFixUrgentOverride(a) => task_hot_fix(cli, a).await,
         RowAction::Watch(a) => task_watch(cli, a, true).await,
         RowAction::Unwatch(a) => task_watch(cli, a, false).await,
         RowAction::Comment(a) => task_comment(cli, a).await,
@@ -668,13 +668,18 @@ pub(super) async fn task_reopen(cli: &Cli, args: &RowReopenArgs) -> Result<(), C
     Ok(())
 }
 
-pub(super) async fn task_skip_settle(cli: &Cli, args: &RowSkipSettleArgs) -> Result<(), CliError> {
+pub(super) async fn task_hot_fix(cli: &Cli, args: &RowHotFixArgs) -> Result<(), CliError> {
     let client = client_for(cli).await?;
-    let task = client.skip_settle(&args.task, &args.reason).await?;
+    let task = client
+        .hot_fix_urgent_override(&args.task, &args.reason)
+        .await?;
     if cli.json {
         render::print_json(&task)?;
     } else {
-        println!("skipped the settle period on {}", task.id);
+        println!(
+            "marked {} hot fix urgent override: its settle period is skipped",
+            task.id
+        );
     }
     Ok(())
 }

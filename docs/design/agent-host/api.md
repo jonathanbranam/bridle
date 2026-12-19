@@ -69,7 +69,7 @@ JSON over HTTP, versioned under `/v1`. The contract is
 | `POST /v1/tickets/{id}/watch` · `POST /v1/tickets/{id}/unwatch` | the caller starts or stops watching the task (`watchers` on the task; the creator and the claimer are added automatically); recorded in the thread and emitted as `task.watching` `{task, watching}` only when the list changed |
 | `GET /v1/tickets` · `POST /v1/tickets` | list (`?ready=`, `?claimed_by=` (`me`), `?top_tier=`, `?component=`) · create (`{title, kind, body?, size?, components?}`), starting `open`, with `created_by` set to the caller (`unknown` on a task whose creator was never recorded; an absent field parses as `unknown`); emits `task.created`, and wakes the manager ([[../coordination#Waking the manager|coordination.md]]) |
 | `POST /v1/tickets/submit` | `{title, kind, body}`: file an `open` task whose body starts `submitted by <principal>` (`bridle ticket submit`; visitors allowed, [[principals]]) |
-| `POST /v1/tickets/{id}/priority` · `/kind` · `/skip-settle` | change the priority (`{priority}`) · the kind (`{kind}`, only while `open`) · skip the settle period (`{reason}`; human, orchestrator or project manager); each recorded in the thread, the first two as `task.priority` / `task.kind` events |
+| `POST /v1/tickets/{id}/priority` · `/kind` · `/hot-fix-urgent-override` | change the priority (`{priority}`) · the kind (`{kind}`, only while `open`) · mark hot fix urgent override, skipping the settle period (`{reason}`; human, orchestrator or project manager); each recorded in the thread, the first two as `task.priority` / `task.kind` events |
 | `GET /v1/tickets/{id}` · `PATCH /v1/tickets/{id}` | one task, including its body and thread · change `title`/`body`/`components`/`size` (`{title?, body?, components?, size?}`; never state) |
 | `POST /v1/tickets/{id}/plan` | `open` or `reopened` -> `planned` (any kind); any other state is a 409 |
 | `POST /v1/tickets/{id}/drop` | `{reason}` (required) -> `dropped`, recorded in the thread |
@@ -176,7 +176,7 @@ SSE event id:
 | `schedule.fired` · `schedule.missed_fired` (`{id,target}`) | a scheduled message was sent, or sent late after the daemon was down ([[daemon]]) |
 | `restart.failed` | a requested restart failed; wakes the orchestrator as `restart_failed` ([[daemon#Restart in place\|restart in place]]) |
 | `push.failed` · `worktree.removed` (`{path,branch}`) | `bridle push` was rejected (also a message) · a worktree was removed ([[operating-model]]) |
-| `task.settle_skipped` | `bridle ticket skip-settle` skipped a ticket's settle period, with a thread note ([[coordination]]) |
+| `task.settle_skipped` | `bridle ticket hot-fix-urgent-override` skipped a ticket's settle period, with a thread note ([[coordination]]) |
 | `orchestrator.context` · `session.context` · `session.override` · `session.ended` · `session.restart.completed` · `session.restart.skipped` | the orchestrator's context tracking and interactive-session steps; fields in [[orchestrator-supervision]] (section 6) |
 
 The event log **is** the provenance record: every row has an actor

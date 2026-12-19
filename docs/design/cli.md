@@ -484,7 +484,7 @@ bridle orchestrator prime document-reviewer  the document-reviewer role file, th
 bridle orchestrator prime worker|planner [--component ID ...] [--task ID]   the role's rules, facts, guides, plus named components' scope; --task is worker only
 # q8cs (22ab step 7): every `bridle task <x>` below also runs as `bridle ticket <x>`, for the row
 # commands the ticket group did not already have (list, edit, plan, priority, kind, drop, done, summary,
-# reopen, skip-settle, watch, unwatch, search, claim, release, queue, land, conflict, impact), with the
+# reopen, hot-fix-urgent-override, watch, unwatch, search, claim, release, queue, land, conflict, impact), with the
 # same handler, flags and `--json` output. `bridle task` is a hidden alias kept one release (step 10
 # removes it). Where both groups have the name (new, ready, comment, ask, answer, show) the two stay
 # different: `ticket` works on the file, `task` on the row alone. JSON fields and event names say "task" until step 9.
@@ -514,7 +514,7 @@ bridle ticket impact show <task>                                         prints 
 bridle ticket summary <id> --text TEXT | --file FILE                    records how it was implemented; `-` reads stdin; replaces an earlier summary
 bridle task reopen <id>
 bridle task watch <id> · unwatch <id>                               add/remove yourself as a watcher (`task show` lists them; the creator and claimer are added automatically); with `--project <p>` for a task on another project's daemon it is registered there through your own daemon and the updates come back as messages
-bridle task skip-settle <id> --reason TEXT                            skip the settle period (recorded); human, or orchestrator/PM with a reason saying the human explicitly said to skip the settle period (a deadline or "work it now" is not that), or in bridle's own project an urgent critical fix the agent determined
+bridle task hot-fix-urgent-override <id> --reason TEXT                skip the settle period, the only way (recorded); human, or orchestrator/PM when the human asks for it
 bridle ticket comment <id> [TEXT | --text-file FILE] [--notify AGENT]  plain comment on the task's thread; tells the watchers and the claimant (not the author); no effect on readiness; `@role`/`@agent` in the text sends that recipient one message instead of the watcher notice (`\@name` escapes; an unknown name is reported to the author); `@project:role` or `@prefix:role` (also `@project:external:role`) goes to that project's role through the outbox; the same mentions in a document comment sent for review (`doc_watch`) tell the same way, once per newly sent comment (br-4cgx)
 ```
 

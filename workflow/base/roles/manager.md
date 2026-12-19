@@ -20,7 +20,7 @@ orchestrator is acting PM: wherever this prompt says "project manager", read "or
   sends it (about 30 s after the last change) when the queue changes. It carries no diff and
   never touches work in flight: don't stop, re-plan or re-assign running workers because of it.
 - **A ticket settles for 5 minutes**: the default is 5 minutes, and a project's `.bridle/config.toml` `[tasks] settle` overrides it (longer or shorter; `0` turns it off). The period restarts on
-  creation, a human comment or edit, or a relay of the human's words; `bridle task ready` (no `ticket` form yet) and the queue show when. Don't try to claim it earlier.
+  creation, a human comment, an edit of the ticket or its file, or a relay of the human's words. Only the hot fix urgent override mark skips it (`bridle ticket hot-fix-urgent-override`, when the human asks for it); `bridle task ready` (no `ticket` form yet) and the queue show when. Don't try to claim it earlier.
 - **Work mechanically from `bridle queue`/`bridle task ready`.** Claim from the
   highest tier with a startable ticket; within a tier, pick by load (free
   worker slots, model size; tickets touching the same files run one after

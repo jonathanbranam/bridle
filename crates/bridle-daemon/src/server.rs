@@ -15,21 +15,21 @@ use bridle_api::types::{
     AskQuestionRequest, BudgetHoldRequest, BudgetOverrideRequest, BudgetStatus, Conflict,
     ConnectBackRequest, ConnectBackResponse, DoneTicketRequest, DropTicketRequest, Edge, EdgeKind,
     EditTicketRequest, ErrorBody, Event, EventQuery, ForwardAck, ForwardRequest, ForwardState,
-    Handover, Health, HelloRequest, HoldStatus, ImpactCheckRequest, ImpactReport, Interaction,
-    InteractionsQuery, InteractiveUsageRow, InterruptRequest, MaxWorkersRequest, MergeProbe,
-    Message, MessageKind, MessageQuery, MessageState, MigrationRecord, NewEdgeRequest,
-    NewTicketRequest, NoteTicketRequest, OpenQuestion, OutboxSendRequest, OverlapLevel,
-    PeerTokenCreateRequest, PortAllocation, PrincipalKind, ProbeOutcome, ProbeRequest, ProbeResult,
-    Queue, Queued, RateLimit, RateLimitPoint, RebuildResponse, RemoveEdgeQuery, RemoveQuery,
-    RenewRequest, ResolveConflictRequest, ResumeRequest, ScheduleOverrideStatus, SendRequest,
-    SetImpactRequest, SetKindRequest, SetPriorityRequest, SetQueueRequest, SetSummaryRequest,
-    ShutdownResponse, SkipSettleRequest, SpawnRequest, Status, StatusLineReport, StopRequest,
-    SubmitTicketRequest, Ticket, TicketQuery, TicketState, TokenCreateRequest, TokenCreated,
-    TokenInfo, TranscriptLine, TranscriptQuery, Usage, UsageBreakdown, UsageBreakdownQuery,
-    UsageGroupBy, UsageGroups, UsageGroupsQuery, UsageHistoryQuery, UsageInstance,
-    UsageInstancesQuery, UsagePeriods, UsagePeriodsQuery, UsageSeries, UsageSeriesQuery,
-    UsageSessionTurn, UsageSessions, UsageSessionsQuery, Verdict, WakeResponse, When, WindowStatus,
-    WriteHandoverRequest, event_kind,
+    Handover, Health, HelloRequest, HoldStatus, HotFixOverrideRequest, ImpactCheckRequest,
+    ImpactReport, Interaction, InteractionsQuery, InteractiveUsageRow, InterruptRequest,
+    MaxWorkersRequest, MergeProbe, Message, MessageKind, MessageQuery, MessageState,
+    MigrationRecord, NewEdgeRequest, NewTicketRequest, NoteTicketRequest, OpenQuestion,
+    OutboxSendRequest, OverlapLevel, PeerTokenCreateRequest, PortAllocation, PrincipalKind,
+    ProbeOutcome, ProbeRequest, ProbeResult, Queue, Queued, RateLimit, RateLimitPoint,
+    RebuildResponse, RemoveEdgeQuery, RemoveQuery, RenewRequest, ResolveConflictRequest,
+    ResumeRequest, ScheduleOverrideStatus, SendRequest, SetImpactRequest, SetKindRequest,
+    SetPriorityRequest, SetQueueRequest, SetSummaryRequest, ShutdownResponse, SpawnRequest, Status,
+    StatusLineReport, StopRequest, SubmitTicketRequest, Ticket, TicketQuery, TicketState,
+    TokenCreateRequest, TokenCreated, TokenInfo, TranscriptLine, TranscriptQuery, Usage,
+    UsageBreakdown, UsageBreakdownQuery, UsageGroupBy, UsageGroups, UsageGroupsQuery,
+    UsageHistoryQuery, UsageInstance, UsageInstancesQuery, UsagePeriods, UsagePeriodsQuery,
+    UsageSeries, UsageSeriesQuery, UsageSessionTurn, UsageSessions, UsageSessionsQuery, Verdict,
+    WakeResponse, When, WindowStatus, WriteHandoverRequest, event_kind,
 };
 use bridle_api::types::{
     PeerSubmitRequest, PeerWatchRequest, PrincipalId, RemoteSubmitRequest, RemoteWatchRequest,
@@ -432,8 +432,10 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/tasks/{id}/answer", post(answer_task))
         .route("/v1/tickets/{id}/note", post(note_task))
         .route("/v1/tasks/{id}/note", post(note_task))
-        .route("/v1/tickets/{id}/skip-settle", post(skip_settle))
-        .route("/v1/tasks/{id}/skip-settle", post(skip_settle))
+        .route(
+            "/v1/tickets/{id}/hot-fix-urgent-override",
+            post(hot_fix_urgent_override),
+        )
         .route("/v1/tickets/{id}/watch", post(watch_task))
         .route("/v1/tasks/{id}/watch", post(watch_task))
         .route("/v1/tickets/{id}/unwatch", post(unwatch_task))
@@ -5520,25 +5522,25 @@ async fn answer_task(
     Ok(Json(task))
 }
 
-/// The human may skip freely; the orchestrator and the PM only with a
-/// reason (required for everyone, and recorded): that the human explicitly said
-/// to skip the settle period, or (in bridle's own project) an urgent, critical fix.
-async fn skip_settle(
+/// Sets the mark that skips the settle period, the only way past it (br-xn6x). It stands for
+/// the human's say-so: the orchestrator and PM set it on their behalf, and the thread records
+/// who did, with a reason.
+async fn hot_fix_urgent_override(
     State(state): State<AppState>,
     Extension(principal): Extension<Principal>,
     Path(id): Path<String>,
-    Json(req): Json<SkipSettleRequest>,
+    Json(req): Json<HotFixOverrideRequest>,
 ) -> Result<Json<Ticket>, ApiError> {
     if principal.kind != PrincipalKind::Human {
         require_pm_or_human(&state, &principal).await.map_err(|_| {
             ApiError::forbidden(
-                "only the human, the orchestrator or the project manager may skip the settle period",
+                "only the human, the orchestrator or the project manager may set the hot fix urgent override",
             )
         })?;
     }
     let task = state
         .tasks
-        .skip_settle(&id, &principal.id, &req.reason)
+        .mark_hot_fix_urgent_override(&id, &principal.id, &req.reason)
         .await?;
     let _ = state
         .emitter

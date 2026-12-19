@@ -3019,9 +3019,9 @@ pub fn settle_clock_text(at: DateTime<Utc>) -> String {
         .to_string()
 }
 
-/// `POST /v1/tasks/{id}/skip-settle`.
+/// `POST /v1/tickets/{id}/hot-fix-urgent-override`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SkipSettleRequest {
+pub struct HotFixOverrideRequest {
     pub reason: String,
 }
 

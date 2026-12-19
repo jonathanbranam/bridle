@@ -43,8 +43,8 @@ the budget is running low anyway.
   check it says how existing projects get updated, and prefer an automatic migration so every
   project can be brought up to date easily (ticket xebc). Without one, it isn't ready.
 - **Tickets settle for 5 minutes** before anyone can start them: the default is 5 minutes, and a project's `.bridle/config.toml` `[tasks] settle` overrides it (longer or shorter; `0` turns it off).
-  The period restarts on creation, a human comment or edit, or a relay of the human's words;
-  `bridle ticket ready` says when. Don't skip it unless the human explicitly says to skip the settle period (a deadline or 'work it now' is not that); in bridle's own project, also for an urgent, critical fix the agent determines.
+  The period restarts on creation, a human comment, an edit of the ticket or its file, or a relay of the human's words;
+  `bridle ticket ready` says when. The only way to skip it is the hot fix urgent override mark (`bridle ticket hot-fix-urgent-override <id> --reason "<the human's words>"`). Set it only when the human asks for it: priority (urgent, critical), a deadline, 'work it now' or your own judgement is not that.
 - **Keep it simple** (`workflow/base/rules/kiss.md`). Nice-to-haves only need to be
   roughly right; the account-wide usage guard (the budget governor) must be
   right.

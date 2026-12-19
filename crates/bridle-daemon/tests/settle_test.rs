@@ -1,6 +1,7 @@
 //! The settle period (ny9u): a new task can't be claimed or listed ready for
 //! `[tasks] settle`, and only the human, or the orchestrator with a reason,
-//! may skip it. See docs/design/coordination.md.
+//! may mark it
+//! hot fix urgent override to skip that. See docs/design/coordination.md.
 
 mod support;
 use support::ClientExt as _;
@@ -10,7 +11,7 @@ use bridle_api::types::{NewTicketRequest, TicketKind};
 use support::start_daemon_with_config;
 
 #[tokio::test]
-async fn a_new_task_settles_and_skip_settle_is_gated() {
+async fn a_new_task_settles_and_the_hot_fix_mark_is_gated() {
     let (daemon, _tmp) = start_daemon_with_config(None, Some("[tasks]\nsettle = \"5m\"\n")).await;
     let c = &daemon.client;
     let task = c
@@ -37,19 +38,25 @@ async fn a_new_task_settles_and_skip_settle_is_gated() {
     assert!(err.to_string().contains("settling until"), "{err}");
 
     let advisor = daemon.external_client("advisor").await;
-    let err = advisor.skip_settle(&task.id, "urgent").await.unwrap_err();
+    let err = advisor
+        .hot_fix_urgent_override(&task.id, "urgent")
+        .await
+        .unwrap_err();
     assert!(matches!(err, ClientError::Api { status: 403, .. }), "{err}");
 
     let orch = daemon.external_client("orchestrator").await;
-    let err = orch.skip_settle(&task.id, " ").await.unwrap_err();
+    let err = orch
+        .hot_fix_urgent_override(&task.id, " ")
+        .await
+        .unwrap_err();
     assert!(matches!(err, ClientError::Api { status: 400, .. }), "{err}");
     let skipped = orch
-        .skip_settle(&task.id, "the human asked")
+        .hot_fix_urgent_override(&task.id, "the human asked")
         .await
         .expect("orchestrator with a reason");
     assert!(skipped.settle_until.is_none());
     assert_eq!(c.ready_tasks().await.expect("ready").len(), 1);
-    c.claim_task(&task.id).await.expect("claim after skip");
+    c.claim_task(&task.id).await.expect("claim after the mark");
 }
 
 #[tokio::test]

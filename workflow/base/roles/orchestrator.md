@@ -76,7 +76,7 @@ ticket needs the human, with `bridle ticket new "[at restart] <what>" -k chore -
   the human's go: file the ticket, mark it ready, start. Ask the relaying agent to quote or closely
   paraphrase the human, and keep that quote on the ticket so the approval is traceable.
 - After passing on a time-sensitive go from the human, check the `bridle send` output (or `bridle message show <id>`) and tell the human at once if it is not delivered.
-- **Settle period, when you act as PM.** Skip a ticket's settle period only as the project manager's rule says ("Tickets settle for 5 minutes" in `project-manager.md`): only when the human explicitly says to skip it, and in bridle's own project also for an urgent, critical fix you determine.
+- **Settle period, when you act as PM.** A ticket's settle period is skipped only by the hot fix urgent override mark, set as the project manager's rule says ("Tickets settle for 5 minutes" in `project-manager.md`): only when the human asks for it, never for priority or your own judgement of urgency.
 - **Small bug fixes get a ticket right away; the project manager places it.** File the ticket and
   its ticket, mark it ready, and explain it to the project manager, who triages it and decides where
   it fits by the project's own workflow and scheduling rules. Only a critical fix jumps the queue,

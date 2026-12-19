@@ -27,16 +27,20 @@ presently a no-op, since tasks don't carry a role field yet.
 
 **Settling.** Every ticket settles before anyone starts work on it: `ready`, the queue's startable flag,
 `claim`, `plan` and spawning an agent for it (`bridle agent spawn --ticket <id>`: a designer, planner or worker),
-in any state (pending included), require `now >= max(created_at, the human's latest thread entry, the ready note) + [tasks] settle`
-(default 5m; a project's `.bridle/config.toml` `[tasks] settle` overrides it, longer or shorter; `0` off), unless a settle-skip note is in the thread. The human's own plan and spawn are not
+in any state (pending included), require `now >= max(created_at, the human's latest thread entry, the ready note, the open ticket file's modification time) + [tasks] settle`
+(default 5m; a project's `.bridle/config.toml` `[tasks] settle` overrides it, longer or shorter; `0` off), unless the ticket carries the hot fix urgent override mark (below). Priority, urgent or critical, never skips it. The human's own plan and spawn are not
 held. A refusal, not a queue. The human's "latest thread entry" includes a relay of their words by an agent: a
-comment starting "From the human" or containing "human via " (rule human-via-agent); a plain text match, so a
-heuristic (br-85hs). Computed from existing data (no
+comment marked as the human's words (`--for-human`), starting "From the human", or containing "human via " or
+"human, via " (rule human-via-agent); the text match is a heuristic (br-85hs). An edit of the ticket file
+restarts it too, by its modification time (br-xn6x), while the ticket is not yet claimed; a fresh checkout
+therefore holds open tickets for one period. Computed from existing data (no
 schema change), so old tasks are settled. Readying a ticket (pending -> open) records a "readied by" thread note that restarts the clock too (br-4gyw), so a ticket filed long ago is held again for the period after ready; a to-do or `--for-human` row created planned is never readied and not held by this. A human comment, question/answer or title/body edit
 restarts the clock (an edit records a human thread note). The PM can still plan a settling task;
-the human's own to-dos (`--for-human`, claimed at creation) are exempt. `bridle task skip-settle
-<id> --reason` records a note and event `task.settle_skipped`; allowed for the human, and for the
-orchestrator or PM only with a reason saying the human explicitly said to skip the settle period (a deadline or "work it now" is not that), or, in bridle's own project, an urgent critical fix the agent determined. It is
+the human's own to-dos (`--for-human`, claimed at creation) are exempt. The only way to skip the
+period is the **hot fix urgent override** mark: `bridle ticket hot-fix-urgent-override <id> --reason`
+(human, orchestrator or PM; br-xn6x). It stands for the human's say-so, so agents set it only when the
+human asks for it. The mark is a daemon-written thread note saying who set it and why (event
+`task.settle_skipped`); a plain note cannot forge it, and it has no unset. It is
 not an approval gate: the period just expires. A required human approval needs a gate, which is
 planned ([[docs/design/gates|gates]]). Refusals say `settling until <time>` (US Eastern). When a planned, otherwise-ready task
 finishes settling, a daemon tick (30 s) sends the running manager (else the orchestrator) the note

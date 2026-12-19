@@ -36,9 +36,10 @@ use bridle_api::types::{
 };
 use chrono::{DateTime, Utc};
 
-/// Prefix of the thread note `skip_settle` records; `note_task` refuses it
-/// from a plain note so nobody can forge a skip.
-const SETTLE_SKIP_PREFIX: &str = "settle skipped by ";
+/// Prefix of the thread note `mark_hot_fix_urgent_override` records: the mark that is the
+/// only way past the settle period (br-xn6x). `note_task` refuses it from a plain note so
+/// nobody can forge it.
+const HOT_FIX_PREFIX: &str = "hot fix urgent override set by ";
 
 /// Prefix of the thread note `ready_task` records; its time restarts the settle
 /// clock (br-4gyw), so a ticket filed long ago is held again once readied.
@@ -53,11 +54,11 @@ pub(crate) const INCIDENT_HINT: &str =
 use bridle_api::types::settle_clock_text;
 
 /// A heuristic: an agent's thread entry that carries the human's words
-/// ("From the human, via ..." or "human via <agent>", rule human-via-agent)
+/// ("From the human, via ...", "The human, via ..." or "human via <agent>", rule human-via-agent)
 /// restarts the settle clock like the human's own entry. A plain text match.
 fn is_relayed_human_word(body: &str) -> bool {
     let b = body.to_lowercase();
-    b.starts_with("from the human") || b.contains("human via ")
+    b.starts_with("from the human") || b.contains("human via ") || b.contains("human, via ")
 }
 
 /// Shape check only: `r-`/`s-`/`g-`/`a-` plus hex digits.
@@ -498,10 +499,11 @@ impl TicketManager {
 
     /// When work on `task` (claim, plan, spawn) may start on the settle clock,
     /// if that's after `now`: `max(created_at, the human's latest thread
-    /// entry, or the ready note) + settle`, unless a skip note is in the thread. The human's
-    /// entries include relays of their words (see [`is_relayed_human_word`]).
-    /// Any state, pending included (br-85hs). Computed from the thread alone,
-    /// so old tasks need no migration (ny9u).
+    /// entry, the ready note, the ticket file's last change) + settle`, unless the
+    /// hot fix urgent override mark is in the thread. Priority never matters. The human's
+    /// entries include relays of their words (marked `for_human`, or see
+    /// [`is_relayed_human_word`]). Any state, pending included (br-85hs). Computed from
+    /// existing data, so old tasks need no migration (ny9u).
     pub fn settle_until(&self, task: &Ticket, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
         if self.settle.is_zero() {
             return None;
@@ -509,21 +511,42 @@ impl TicketManager {
         if task
             .thread
             .iter()
-            .any(|e| e.body.starts_with(SETTLE_SKIP_PREFIX))
+            .any(|e| e.kind == ThreadEntryKind::Note && e.body.starts_with(HOT_FIX_PREFIX))
         {
             return None;
         }
-        let start = task
+        let mut start = task
             .thread
             .iter()
             .filter(|e| {
                 e.from == HUMAN
+                    || e.for_human
                     || is_relayed_human_word(&e.body)
                     || e.body.starts_with(SETTLE_READY_PREFIX)
             })
             .map(|e| e.at)
             .fold(task.created_at, DateTime::max);
+        if let Some(changed) = self.ticket_file_changed(task) {
+            start = start.max(changed);
+        }
         Some(start + self.settle).filter(|until| *until > now)
+    }
+
+    /// The modification time of `task`'s open ticket file: an edit there leaves no thread
+    /// entry. Only looked up before work has started, so a claimed ticket is not re-held and
+    /// listing finished ones reads no files.
+    fn ticket_file_changed(&self, task: &Ticket) -> Option<DateTime<Utc>> {
+        if !matches!(
+            task.state,
+            TicketState::Pending | TicketState::Open | TicketState::Planned | TicketState::Reopened
+        ) {
+            return None;
+        }
+        let key = task.ticket.as_deref().unwrap_or(&task.id);
+        let open = self.tickets_dir.as_deref()?.join("open");
+        let file = crate::ticket_file::find_by_id(&open, key).ok()?;
+        let changed = std::fs::metadata(file).and_then(|m| m.modified()).ok()?;
+        Some(changed.into())
     }
 
     /// Refuses with the time the hold ends if `id` is still settling: the
@@ -541,9 +564,9 @@ impl TicketManager {
         }
     }
 
-    /// Records that the settle period was skipped, so the task counts as
-    /// settled. Who may is the caller's check; `reason` is required.
-    pub async fn skip_settle(
+    /// Sets the hot fix urgent override mark, so the task never settles, recording who set
+    /// it in the thread. Who may is the caller's check; `reason` is required.
+    pub async fn mark_hot_fix_urgent_override(
         &self,
         id: &str,
         by: &PrincipalId,
@@ -551,7 +574,7 @@ impl TicketManager {
     ) -> Result<Ticket, TicketError> {
         if reason.trim().is_empty() {
             return Err(TicketError::BadRequest(
-                "skipping the settle period requires a reason".to_string(),
+                "the hot fix urgent override mark requires a reason".to_string(),
             ));
         }
         let mut task = self
@@ -561,7 +584,7 @@ impl TicketManager {
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
             from: by.clone(),
-            body: format!("{SETTLE_SKIP_PREFIX}{by}: {}", reason.trim()),
+            body: format!("{HOT_FIX_PREFIX}{by}: {}", reason.trim()),
             at: now,
             for_human: false,
         });
@@ -1645,9 +1668,9 @@ impl TicketManager {
                 "a note requires a body".to_string(),
             ));
         }
-        if body.starts_with(SETTLE_SKIP_PREFIX) {
+        if body.starts_with(HOT_FIX_PREFIX) {
             return Err(TicketError::BadRequest(
-                "that note is reserved for `task skip-settle`".to_string(),
+                "that note is reserved for `ticket hot-fix-urgent-override`".to_string(),
             ));
         }
         let mut task = self
@@ -4320,31 +4343,78 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn skip_settle_is_recorded_needs_a_reason_and_cannot_be_forged() {
+    async fn the_hot_fix_mark_is_recorded_needs_a_reason_and_cannot_be_forged() {
         let (tm, t, _tmp) = settling(0).await;
         let by = "human".to_string();
         assert!(matches!(
-            tm.skip_settle(&t.id, &by, " ").await,
+            tm.mark_hot_fix_urgent_override(&t.id, &by, " ").await,
             Err(TicketError::BadRequest(_))
         ));
         let forged = tm
-            .note_task(&t.id, &agent(), "settle skipped by me: sure")
+            .note_task(&t.id, &agent(), "hot fix urgent override set by me: sure")
             .await;
         assert!(matches!(forged, Err(TicketError::BadRequest(_))));
         assert!(!ready(&tm, &t.id));
         let task = tm
-            .skip_settle(&t.id, &by, "human asked")
+            .mark_hot_fix_urgent_override(&t.id, &by, "human asked")
             .await
-            .expect("skip");
+            .expect("mark");
         assert!(task.settle_until.is_none());
-        assert!(
-            task.thread
-                .last()
-                .expect("entry")
-                .body
-                .contains("human asked")
-        );
+        let body = &task.thread.last().expect("entry").body;
+        assert_eq!(body, "hot fix urgent override set by human: human asked");
+        // Later words from the human do not bring the hold back.
+        tm.note_task(&t.id, &by, "one more thing")
+            .await
+            .expect("note");
         assert!(ready(&tm, &t.id));
+    }
+
+    #[tokio::test]
+    async fn priority_never_skips_the_settle_period() {
+        let (tm, t, _tmp) = settling(0).await;
+        for p in [TicketPriority::Urgent, TicketPriority::Critical] {
+            tm.cache
+                .lock()
+                .expect("task cache lock")
+                .get_mut(&t.id)
+                .expect("task")
+                .priority = p;
+            assert!(!ready(&tm, &t.id), "{p:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_for_human_note_restarts_the_clock() {
+        let (tm, t, _tmp) = settling(6).await;
+        tm.note_task_as(&t.id, &agent(), "make it blue", true)
+            .await
+            .expect("relay");
+        assert!(tm.require_settled(&t.id).is_err());
+        let (tm, t, _tmp) = settling(6).await;
+        tm.note_task(&t.id, &agent(), "The human, via the aide: make it blue")
+            .await
+            .expect("relay");
+        assert!(tm.require_settled(&t.id).is_err());
+    }
+
+    #[tokio::test]
+    async fn editing_the_ticket_file_restarts_the_clock() {
+        let (tm, t, tmp) = settling(6).await;
+        let tm = tm.with_tickets_dir(tmp.path().join("tickets"));
+        tm.require_settled(&t.id).expect("settled with no file");
+        let open = tmp.path().join("tickets/open");
+        std::fs::create_dir_all(&open).expect("dir");
+        let tail = t.id.rsplit('-').next().expect("tail");
+        let file = open.join(format!("t-{tail}.md"));
+        std::fs::write(&file, "edited ask\n").expect("write");
+        assert!(tm.require_settled(&t.id).is_err());
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(360);
+        std::fs::File::options()
+            .write(true)
+            .open(&file)
+            .and_then(|f| f.set_modified(old))
+            .expect("age the file");
+        tm.require_settled(&t.id).expect("settled again");
     }
 
     #[tokio::test]

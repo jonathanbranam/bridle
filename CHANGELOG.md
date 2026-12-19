@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The only way to skip a ticket's settle period is now the hot fix urgent override mark, `bridle ticket hot-fix-urgent-override <id> --reason` (human, orchestrator or PM; recorded on the thread). It replaces `ticket skip-settle`; priority never skips the period, and the role texts no longer let an agent skip it for an urgent fix. A ticket-file edit and a `--for-human` comment now restart the period too. Old `settle skipped` notes no longer count. Migration: none (br-xn6x).
 - Stuck agents and unread mail (br-446k): the daemon diagnoses every live agent and session each minute and, per stall, alerts the human once (a question, listed in `bridle status` until it clears) and tells each sender once why their message is unread. Permission prompt or dialog after 3 minutes, turn over with no waiter after 5 (`waiter_grace`, was 15), a silent turn after 15. Replaces the 15 minute no-waiter alarms and the 3 minute unread note.
 
 ### Added

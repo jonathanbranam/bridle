@@ -16,11 +16,11 @@ use crate::types::{
     BudgetOverrideRequest, BudgetStatus, BuiltTicketRequest, Conflict, ConnectBackRequest,
     ConnectBackResponse, DoneTicketRequest, DropTicketRequest, Edge, EditTicketRequest, Event,
     EventQuery, ForwardAck, ForwardRequest, ForwardState, Handover, HandoverDone, Health,
-    HelloRequest, HoldOrchestratorRequest, HoldRequest, HoldTicketRequest, ImpactCheckRequest,
-    ImpactReport, IncidentNotice, Interaction, InteractionsQuery, InterruptRequest,
-    InterruptResponse, LandRequest, LandResult, MaxWorkersRequest, Message, MessageQuery,
-    NewEdgeRequest, NewTicketRequest, NoteTicketRequest, OpenQuestion, OrchestratorHold,
-    OrchestratorWakeQuery, OutboxEntry, OutboxSendRequest, PeerSubmitRequest,
+    HelloRequest, HoldOrchestratorRequest, HoldRequest, HoldTicketRequest, HotFixOverrideRequest,
+    ImpactCheckRequest, ImpactReport, IncidentNotice, Interaction, InteractionsQuery,
+    InterruptRequest, InterruptResponse, LandRequest, LandResult, MaxWorkersRequest, Message,
+    MessageQuery, NewEdgeRequest, NewTicketRequest, NoteTicketRequest, OpenQuestion,
+    OrchestratorHold, OrchestratorWakeQuery, OutboxEntry, OutboxSendRequest, PeerSubmitRequest,
     PeerTokenCreateRequest, PeerWatchRequest, PortAllocation, PrincipalWakeQuery,
     PrincipalWakeResponse, ProbeRequest, ProbeResult, PushResult, Queue, Queued, RateLimitPoint,
     Recipient, RemoteSubmitRequest, RemoteWatchRequest, RemoveEdgeQuery, RemoveQuery, RenewRequest,
@@ -29,13 +29,12 @@ use crate::types::{
     ReviewNowResponse, Schedule, ScheduleAddRequest, ScheduleListQuery, SendBackTicketRequest,
     SendRequest, SessionEnd, SessionInfo, SessionKeep, SessionRegister, SetImpactRequest,
     SetKindRequest, SetPriorityRequest, SetQueueRequest, SetSummaryRequest, ShutdownResponse,
-    SkipSettleRequest, SpawnRequest, Status, StatusLineReport, StopRequest, StopWakeRequest,
-    StopWakeResponse, SubmitTicketRequest, Ticket, TicketQuery, TokenCreateRequest, TokenCreated,
-    TokenInfo, TranscriptLine, TranscriptQuery, Usage, UsageBreakdown, UsageBreakdownQuery,
-    UsageGroups, UsageGroupsQuery, UsageHistoryQuery, UsageInstance, UsageInstancesQuery,
-    UsagePeriods, UsagePeriodsQuery, UsageSeries, UsageSeriesQuery, UsageSessionTurn,
-    UsageSessions, UsageSessionsQuery, WakeResponse, WakeStatusQuery, WakeStatusResponse,
-    WriteHandoverRequest,
+    SpawnRequest, Status, StatusLineReport, StopRequest, StopWakeRequest, StopWakeResponse,
+    SubmitTicketRequest, Ticket, TicketQuery, TokenCreateRequest, TokenCreated, TokenInfo,
+    TranscriptLine, TranscriptQuery, Usage, UsageBreakdown, UsageBreakdownQuery, UsageGroups,
+    UsageGroupsQuery, UsageHistoryQuery, UsageInstance, UsageInstancesQuery, UsagePeriods,
+    UsagePeriodsQuery, UsageSeries, UsageSeriesQuery, UsageSessionTurn, UsageSessions,
+    UsageSessionsQuery, WakeResponse, WakeStatusQuery, WakeStatusResponse, WriteHandoverRequest,
 };
 
 pub use bridle_docs::documents::{
@@ -1123,11 +1122,15 @@ impl Client {
         .await
     }
 
-    /// Skips the task's settle period, recording `reason` in its thread.
-    pub async fn skip_settle(&self, id: &str, reason: &str) -> Result<Ticket, ClientError> {
+    /// Sets the hot fix urgent override mark (skips the settle period), recording `reason`.
+    pub async fn hot_fix_urgent_override(
+        &self,
+        id: &str,
+        reason: &str,
+    ) -> Result<Ticket, ClientError> {
         self.post_json(
-            &["v1", "tickets", id, "skip-settle"],
-            &SkipSettleRequest {
+            &["v1", "tickets", id, "hot-fix-urgent-override"],
+            &HotFixOverrideRequest {
                 reason: reason.to_string(),
             },
         )
