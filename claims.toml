@@ -24,11 +24,6 @@ claimed_by = "human"
 claimed_at = "2026-10-21T12:41:50.447Z"
 
 [[claim]]
-task = "br-446k"
-claimed_by = "agent:w446k"
-claimed_at = "2026-12-19T15:43:05.409591Z"
-
-[[claim]]
 task = "br-z64p"
 claimed_by = "human"
 claimed_at = "2026-10-18T02:15:14.743Z"
