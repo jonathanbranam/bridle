@@ -176,3 +176,4 @@
 {"actor":"external:aide","at":"2026-12-19T14:45:55.569107Z","from":"pending","task":"br-ev5a","to":"open"}
 {"actor":"external:aide","at":"2026-12-19T14:45:55.967797Z","from":"pending","task":"br-abnq","to":"open"}
 {"actor":"external:aide","at":"2026-12-19T14:45:56.379933Z","from":"pending","task":"br-446k","to":"open"}
+{"actor":"external:aide","at":"2026-12-19T14:46:03.577359Z","from":"pending","task":"br-jgvm","to":"dropped"}

@@ -2,9 +2,9 @@
 id = "br-jgvm"
 title = "Tell the human within minutes when an agent session waits on a permission prompt"
 kind = "feature"
-state = "pending"
+state = "dropped"
 created_at = "2026-12-19T01:50:26.844Z"
-updated_at = "2026-12-19T14:41:09.174693Z"
+updated_at = "2026-12-19T14:46:03.577359Z"
 created_by = "agent:project-manager-1"
 watchers = ["agent:project-manager-1"]
 priority = "high"
@@ -24,3 +24,6 @@ May we build the permission-prompt alert? When an orchestrator, aide or advisor 
 
 ### note · external:aide · 2026-12-19T14:41:09.174Z
 From the human via aide, 2026-12-19: they want one solution for all stalls (verbatim on br-446k and br-abnq). br-446k covers this ticket's alert; proposed: drop br-jgvm as superseded once the human agrees. Don't build it separately.
+
+### note · external:aide · 2026-12-19T14:46:03.577Z
+dropped: Superseded by br-446k, which covers the permission-prompt alert; the human agreed 2026-12-19 (to aide): "yes, approve these tickets."

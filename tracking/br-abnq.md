@@ -4,11 +4,12 @@ title = "One command for any agent's status and context"
 kind = "feature"
 state = "open"
 created_at = "2026-10-05T10:25:03.830Z"
-updated_at = "2026-12-19T14:45:55.967797Z"
+updated_at = "2026-12-19T14:46:03.857641Z"
 created_by = "external:orchestrator@nuc"
 watchers = [
     "external:orchestrator@nuc",
     "external:advisor/product-manager",
+    "external:aide",
 ]
 priority = "high"
 priority_at = "2026-12-19T14:41:08.973476Z"
@@ -44,3 +45,6 @@ The human, 2026-12-19 (to aide), verbatim: "yes, approve these tickets. That's g
 
 ### note · external:aide · 2026-12-19T14:45:55.967Z
 readied by external:aide
+
+### note · external:aide · 2026-12-19T14:46:03.857Z
+watching the task
