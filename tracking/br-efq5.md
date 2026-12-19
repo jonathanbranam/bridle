@@ -2,9 +2,9 @@
 id = "br-efq5"
 title = "Orchestrator stuck 2 h 42 min at a permission prompt and nobody was told"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-19T01:50:08.539Z"
-updated_at = "2026-12-19T01:50:28.754540Z"
+updated_at = "2026-12-19T01:52:21.446496Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "high"
@@ -35,3 +35,6 @@ submitted by external:orchestrator
 
 ### note · agent:project-manager-1 · 2026-12-19T01:50:28.754Z
 priority: normal -> high
+
+### note · external:orchestrator · 2026-12-19T01:52:21.446Z
+readied by external:orchestrator

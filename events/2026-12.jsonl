@@ -161,3 +161,4 @@
 {"actor":"agent:manager-3","at":"2026-12-15T03:51:48.985996Z","from":"built","task":"br-nsgw","to":"integrated"}
 {"actor":"human","at":"2026-12-19T01:50:08.539Z","from":"","task":"br-efq5","to":"pending"}
 {"actor":"human","at":"2026-12-19T01:50:26.844Z","from":"","task":"br-jgvm","to":"pending"}
+{"actor":"external:orchestrator","at":"2026-12-19T01:52:21.446496Z","from":"pending","task":"br-efq5","to":"open"}
