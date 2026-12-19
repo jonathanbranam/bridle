@@ -11,7 +11,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
-use bridle_api::types::{AgentState, Event, EventQuery, MessageKind, WakeReason, event_kind};
+use bridle_api::types::{
+    AgentState, Event, EventQuery, IncidentSummary, MessageKind, WakeReason, event_kind,
+};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use tokio::sync::{Mutex, Notify};
@@ -105,6 +107,7 @@ pub struct Waiters {
 
 #[derive(Default)]
 struct WaiterState {
+    deaf_since: Option<DateTime<Utc>>,
     open: u32,
     /// `bridle agent wake` requests open now; not part of the orchestrator's presence check.
     principal_open: Vec<PrincipalWait>,
@@ -389,6 +392,23 @@ impl Waiters {
         };
         (now - since > chrono::Duration::from_std(grace).unwrap_or(chrono::Duration::MAX))
             .then_some(since)
+    }
+
+    /// The orchestrator's current no-waiter alarm, set by its supervisor's tick.
+    pub fn set_deaf_since(&self, since: Option<DateTime<Utc>>) {
+        self.state.lock().expect("waiters lock").deaf_since = since;
+    }
+
+    /// The no-waiter alarm as `bridle status` lists it; gone as soon as a wait is open, without
+    /// waiting for the supervisor's next tick.
+    pub fn deaf_incident(&self) -> Option<IncidentSummary> {
+        let st = self.state.lock().expect("waiters lock");
+        let since = st.deaf_since.filter(|_| st.open == 0)?;
+        Some(IncidentSummary {
+            id: "no-waiter".to_string(),
+            title: "orchestrator has no wake command running".to_string(),
+            since,
+        })
     }
 
     /// Since when nobody has been waiting, if that is longer than `grace`. `floor` is when

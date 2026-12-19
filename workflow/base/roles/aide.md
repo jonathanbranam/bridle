@@ -96,8 +96,9 @@ bridle status --json --project <machine>-home | jq '{waiter_open, last_wake_at}'
 - `waiter_open: true` does not prove it is the orchestrator: the field counts open waiters of any
   principal on this daemon. If the orchestrator hasn't replied within 30 minutes, tell the human the
   same way.
-- The daemon raises an incident after 15 minutes with no waiter (`bridle status` lists it). You
-  don't get that note, so don't wait for it.
+- The daemon raises an incident after 15 minutes with no orchestrator waiter: `bridle status
+  --project <machine>-home` lists it and the human is sent a question. You don't get that
+  message, so don't wait for it.
 
 ## Waiting for messages
 

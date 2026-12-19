@@ -164,6 +164,12 @@ impl Handover {
 /// The interim "record an incident" (section 8): one function nc7r replaces.
 pub trait Incidents: Send + Sync {
     async fn record(&self, text: &str);
+    /// Like [`Self::record`], for what the human must hear now: an incident that reaches them as
+    /// a question, which the mail bridge sends at once (a note waits for a digest or a look at
+    /// the inbox, br-efq5).
+    async fn alarm(&self, text: &str) {
+        self.record(text).await;
+    }
     /// A message to `external:orchestrator`: the cross-check, and the busy-pane notice.
     async fn ask_orchestrator(&self, text: &str);
 }
@@ -337,11 +343,13 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
         // Held by the human: like recovery, act on nothing, so no backoff is counted and no
         // incident is raised. The next tick after release sees the pid file as it is.
         if self.handover.command_hold().is_some() {
+            self.waiters.set_deaf_since(None);
             st.forget_backoff();
             return;
         }
         // Recovery mode: the supervisor acts on nothing (no relaunch, no notes) until cleared.
         if self.home.join(RECOVERY_FILE).exists() {
+            self.waiters.set_deaf_since(None);
             if !std::mem::replace(&mut st.recovery_noted, true) {
                 tracing::info!("orchestrator supervisor is in recovery mode: doing nothing");
             }
@@ -378,7 +386,7 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
             let two = self.waiters.open_count() > 1;
             self.crosscheck(&mut st, now, two, "two wake commands are polling")
                 .await;
-            self.check_waiter(&mut st, now, rec.launched).await;
+            self.check_waiter(&mut st, now, &rec).await;
             self.check_thresholds(&mut st, now, &rec).await;
             return;
         }
@@ -396,6 +404,7 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
         }
         st.mismatch_noted = false;
         st.waiter_noted = false;
+        self.waiters.set_deaf_since(None);
         // The pid is dead but an orchestrator is polling: don't relaunch beside it.
         let polling = self.waiters.open_count() > 0;
         if self
@@ -779,16 +788,21 @@ impl<T: Tmux, P: Procs, I: Incidents, W: WakeSink, E: EventEmitter> Supervisor<T
 
     /// A live session with no wake command running (section 5): the human is told, the session
     /// is left alone. Closed when a request arrives.
-    async fn check_waiter(&self, st: &mut State, now: DateTime<Utc>, launched: i64) {
-        let floor = DateTime::from_timestamp(launched, 0).unwrap_or(now);
-        match self.waiters.absent_since(now, self.waiter_grace, floor) {
+    async fn check_waiter(&self, st: &mut State, now: DateTime<Utc>, rec: &PidRecord) {
+        let floor = DateTime::from_timestamp(rec.launched, 0).unwrap_or(now);
+        let absent = self.waiters.absent_since(now, self.waiter_grace, floor);
+        // `bridle status` lists it for as long as it lasts.
+        self.waiters.set_deaf_since(absent);
+        match absent {
             None => st.waiter_noted = false,
             Some(since) if !std::mem::replace(&mut st.waiter_noted, true) => {
                 let text = format!(
-                    "The orchestrator has no wake command running (`bridle wait-for-wake`) since {}.",
+                    "The orchestrator session (pid {}) is not listening: no wake command running (`bridle wait-for-wake`) for {} minutes, since {}. Messages to it are waiting; check whether it is stuck at a prompt.",
+                    rec.pid,
+                    (now - since).num_minutes(),
                     since.format("%H:%M:%S UTC")
                 );
-                self.incidents.record(&text).await;
+                self.incidents.alarm(&text).await;
             }
             Some(_) => {}
         }
@@ -1055,6 +1069,30 @@ pub struct RealIncidents {
 
 impl Incidents for RealIncidents {
     async fn record(&self, text: &str) {
+        self.raise(text, MessageKind::Note).await;
+    }
+
+    async fn alarm(&self, text: &str) {
+        self.raise(text, MessageKind::Question).await;
+    }
+
+    async fn ask_orchestrator(&self, text: &str) {
+        let _ = self
+            .manager
+            .send(
+                "system".to_string(),
+                ToTarget::External("external:orchestrator".to_string()),
+                MessageKind::Note,
+                text.to_string(),
+                When::Now,
+                None,
+            )
+            .await;
+    }
+}
+
+impl RealIncidents {
+    async fn raise(&self, text: &str, kind: MessageKind) {
         tracing::warn!(incident = %text, "orchestrator incident");
         let _ = self
             .emitter
@@ -1070,21 +1108,7 @@ impl Incidents for RealIncidents {
             .send(
                 "system".to_string(),
                 ToTarget::Human,
-                MessageKind::Note,
-                text.to_string(),
-                When::Now,
-                None,
-            )
-            .await;
-    }
-
-    async fn ask_orchestrator(&self, text: &str) {
-        let _ = self
-            .manager
-            .send(
-                "system".to_string(),
-                ToTarget::External("external:orchestrator".to_string()),
-                MessageKind::Note,
+                kind,
                 text.to_string(),
                 When::Now,
                 None,
@@ -1185,10 +1209,19 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct FakeIncidents(StdMutex<Vec<String>>, StdMutex<Vec<String>>);
+    struct FakeIncidents(
+        StdMutex<Vec<String>>,
+        StdMutex<Vec<String>>,
+        /// Those raised as a question to the human.
+        StdMutex<Vec<String>>,
+    );
     impl Incidents for Arc<FakeIncidents> {
         async fn record(&self, text: &str) {
             self.0.lock().unwrap().push(text.into());
+        }
+        async fn alarm(&self, text: &str) {
+            self.2.lock().unwrap().push(text.into());
+            self.record(text).await;
         }
         async fn ask_orchestrator(&self, text: &str) {
             self.1.lock().unwrap().push(text.into());
@@ -1424,6 +1457,29 @@ mod tests {
         let guard = r.waiters.opened();
         r.tick(5000).await;
         assert_eq!(r.incidents().len(), 1);
+        drop(guard);
+    }
+
+    /// br-efq5: the alarm fired on time but only as a note nobody read, and `bridle status`
+    /// didn't list it.
+    #[tokio::test]
+    async fn a_deaf_session_is_put_to_the_human_and_listed_in_status_until_it_listens() {
+        let r = Rig::new();
+        r.write_pid(10, r.t0.timestamp());
+        r.procs.alive.lock().unwrap().insert(10);
+        r.tick(60).await;
+        assert!(r.waiters.deaf_incident().is_none());
+        r.tick(1000).await;
+        let asked = r.incidents.2.lock().unwrap().clone();
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        assert!(asked[0].contains("(pid 10)"), "{asked:?}");
+        assert!(asked[0].contains("for 16 minutes"), "{asked:?}");
+        let listed = r.waiters.deaf_incident().expect("listed in status");
+        assert_eq!(listed.since, r.t0);
+        // A wait takes it off the list at once, before the next tick.
+        let guard = r.waiters.opened();
+        assert!(r.waiters.deaf_incident().is_none());
+        r.tick(1010).await;
         drop(guard);
     }
 

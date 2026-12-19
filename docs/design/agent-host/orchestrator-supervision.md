@@ -221,7 +221,10 @@ nothing is pending the poll is answered empty after 25 min and the command exits
 restarts the command isn't an incident). If the session is alive and there's been no waiter for
 longer than `waiter_grace`, record an incident once ("orchestrator has no wake command running");
 close it when a request arrives. The session isn't restarted for this: it is still the human's
-conversation, and the incident tells the human.
+conversation, and the incident tells the human. It reaches them as a `system` **question** (br-efq5),
+which the mail bridge sends at once, naming the pid and how long it has been deaf; as a note it sat
+unread in the home daemon's inbox. `bridle status` on that daemon lists it (`incidents`, id
+`no-waiter`) until a wait is open. It isn't a task, and the question is not closed for you.
 
 **Aide and advisor sessions get the same check** (br-t8wk; `Sessions::check_waiters`, run on the
 sessions tick with the same `waiter_grace`). A session is live while it is in the session registry

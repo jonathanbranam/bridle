@@ -1620,7 +1620,12 @@ async fn status(
         merged_leftovers,
         state_push: state.tasks.state_push_status(),
         load: state.manager.load_status(),
-        incidents: state.tasks.active_incidents(),
+        incidents: state
+            .tasks
+            .active_incidents()
+            .into_iter()
+            .chain(state.waiters.deaf_incident())
+            .collect(),
         pending_tasks: state
             .tasks
             .list_tasks()

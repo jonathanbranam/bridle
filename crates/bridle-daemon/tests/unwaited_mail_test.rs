@@ -144,6 +144,32 @@ async fn an_open_waiter_means_no_note_in_the_send_or_later() {
     assert!(notes(&daemon, "external:advisor").await.is_empty());
 }
 
+/// br-efq5: the orchestrator, deaf for as long as you like, is covered like the aide: every
+/// message to it is noted back to its sender.
+#[tokio::test]
+async fn each_message_to_a_deaf_orchestrator_is_noted_to_its_sender() {
+    let (daemon, _tmp) =
+        start_daemon_named(Some("alpha"), Some(overrides()), Some(NO_MANAGER)).await;
+    let _orch = daemon.external_client("orchestrator").await;
+    let sender = daemon.external_client("advisor").await;
+
+    let first = send(&sender, "external:orchestrator", "one").await;
+    assert!(first.recipient_note.is_some());
+    wait_for("the first note", || async {
+        (notes(&daemon, "external:advisor").await.len() == 1).then_some(())
+    })
+    .await;
+    // Long after the first: a later message is tracked afresh.
+    let second = send(&sender, "external:orchestrator", "two").await;
+    assert!(second.recipient_note.is_some());
+    let got = wait_for("the second note", || async {
+        let got = notes(&daemon, "external:advisor").await;
+        (got.len() == 2).then_some(got)
+    })
+    .await;
+    assert!(got.iter().any(|n| n.contains(&second.id)), "{got:?}");
+}
+
 #[tokio::test]
 async fn wake_status_tells_no_wait_from_an_open_one_and_a_stopped_one() {
     let (daemon, _tmp) =

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The orchestrator's 15 minute no-waiter alarm now reaches you: it is a question (mailed at once), not a note left in the home daemon's inbox, it names the session and how long it has been deaf, and `bridle status` lists it while it lasts (br-efq5).
 - Readying a ticket, or its return to pending after sitting unplanned, on a project with no manager running now wakes the orchestrator (forwarded to its home), naming the project and ticket (br-nsgw).
 - A message to an aide, advisor or orchestrator with no waiter open no longer goes unnoticed: `bridle send` says so (across daemons too), the sender gets one note if it is still unread after 3 minutes, and a Stop hook reminds the session to keep a waiter open (br-sz22).
 
