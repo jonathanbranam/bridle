@@ -2,9 +2,9 @@
 id = "br-efq5"
 title = "Orchestrator stuck 2 h 42 min at a permission prompt and nobody was told"
 kind = "bug"
-state = "built"
+state = "integrated"
 created_at = "2026-12-19T01:50:08.539Z"
-updated_at = "2026-12-19T02:18:51.418868Z"
+updated_at = "2026-12-19T02:19:21.646702Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -13,7 +13,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-19T01:50:28.754540Z"
 branch = "bridle/no-waiter-alarm"
-commit = "c8ab0279c1694a0c08bc8980c4bceebe9d98c430"
+commit = "d7082c745c5cdf219d164d4e7b105cf65d908677"
 summary = "Cause: the 15 minute alarm fired on time (6:22 PM ET) but only as a note in dalek-home's human inbox, which nobody reads, and bridle status lists only incident tickets. Fix: the orchestrator's no-waiter alarm is a system question to the human (mailed at once) with pid and minutes deaf; status lists it (id no-waiter) until a wait is open. br-sz22 already covers the orchestrator (test added) but is unreleased and dalek-home runs 0.8.2: that daemon needs an upgrade and restart for both. Left out: a push to the aide (home daemon does not know where it is), auto-closing the question, repeat alarms. No hook or config changed."
 ticket = "efq5"
 +++
@@ -56,3 +56,12 @@ Cause (from dalek-home's daemon.log and events, read only): the alarm was NOT mi
 Fix: the alarm is now a system question to the human (mailed at once), naming pid and minutes deaf, and status lists it while it lasts.
 br-sz22 (item 3): code covers the orchestrator; test added. But it was not running: dalek-home is on 0.8.2 (started 2026-12-12), sz22 landed after 0.8.3, and ~/.bridle/config.toml has self_upgrade = false. dalek-home's daemon needs an upgrade and restart for sz22 and for this fix.
 Design choice to check: human question, not an aide note: dalek-home does not know which daemon the aide is on (track-web today). The question stays open until answered or read, even after the waiter returns.
+
+### note · agent:manager-4 · 2026-12-19T02:19:03.654Z
+integrated: d7082c745c5cdf219d164d4e7b105cf65d908677 (branch bridle/no-waiter-alarm)
+
+### note · agent:manager-4 · 2026-12-19T02:19:03.823Z
+ticket file moved to docs/tickets/resolved/no-waiter-alarm-efq5.md
+
+### note · agent:manager-4 · 2026-12-19T02:19:21.646Z
+cleanup: removed agent no-waiter-alarm, origin branch bridle/no-waiter-alarm, branch bridle/no-waiter-alarm
