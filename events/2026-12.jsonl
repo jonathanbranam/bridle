@@ -192,3 +192,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-19T19:27:11.567554Z","from":"open","task":"br-xn6x","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-19T19:27:12.846425Z","queue":"reprioritized"}
 {"actor":"agent:settle-override","at":"2026-12-19T20:24:41.224364Z","from":"claimed","task":"br-xn6x","to":"built"}
+{"actor":"agent:manager-7","at":"2026-12-19T20:24:54.195274Z","from":"built","task":"br-xn6x","to":"integrated"}
