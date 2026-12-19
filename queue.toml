@@ -1,5 +1,5 @@
 [[tier]]
-tasks = ["br-nsgw"]
+tasks = ["br-efq5"]
 
 [[tier]]
 tasks = ["br-p29s"]

@@ -162,3 +162,5 @@
 {"actor":"human","at":"2026-12-19T01:50:08.539Z","from":"","task":"br-efq5","to":"pending"}
 {"actor":"human","at":"2026-12-19T01:50:26.844Z","from":"","task":"br-jgvm","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-12-19T01:52:21.446496Z","from":"pending","task":"br-efq5","to":"open"}
+{"actor":"agent:manager-4","at":"2026-12-19T02:03:07.299150Z","from":"open","task":"br-efq5","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-19T02:03:08.179911Z","queue":"reprioritized"}

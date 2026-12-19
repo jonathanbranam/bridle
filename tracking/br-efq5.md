@@ -2,11 +2,14 @@
 id = "br-efq5"
 title = "Orchestrator stuck 2 h 42 min at a permission prompt and nobody was told"
 kind = "bug"
-state = "open"
+state = "claimed"
 created_at = "2026-12-19T01:50:08.539Z"
-updated_at = "2026-12-19T01:52:21.446496Z"
+updated_at = "2026-12-19T02:03:17.537061Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:no-waiter-alarm",
+]
 priority = "high"
 priority_at = "2026-12-19T01:50:28.754540Z"
 ticket = "efq5"
