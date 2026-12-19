@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- `bridle agent status [<name>]` says what state any agent or interactive session is in (working, listening, stuck and why, not running, unknown) with the evidence; `bridle agents` also lists sessions, and the aide and orchestrator roles use it instead of `waiter_open` (run `bridle workflow sync`). Daemons need upgrading to answer it (br-abnq).
 ### Fixed
 
 - Orchestrator, advisor and aide sessions can no longer call `AskUserQuestion`, whose dialog stalled the session until someone at the terminal answered. Takes effect at each session's next start (br-ev5a).

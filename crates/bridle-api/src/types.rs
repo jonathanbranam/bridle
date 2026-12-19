@@ -298,6 +298,70 @@ pub struct SessionRegister {
     pub machine: Option<String>,
 }
 
+/// `GET /v1/agent-status`: the daemon's diagnosis of agents and sessions.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AgentStatusQuery {
+    /// Agent name or id, session identity, or `orchestrator`; absent means all that are running.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AgentStatusList {
+    pub reports: Vec<AgentStatusReport>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Verdict {
+    Working,
+    Listening,
+    Stuck,
+    NotRunning,
+    /// Sources are missing or disagree.
+    Unknown,
+}
+
+/// The verdict and the evidence behind it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentStatusReport {
+    pub name: String,
+    /// `agent` (spawned), `session` (aide, advisor) or `orchestrator`.
+    pub kind: String,
+    pub verdict: Verdict,
+    #[serde(default)]
+    pub why: Option<String>,
+    #[serde(default)]
+    pub pid: Option<i32>,
+    #[serde(default)]
+    pub pane: Option<String>,
+    #[serde(default)]
+    pub started_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub context_tokens: Option<u64>,
+    /// Where the context sits against the `[sessions]` steps.
+    #[serde(default)]
+    pub context_step: Option<String>,
+    #[serde(default)]
+    pub handover: Option<String>,
+    /// Claude Code's own status, e.g. `shell` or `waiting (permission prompt)`.
+    #[serde(default)]
+    pub claude_status: Option<String>,
+    #[serde(default)]
+    pub claude_status_since: Option<DateTime<Utc>>,
+    /// Sessions and the orchestrator only; spawned agents are fed by the daemon.
+    #[serde(default)]
+    pub listener: Option<String>,
+    #[serde(default)]
+    pub unread: u32,
+    #[serde(default)]
+    pub oldest_unread_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub last_activity: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub notes: Vec<String>,
+}
+
 /// `POST /v1/sessions/end`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionEnd {

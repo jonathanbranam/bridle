@@ -188,6 +188,37 @@ version. Instead:
     login keychain, and every turn would answer the same (nrbf);
   - anything else is `crashed`, with the tail of stderr as the reason.
 
+## Diagnosis
+
+`diagnose.rs` (br-abnq) answers "what state is it in, and why" for spawned agents, registered
+sessions and the orchestrator (`GET /v1/agent-status`, `bridle agent status`). The stall detector
+(br-446k) is meant to use the same functions (`session_verdict`, `agent_verdict`).
+
+Claude Code's `<config>/sessions/<pid>.json` (`$CLAUDE_CONFIG_DIR`, else `~/.claude`) is
+undocumented. Seen on 2.1.353:
+
+| `status` | Meaning |
+|---|---|
+| `busy` | in a turn |
+| `idle` | turn over, nothing in the background |
+| `shell` | turn over, a background shell running (a waiter) |
+| `waiting`, `waitingFor: "permission prompt"` | at a permission prompt |
+| `waiting`, `waitingFor: "input needed"` | at a question dialog |
+| no file | at the folder-trust dialog (or no claude) |
+
+The contract suite covers `busy` and `idle`; the `waiting` states need a terminal and were checked
+by hand. A session's record is the one for the registered pid or a process below it.
+
+- **Session and orchestrator**: `waiting` is stuck; `busy` working; `shell` with a waiter open from
+  this session listening; `idle` or `shell` with no waiter stuck. Unknown: no record, `idle` with a
+  waiter open, a waiter that is not this session's, one noted on another project's daemon (the
+  orchestrator), or a daemon under a minute old.
+- **Spawned agent**: stopped states are not running; `waiting` is stuck; working past
+  `stall_after` (and no stop check running) is stuck; idle is listening (the daemon feeds it);
+  a disagreement with the record is unknown.
+
+The transcript's tail adds the unanswered tool call (at a prompt) and a last-turn API error.
+
 ## Stopping
 
 `bridle agent stop <agent>` snapshots the process tree first, so a child spawned in a

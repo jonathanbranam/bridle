@@ -23,18 +23,18 @@ use futures::StreamExt;
 
 use crate::cli::{AgentArgs, DaemonArgs, HookArgs, TicketAction, TicketArgs, WorkflowAction};
 use crate::cli::{
-    AgentsArgs, AnswerArgs, ArchProposeArgs, AskArgs, BudgetAction, BudgetArgs, BudgetHoldArgs,
-    ClaimArgs, Cli, Command, CompletionsArgs, ConflictAction, ConflictArgs, CostAction, CostArgs,
-    CostAuditArgs, EventsArgs, HandoverAction, HandoverArgs, ImpactAction, ImpactArgs, InboxAction,
-    InboxArgs, InboxReadArgs, InboxShowArgs, InterruptArgs, LogsArgs, MessageAction, MessageArgs,
-    MessagesArgs, MigrateArgs, PaneAction, PrimeArgs, PrimeRoleArg, ProbeArgs, QueueAction,
-    QueueAddTierArgs, QueueArgs, QueueSetArgs, ReadyArgs, ReleaseArgs, RmArgs, RowAction, RowArgs,
-    RowCommentArgs, RowDoneArgs, RowDropArgs, RowEditArgs, RowKindArgs, RowListArgs, RowNewArgs,
-    RowPlanArgs, RowPriorityArgs, RowReopenArgs, RowSearchArgs, RowShowArgs, RowSkipSettleArgs,
-    RowSummaryArgs, RowWatchArgs, RulesAction, RulesArgs, RulesDiffArgs, RulesExplainArgs,
-    SendArgs, ShowArgs, SpawnArgs, SpecAction, SpecArgs, SpecExportArgs, SpecFormatArg, StopArgs,
-    TicketKindArg, TicketPriorityArg, TicketSizeArg, TokenAction, TokenArgs, UsageArgs,
-    UsageBucketArg, UsageByArg, WaitArgs, WakeArgs, WhenArg,
+    AgentStatusArgs, AgentsArgs, AnswerArgs, ArchProposeArgs, AskArgs, BudgetAction, BudgetArgs,
+    BudgetHoldArgs, ClaimArgs, Cli, Command, CompletionsArgs, ConflictAction, ConflictArgs,
+    CostAction, CostArgs, CostAuditArgs, EventsArgs, HandoverAction, HandoverArgs, ImpactAction,
+    ImpactArgs, InboxAction, InboxArgs, InboxReadArgs, InboxShowArgs, InterruptArgs, LogsArgs,
+    MessageAction, MessageArgs, MessagesArgs, MigrateArgs, PaneAction, PrimeArgs, PrimeRoleArg,
+    ProbeArgs, QueueAction, QueueAddTierArgs, QueueArgs, QueueSetArgs, ReadyArgs, ReleaseArgs,
+    RmArgs, RowAction, RowArgs, RowCommentArgs, RowDoneArgs, RowDropArgs, RowEditArgs, RowKindArgs,
+    RowListArgs, RowNewArgs, RowPlanArgs, RowPriorityArgs, RowReopenArgs, RowSearchArgs,
+    RowShowArgs, RowSkipSettleArgs, RowSummaryArgs, RowWatchArgs, RulesAction, RulesArgs,
+    RulesDiffArgs, RulesExplainArgs, SendArgs, ShowArgs, SpawnArgs, SpecAction, SpecArgs,
+    SpecExportArgs, SpecFormatArg, StopArgs, TicketKindArg, TicketPriorityArg, TicketSizeArg,
+    TokenAction, TokenArgs, UsageArgs, UsageBucketArg, UsageByArg, WaitArgs, WakeArgs, WhenArg,
 };
 use crate::cli::{
     FocusAction, FocusArgs, LandArgs, OrchestratorAction, OrchestratorArgs, PortAction, PortArgs,
@@ -99,6 +99,7 @@ pub(super) fn normalize(cmd: Command) -> Command {
             A::Rm(a) => Command::Rm(a),
             A::Logs(a) => Command::Logs(a),
             A::Wake(a) => Command::Wake(a),
+            action @ A::Status(_) => Command::Agent(AgentArgs { action }),
         },
         Command::Message(MessageArgs { action }) => match action {
             MessageAction::Send(a) => Command::Send(a),
@@ -362,6 +363,9 @@ pub async fn run(mut cli: Cli) -> Result<(), CliError> {
         Command::Session(args) => crate::session::run(&cli, &args.role).await,
         Command::Completions(args) => completions(args),
         Command::Migrate(args) => migrate(&cli, args).await,
+        Command::Agent(AgentArgs {
+            action: crate::cli::AgentAction::Status(args),
+        }) => agent_status(&cli, args).await,
         Command::Orchestrator(_) | Command::Daemon(_) | Command::Agent(_) | Command::Hook(_) => {
             unreachable!("normalize forwards the grouped forms")
         }

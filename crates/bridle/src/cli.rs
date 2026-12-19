@@ -368,6 +368,8 @@ pub enum AgentAction {
     List(AgentsArgs),
     /// Show one agent's detail.
     Show(ShowArgs),
+    /// What state an agent or session is in, and why; no name means all of them.
+    Status(AgentStatusArgs),
     /// Interrupt a running agent's turn.
     Interrupt(InterruptArgs),
     /// Stop an agent.
@@ -1581,6 +1583,12 @@ pub struct RmArgs {
     /// Delete the agent's branch too (default: keep it).
     #[arg(long)]
     pub delete_branch: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct AgentStatusArgs {
+    /// Agent name or id, session identity (`aide`, `advisor/<name>`) or `orchestrator`.
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Args)]

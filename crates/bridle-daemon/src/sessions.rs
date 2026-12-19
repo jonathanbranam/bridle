@@ -121,7 +121,7 @@ impl Sessions {
         self
     }
 
-    fn steps(&self, identity: &str) -> SessionSteps {
+    pub(crate) fn steps(&self, identity: &str) -> SessionSteps {
         self.config.steps_for(identity)
     }
 
@@ -212,6 +212,28 @@ impl Sessions {
     pub fn has_identity(&self, identity: &str) -> bool {
         let entries = self.entries.lock().expect("sessions lock");
         entries.iter().any(|e| e.info.identity == identity)
+    }
+
+    /// Each session with its process start time, so a reader can tell a reused pid.
+    pub(crate) fn with_starts(&self) -> Vec<(SessionInfo, String)> {
+        let entries = self.entries.lock().expect("sessions lock");
+        entries
+            .iter()
+            .map(|e| (e.info.clone(), e.pid_start.clone()))
+            .collect()
+    }
+
+    /// Whether a handover is planned for the session at `pid`: `None` below the handover step.
+    pub(crate) fn handover(&self, pid: i32) -> Option<String> {
+        let entries = self.entries.lock().expect("sessions lock");
+        let e = entries.iter().find(|e| e.info.pid == pid)?;
+        if !e.fired[1] {
+            None
+        } else if e.kept {
+            Some("not now: the human said to carry on".into())
+        } else {
+            Some("planned".into())
+        }
     }
 
     pub fn list(&self) -> Vec<SessionInfo> {

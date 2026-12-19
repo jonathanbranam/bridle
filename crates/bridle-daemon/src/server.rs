@@ -307,6 +307,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/v1/health", get(health))
         .route("/v1/status", get(status))
+        .route("/v1/agent-status", get(agent_status))
         .route("/v1/agents", get(list_agents).post(spawn_agent))
         .route("/v1/agents/{id}", get(get_agent).delete(remove_agent))
         .route("/v1/agents/{id}/messages", post(send_to_agent))
@@ -1655,6 +1656,21 @@ async fn status(
         sessions: state.sessions.list(),
         outbox: state.store.outbox_peers().await?,
     }))
+}
+
+async fn agent_status(
+    State(state): State<AppState>,
+    Query(q): Query<bridle_api::types::AgentStatusQuery>,
+) -> Result<Json<bridle_api::types::AgentStatusList>, ApiError> {
+    let reports = crate::diagnose::reports(&state, q.name.as_deref()).await?;
+    if let Some(name) = &q.name
+        && reports.is_empty()
+    {
+        return Err(ApiError::not_found(format!(
+            "no agent or session {name:?} (see `bridle agent status`)"
+        )));
+    }
+    Ok(Json(bridle_api::types::AgentStatusList { reports }))
 }
 
 // ---------- budget ----------

@@ -21,6 +21,7 @@ pub mod config;
 pub mod containment;
 pub mod cost_audit;
 mod daemon_watch;
+mod diagnose;
 pub mod disk;
 pub mod divergence;
 pub mod doc_watch;

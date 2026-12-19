@@ -10,6 +10,7 @@
 use std::time::{Duration, Instant};
 
 use bridle_claude::events::{Event, EventKind, ResultEvent};
+use bridle_claude::session_record::{config_dir, read_all};
 use bridle_claude::{ClaudeCommand, Session, Spawned, Transcript, spawn};
 use tokio::time::timeout;
 use uuid::Uuid;
@@ -232,4 +233,37 @@ async fn budget_cap_has_its_own_result_subtype() {
         "without calling the model"
     );
     exit_code(s).await;
+}
+
+/// `bridle agent status` reads `<config>/sessions/<pid>.json` (br-abnq). `waiting`, with
+/// `waitingFor`, needs a terminal and is not covered here: verified by hand on 2.1.353.
+#[tokio::test]
+#[ignore = "spends real tokens against the real claude binary"]
+async fn session_record_says_busy_then_idle() {
+    if !live() {
+        return;
+    }
+    let dir = tempfile::tempdir().expect("tempdir");
+    let config = config_dir().expect("a config dir");
+    let session = Uuid::new_v4();
+    let mut s = start(dir.path(), &command(dir.path(), Session::New(session))).await;
+    let pid = s.handle.pid();
+    let status = || {
+        read_all(&config)
+            .into_iter()
+            .find(|r| r.pid == pid)
+            .and_then(|r| r.status)
+    };
+    s.handle
+        .send_user("Run `sleep 3` with the Bash tool, then reply DONE.")
+        .expect("send");
+    until_tool_use(&mut s).await;
+    assert_eq!(status().as_deref(), Some("busy"));
+    until_result(&mut s).await;
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while status().as_deref() != Some("idle") {
+        assert!(Instant::now() < deadline, "status stayed {:?}", status());
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    assert_eq!(exit_code(s).await, Some(0));
 }

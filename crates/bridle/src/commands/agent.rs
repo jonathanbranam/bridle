@@ -82,9 +82,15 @@ pub(super) async fn agents(cli: &Cli, args: &AgentsArgs) -> Result<(), CliError>
     if !args.all {
         list.retain(|a| a.state.is_running());
     }
+    // Interactive sessions are not agents; the table lists them below (JSON stays agents only).
+    let sessions = if cli.json {
+        Vec::new()
+    } else {
+        client.status().await?.sessions
+    };
     if cli.json {
         render::print_json(&list)?;
-    } else if list.is_empty() {
+    } else if list.is_empty() && sessions.is_empty() {
         println!("no agents");
     } else {
         println!(
@@ -104,8 +110,138 @@ pub(super) async fn agents(cli: &Cli, args: &AgentsArgs) -> Result<(), CliError>
                 format_context_tokens(a.context_tokens),
             );
         }
+        for s in &sessions {
+            println!(
+                "{:<12} {:<14} {:<10} {:<9} {:<10} {:>5} {:>9} {:>9}",
+                "-",
+                s.identity,
+                "session",
+                "-",
+                "-",
+                "-",
+                "-",
+                format_context_tokens(s.tokens),
+            );
+        }
     }
     Ok(())
+}
+
+/// The verdict on each agent and session, or the evidence for one (br-abnq). The daemon does
+/// the diagnosing; this only prints it.
+pub(super) async fn agent_status(cli: &Cli, args: &AgentStatusArgs) -> Result<(), CliError> {
+    let unreachable = |e: CliError| {
+        if !cli.json && matches!(e, CliError::Unreachable(_)) {
+            println!("unknown: daemon unreachable");
+        }
+        e
+    };
+    let client = client_for_read(cli).await.map_err(unreachable)?;
+    let query = bridle_api::types::AgentStatusQuery {
+        name: args.name.clone(),
+    };
+    let list = client
+        .agent_status(&query)
+        .await
+        .map_err(|e| unreachable(e.into()))?;
+    if cli.json {
+        render::print_json(&list)?;
+    } else if args.name.is_some() {
+        for r in &list.reports {
+            print_status_report(r);
+        }
+    } else if list.reports.is_empty() {
+        println!("no agents or sessions");
+    } else {
+        println!(
+            "{:<20} {:<12} {:>8} {:>6}  VERDICT",
+            "NAME", "KIND", "CONTEXT", "UNREAD"
+        );
+        for r in &list.reports {
+            println!(
+                "{:<20} {:<12} {:>8} {:>6}  {}",
+                r.name,
+                r.kind,
+                format_context_tokens(r.context_tokens),
+                r.unread,
+                verdict_line(r)
+            );
+        }
+    }
+    Ok(())
+}
+
+fn verdict_line(r: &bridle_api::types::AgentStatusReport) -> String {
+    use bridle_api::types::Verdict;
+    let verdict = match r.verdict {
+        Verdict::Working => "working",
+        Verdict::Listening => "listening",
+        Verdict::Stuck => "stuck",
+        Verdict::NotRunning => "not running",
+        Verdict::Unknown => "unknown",
+    };
+    match &r.why {
+        Some(why) => format!("{verdict}: {why}"),
+        None => verdict.to_string(),
+    }
+}
+
+fn print_status_report(r: &bridle_api::types::AgentStatusReport) {
+    let now = chrono::Utc::now();
+    let ago = |t: chrono::DateTime<chrono::Utc>| format!("{}m", (now - t).num_minutes().max(0));
+    let row = |label: &str, value: String| println!("  {label:<9} {value}");
+    println!("{}", verdict_line(r));
+    row("name", format!("{} ({})", r.name, r.kind));
+    if let Some(pid) = r.pid {
+        let pane = r.pane.as_ref().map(|p| format!(", pane {p}"));
+        let up = r.started_at.map(|t| format!(", up {}", ago(t)));
+        row(
+            "process",
+            format!(
+                "pid {pid}{}{}",
+                pane.unwrap_or_default(),
+                up.unwrap_or_default()
+            ),
+        );
+    }
+    let step = r.context_step.as_ref().map(|s| format!(" ({s})"));
+    row(
+        "context",
+        format!(
+            "{}{}",
+            format_context_tokens(r.context_tokens),
+            step.unwrap_or_default()
+        ),
+    );
+    if let Some(h) = &r.handover {
+        row("handover", h.clone());
+    }
+    let since = r
+        .claude_status_since
+        .map(|t| format!(" for {}", ago(t)))
+        .unwrap_or_default();
+    row(
+        "turn",
+        r.claude_status
+            .as_ref()
+            .map_or_else(|| "unknown".to_string(), |s| format!("{s}{since}")),
+    );
+    if let Some(l) = &r.listener {
+        row("listener", l.clone());
+    }
+    let oldest = r
+        .oldest_unread_at
+        .map(|t| format!(", oldest {}", ago(t)))
+        .unwrap_or_default();
+    row("unread", format!("{}{oldest}", r.unread));
+    row(
+        "activity",
+        r.last_activity
+            .map_or_else(|| "unknown".to_string(), |t| format!("{} ago", ago(t))),
+    );
+    for note in &r.notes {
+        row("note", note.clone());
+    }
 }
 
 async fn agents_all_projects(cli: &Cli, include_stopped: bool) -> Result<(), CliError> {

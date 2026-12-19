@@ -11,15 +11,16 @@ use serde::de::DeserializeOwned;
 use thiserror::Error;
 
 use crate::types::{
-    AddQueueTierRequest, Agent, AllocPortRequest, AnswerQuestionRequest, ApiErrorResponse,
-    AskQuestionRequest, BudgetHoldRequest, BudgetOverrideRequest, BudgetStatus, BuiltTicketRequest,
-    Conflict, ConnectBackRequest, ConnectBackResponse, DoneTicketRequest, DropTicketRequest, Edge,
-    EditTicketRequest, Event, EventQuery, ForwardAck, ForwardRequest, ForwardState, Handover,
-    HandoverDone, Health, HelloRequest, HoldOrchestratorRequest, HoldRequest, HoldTicketRequest,
-    ImpactCheckRequest, ImpactReport, IncidentNotice, Interaction, InteractionsQuery,
-    InterruptRequest, InterruptResponse, LandRequest, LandResult, MaxWorkersRequest, Message,
-    MessageQuery, NewEdgeRequest, NewTicketRequest, NoteTicketRequest, OpenQuestion,
-    OrchestratorHold, OrchestratorWakeQuery, OutboxEntry, OutboxSendRequest, PeerSubmitRequest,
+    AddQueueTierRequest, Agent, AgentStatusList, AgentStatusQuery, AllocPortRequest,
+    AnswerQuestionRequest, ApiErrorResponse, AskQuestionRequest, BudgetHoldRequest,
+    BudgetOverrideRequest, BudgetStatus, BuiltTicketRequest, Conflict, ConnectBackRequest,
+    ConnectBackResponse, DoneTicketRequest, DropTicketRequest, Edge, EditTicketRequest, Event,
+    EventQuery, ForwardAck, ForwardRequest, ForwardState, Handover, HandoverDone, Health,
+    HelloRequest, HoldOrchestratorRequest, HoldRequest, HoldTicketRequest, ImpactCheckRequest,
+    ImpactReport, IncidentNotice, Interaction, InteractionsQuery, InterruptRequest,
+    InterruptResponse, LandRequest, LandResult, MaxWorkersRequest, Message, MessageQuery,
+    NewEdgeRequest, NewTicketRequest, NoteTicketRequest, OpenQuestion, OrchestratorHold,
+    OrchestratorWakeQuery, OutboxEntry, OutboxSendRequest, PeerSubmitRequest,
     PeerTokenCreateRequest, PeerWatchRequest, PortAllocation, PrincipalWakeQuery,
     PrincipalWakeResponse, ProbeRequest, ProbeResult, PushResult, Queue, Queued, RateLimitPoint,
     Recipient, RemoteSubmitRequest, RemoteWatchRequest, RemoveEdgeQuery, RemoveQuery, RenewRequest,
@@ -255,6 +256,13 @@ impl Client {
     }
 
     // ---------- agents ----------
+
+    pub async fn agent_status(
+        &self,
+        query: &AgentStatusQuery,
+    ) -> Result<AgentStatusList, ClientError> {
+        self.get_json_query(&["v1", "agent-status"], query).await
+    }
 
     pub async fn list_agents(&self) -> Result<Vec<Agent>, ClientError> {
         self.get_json(&["v1", "agents"]).await

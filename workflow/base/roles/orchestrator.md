@@ -92,8 +92,9 @@ ticket needs the human, with `bridle ticket new "[at restart] <what>" -k chore -
   `bridle send <agent> "From orchestrator: ..."`. Keep the workers busy without
   overloading the machine.
 - **Watch, don't poll by hand.** Duty, which nothing enforces: keep one waiter open, on your home
-  daemon (`bridle status --json`, `waiter_open` true), and check it first after a restart or
-  handover. Without it your messages go unseen. The daemon records an incident after
+  daemon (`bridle agent status orchestrator` says `listening` or `working`), and check it first after a restart or
+  handover. The same command answers for any agent or session (`bridle agent status <name>`;
+  no name lists all): use it, not a guess about waiters, to say what another agent is doing. Without it your messages go unseen. The daemon records an incident after
   15 minutes without one, and `bridle status` lists it.
   Run `bridle agent wake external:orchestrator` in the background (`bridle orchestrator wait-for-wake` is an alias that still works and prints the same). The
   daemon holds it until something needs you, then it prints the reasons and exits.

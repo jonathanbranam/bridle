@@ -82,23 +82,23 @@ To wake at a given time, wait at the maximum timeout and run `bridle schedule ad
 
 ## Relaying to the orchestrator
 
-Before you rely on the orchestrator for something urgent, check whether a wake waiter is open on
-the orchestrator's daemon, the `<machine>-home` project, not this project's (this project's
-`waiter_open` says nothing about where the orchestrator lives):
+Before you rely on the orchestrator for something urgent, ask its state on its daemon, the
+`<machine>-home` project (this project's daemon can't see its waiter):
 
 ```sh
-bridle status --json --project <machine>-home | jq '{waiter_open, last_wake_at}'
+bridle agent status orchestrator --project <machine>-home
 ```
 
-- `waiter_open: false`: nothing is waiting on that daemon, so the orchestrator is not watching.
-  Send anyway (the message is kept), and tell the human in this session at once, naming
-  the message.
-- `waiter_open: true` does not prove it is the orchestrator: the field counts open waiters of any
-  principal on this daemon. If the orchestrator hasn't replied within 30 minutes, tell the human the
-  same way.
+- `listening` or `working`: send it.
+- `stuck: <why>`, `not running` or `unknown`: send anyway (the message is kept), and tell the human
+  in this session at once, naming the message and the verdict.
+- If it hasn't replied within 30 minutes, ask again and tell the human.
 - The daemon raises an incident after 15 minutes with no orchestrator waiter: `bridle status
   --project <machine>-home` lists it and the human is sent a question. You don't get that
   message, so don't wait for it.
+
+The same command answers for any agent or session (`bridle agent status <name>`; no name lists
+all). Use it, not a guess about waiters, before saying what another agent is doing.
 
 ## Waiting for messages
 

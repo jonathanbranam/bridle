@@ -13,6 +13,7 @@
 pub mod command;
 pub mod events;
 pub mod process;
+pub mod session_record;
 pub mod transcript;
 
 pub use command::{ClaudeCommand, Session};

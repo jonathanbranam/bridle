@@ -975,6 +975,10 @@ impl AgentManager {
         self.0.held.store(on, std::sync::atomic::Ordering::SeqCst);
     }
 
+    pub(crate) fn stall_after(&self) -> std::time::Duration {
+        self.0.config.stall_after
+    }
+
     pub fn held(&self) -> bool {
         self.0.held.load(std::sync::atomic::Ordering::SeqCst)
     }
@@ -3675,7 +3679,7 @@ const STOP_CHECK_MARKER_MAX_AGE: std::time::Duration = std::time::Duration::from
 /// Whether the `bridle stop-check` hook is running its check in the worktree
 /// at `cwd` (it writes the marker in the worktree's git dir; see
 /// `bridle/src/stop_check.rs`). That wait is silent but not a stall.
-fn stop_check_running(cwd: &str) -> bool {
+pub(crate) fn stop_check_running(cwd: &str) -> bool {
     let dot_git = std::path::Path::new(cwd).join(".git");
     let git_dir = match std::fs::read_to_string(&dot_git) {
         // A linked worktree: `.git` is a file, `gitdir: <path>`.
