@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- Orchestrator, advisor and aide sessions can no longer call `AskUserQuestion`, whose dialog stalled the session until someone at the terminal answered. Takes effect at each session's next start (br-ev5a).
+
 ## [0.8.4] - 2026-12-19
 
 ### Fixed

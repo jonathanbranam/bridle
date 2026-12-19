@@ -322,6 +322,9 @@ object). Kept on purpose: AskUserQuestion (the human's decision), Agent, SendMes
 Monitor and Bash background runs, the Cron tools and ScheduleWakeup (heartbeat), and
 `--remote-control` (no `disableRemoteControl`). Not `--tools`: these roles use too much of the set.
 
+Later reversal (br-ev5a, 2026-12-19, human-approved): AskUserQuestion is now denied for these
+sessions, because its dialog stalls them. They ask in the chat or with `bridle ticket ask`.
+
 Scratch check, Haiku, `-p`, the harness above, `--setting-sources project`, unrestricted tools, the
 manager prompt, one "OK" turn, $0.055 in all. Before is the old launch flags (no strict, no keys);
 after is the new set. It is a `-p` approximation: the live TUI also has AskUserQuestion and loads the
