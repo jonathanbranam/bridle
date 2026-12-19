@@ -2,9 +2,9 @@
 id = "br-abnq"
 title = "One command for any agent's status and context"
 kind = "feature"
-state = "claimed"
+state = "built"
 created_at = "2026-10-05T10:25:03.830Z"
-updated_at = "2026-12-19T15:12:12.872769Z"
+updated_at = "2026-12-19T15:42:18.463581Z"
 created_by = "external:orchestrator@nuc"
 watchers = [
     "external:orchestrator@nuc",
@@ -14,6 +14,14 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-19T14:41:08.973476Z"
+branch = "bridle/abnq"
+commit = "e4534b9b"
+summary = """
+Added `bridle agent status [<name>]` (GET /v1/agent-status): a verdict (working / listening / stuck: why / not running / unknown) and the evidence, for spawned agents, aide and advisor sessions, and the orchestrator. The diagnosis is in crates/bridle-daemon/src/diagnose.rs (session_verdict, agent_verdict) for br-446k to reuse. `bridle agents` also lists sessions (JSON unchanged); `bridle status` already did. aide.md and orchestrator.md use the command instead of waiter_open. Docs: docs/design/agent-host/agents.md "Diagnosis", cli.md, api.md.
+
+Verified by hand on Claude Code 2.1.353 in a throwaway tmux session, `~/.claude/sessions/<pid>.json`: `waiting` + waitingFor "permission prompt" (permission prompt) or "input needed" (question dialog); `shell` = turn over with a background shell; `idle`; `busy`; no file at the folder-trust dialog. So the Notification hook is not needed. The new contract test covers busy and idle only (waiting needs a terminal); only that test was run live.
+
+Choices to revisit if wrong: a waiter stopped with --stop reads as stuck; `idle` with an open waiter, or a waiter not from this session, reads as unknown; a daemon under 1 min old with no waiter is unknown. Daemons must upgrade to answer the command. Not tried against a live registered aide/advisor on a new daemon (tests use a fake record for the orchestrator path)."""
 ticket = "abnq"
 +++
 
@@ -49,3 +57,9 @@ readied by external:aide
 
 ### note · external:aide · 2026-12-19T14:46:03.857Z
 watching the task
+
+### note · agent:abnq · 2026-12-19T15:42:18.397Z
+built: e4534b9b (branch bridle/abnq)
+
+### note · agent:abnq · 2026-12-19T15:42:18.463Z
+done: bridle agent status [<name>] with shared diagnosis in diagnose.rs; waiting states verified on 2.1.353 (no blocker); just check exit 0, 2102 tests run, 2102 passed, 7 skipped; only the new contract test run live; e4534b9b
