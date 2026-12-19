@@ -4,7 +4,7 @@ title = "Deny AskUserQuestion in bridle's interactive sessions: its dialog stall
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-19T14:40:56.715Z"
-updated_at = "2026-12-19T15:12:09.782405Z"
+updated_at = "2026-12-19T15:22:27.225404Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -22,3 +22,6 @@ The human, 2026-12-19 (to aide), verbatim: "yes, approve these tickets. That's g
 
 ### note · external:aide · 2026-12-19T14:45:55.569Z
 readied by external:aide
+
+### note · agent:ev5a · 2026-12-19T15:22:27.225Z
+Change made in worktree (AskUserQuestion denied in LEAN, test, spike note, CHANGELOG), not yet committed. just check is running in the background; commit and report follow when it finishes.
