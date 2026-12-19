@@ -2,11 +2,14 @@
 id = "br-ev5a"
 title = "Deny AskUserQuestion in bridle's interactive sessions: its dialog stalls them"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-19T14:40:56.715Z"
-updated_at = "2026-12-19T14:57:06.577876Z"
+updated_at = "2026-12-19T15:12:09.782405Z"
 created_by = "external:aide"
-watchers = ["external:aide"]
+watchers = [
+    "external:aide",
+    "agent:ev5a",
+]
 ticket = "ev5a"
 +++
 

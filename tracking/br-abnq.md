@@ -2,14 +2,15 @@
 id = "br-abnq"
 title = "One command for any agent's status and context"
 kind = "feature"
-state = "planned"
+state = "claimed"
 created_at = "2026-10-05T10:25:03.830Z"
-updated_at = "2026-12-19T14:57:06.805408Z"
+updated_at = "2026-12-19T15:12:12.872769Z"
 created_by = "external:orchestrator@nuc"
 watchers = [
     "external:orchestrator@nuc",
     "external:advisor/product-manager",
     "external:aide",
+    "agent:abnq",
 ]
 priority = "high"
 priority_at = "2026-12-19T14:41:08.973476Z"
