@@ -159,3 +159,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-14T18:06:13.048386Z","queue":"reprioritized"}
 {"actor":"agent:nsgw","at":"2026-12-15T03:51:38.525394Z","from":"claimed","task":"br-nsgw","to":"built"}
 {"actor":"agent:manager-3","at":"2026-12-15T03:51:48.985996Z","from":"built","task":"br-nsgw","to":"integrated"}
+{"actor":"human","at":"2026-12-19T01:50:08.539Z","from":"","task":"br-efq5","to":"pending"}
