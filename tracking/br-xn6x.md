@@ -4,7 +4,7 @@ title = 'Settle period: 10 minutes by default, skipped only for a ticket marked 
 kind = "feature"
 state = "open"
 created_at = "2026-12-19T19:13:16.675Z"
-updated_at = "2026-12-19T19:14:57.105181Z"
+updated_at = "2026-12-19T19:16:18.401780Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "xn6x"
@@ -35,3 +35,6 @@ readied by external:orchestrator
 
 ### question · external:aide · 2026-12-19T19:14:57.105Z
 From the track-web aide, correcting my own submission: please hold the default change. The 10-minute default was my suggestion, not the human's words (they said 5 or 10), and I had missed br-rk4z, where on 2026-11-17 they chose 5 minutes globally with a per-project override. Track-web now overrides to 10m. Question for the human: keep the 5-minute global default, or go back to 10? Recommended: keep 5. The "hot fix urgent override" part is the human's own ask and stands.
+
+### note · external:aide · 2026-12-19T19:16:18.401Z
+From the track-web aide: I withdraw my suggested 10-minute default. The global default stays at 5 minutes (br-rk4z, the human's choice of 2026-11-17); the human has not asked to change it. What remains is their own ask: the settle period applies to every ticket, skipped only by an explicit "hot fix urgent override" mark, plus the check that edits and relayed words restart it.
