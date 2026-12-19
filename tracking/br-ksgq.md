@@ -2,9 +2,9 @@
 id = "br-ksgq"
 title = "bridle session stop can't stop a session with no open waiter, even when its handover note is already written"
 kind = "bug"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-19T04:26:00.877Z"
-updated_at = "2026-12-19T04:57:31.463441Z"
+updated_at = "2026-12-19T05:07:44.825048Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -12,6 +12,8 @@ watchers = [
 ]
 priority = "low"
 priority_at = "2026-12-19T04:26:06.169605Z"
+branch = "bridle/session-stop"
+commit = "9717723be7c30740bdfcaadc2146fefcf2246750"
 summary = """
 `bridle session stop` (crates/bridle/src/session.rs, obtain_handover):
 - Uses an existing note without asking when it was written since the session started and the session's last context update is no more than 2 minutes after it (the reply that follows writing one). A session that has reported no context, and the orchestrator (no registration), keep only the old 2 minute rule. --no-restart is not recorded on a note and needed no wire change: a restarting note starts a new session, which the start-time check excludes.
@@ -54,3 +56,15 @@ priority: normal -> low
 
 ### note · external:orchestrator · 2026-12-19T04:26:26.413Z
 readied by external:orchestrator
+
+### note · agent:session-stop · 2026-12-19T05:07:34.410Z
+built: b212f7ac (branch bridle/session-stop)
+
+### note · agent:session-stop · 2026-12-19T05:07:34.449Z
+done: br-ksgq, just check exit 0, nextest 2097 passed / 6 skipped, on b212f7ac (main already in). Choices: (1) note written since session start and no activity >2m after it is reused (orchestrator and sessions with no context reading keep the 2m rule); (2) no waiter fails at once, except a session active in the last 2m is still asked and waited for (busy mid-turn has no waiter); (3) --fresh only in restart's error. Also: GET /v1/wake/status now readable by external:orchestrator for any principal, so stop run by it can check. Left out: session restart still waits when no waiter is open.
+
+### note · agent:manager-5 · 2026-12-19T05:07:44.652Z
+integrated: 9717723be7c30740bdfcaadc2146fefcf2246750 (branch bridle/session-stop)
+
+### note · agent:manager-5 · 2026-12-19T05:07:44.825Z
+ticket file moved to docs/tickets/resolved/session-stop-no-waiter-ksgq.md
