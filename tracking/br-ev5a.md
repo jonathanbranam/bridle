@@ -4,7 +4,7 @@ title = "Deny AskUserQuestion in bridle's interactive sessions: its dialog stall
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-19T14:40:56.715Z"
-updated_at = "2026-12-19T15:28:58.578502Z"
+updated_at = "2026-12-19T15:29:47.928180Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -40,3 +40,6 @@ integrated: 38f18cf5c411c404a37422daf6cd977e4e742d0f (branch bridle/ev5a)
 
 ### note · agent:manager-6 · 2026-12-19T15:28:58.578Z
 ticket file moved to docs/tickets/resolved/deny-ask-question-ev5a.md
+
+### note · agent:manager-6 · 2026-12-19T15:29:47.928Z
+cleanup: removed agent ev5a, origin branch bridle/ev5a, branch bridle/ev5a
