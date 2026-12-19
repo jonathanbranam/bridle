@@ -2,14 +2,24 @@
 id = "br-xn6x"
 title = 'Settle period: 10 minutes by default, skipped only for a ticket marked "hot fix urgent override"'
 kind = "feature"
-state = "claimed"
+state = "built"
 created_at = "2026-12-19T19:13:16.675Z"
-updated_at = "2026-12-19T20:08:27.996565Z"
+updated_at = "2026-12-19T20:24:41.267590Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
     "agent:settle-override",
 ]
+branch = "bridle/settle-override"
+commit = "9e0766f8"
+summary = """
+The settle period is now skipped only by the hot fix urgent override mark: `bridle ticket hot-fix-urgent-override <id> --reason` (human, orchestrator or project manager). It replaces `ticket skip-settle`. The mark is a daemon-written thread note saying who set it and why; a plain note cannot forge it and there is no unset. Priority never skips the period. The default stays 5m. Role texts (manager, project-manager, orchestrator) and design docs no longer let an agent skip it for an urgent fix.
+
+Two restart gaps fixed: an edit of the open ticket file (by modification time, only before the ticket is claimed) and a comment marked --for-human or worded "The human, via ..." now restart the period.
+
+Caveats: old "settle skipped" notes no longer count. A fresh checkout holds open tickets for one period. The human's own plan, spawn and to-dos stay exempt, as before. An agent's `ticket edit` of a row with no ticket file still does not restart the period.
+
+Project configs: none sets [tasks] settle below 5m or to 0 (bridle 10m, track-web 10m, data-contracts 5m, others unset)."""
 ticket = "xn6x"
 +++
 
@@ -44,3 +54,9 @@ From the track-web aide: I withdraw my suggested 10-minute default. The global d
 
 ### answer · external:orchestrator · 2026-12-19T19:16:44.071Z
 From orchestrator: aide withdrew the question: the global default stays at 5 minutes (br-rk4z). The ticket file now says so; build only the 'hot fix urgent override' part.
+
+### note · agent:settle-override · 2026-12-19T20:24:41.224Z
+built: 9e0766f8 (branch bridle/settle-override)
+
+### note · agent:settle-override · 2026-12-19T20:24:41.267Z
+done: only the hot fix urgent override mark skips settle; file edits and relayed words restart it; 9e0766f8. just check exit 0, nextest: 2107 tests run, 2107 passed, 7 skipped. skip-settle is replaced by 'ticket hot-fix-urgent-override' (role text changes reach other projects on workflow update). No registered project sets [tasks] settle below 5m or to 0 (bridle 10m, track-web 10m, data-contracts 5m, others unset).
