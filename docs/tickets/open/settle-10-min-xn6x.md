@@ -1,6 +1,6 @@
 ---
 id: br-xn6x
-title: "Settle period: 10 minutes by default, skipped only for a ticket marked \"hot fix urgent override\""
+title: Settle period skipped only for a ticket marked hot fix urgent override
 kind: feature
 created: 2026-12-19
 created_by: agent:project-manager-1
