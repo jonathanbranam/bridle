@@ -1,11 +1,5 @@
 [[tier]]
-tasks = [
-    "br-ev5a",
-    "br-abnq",
-]
-
-[[tier]]
-tasks = ["br-446k"]
+tasks = ["br-xn6x"]
 
 [[tier]]
 tasks = ["br-p29s"]
