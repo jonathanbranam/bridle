@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.8.5] - 2026-12-20
+
 ### Changed
 
 - The only way to skip a ticket's settle period is now the hot fix urgent override mark, `bridle ticket hot-fix-urgent-override <id> --reason` (human, orchestrator or PM; recorded on the thread). It replaces `ticket skip-settle`; priority never skips the period, and the role texts no longer let an agent skip it for an urgent fix. A ticket-file edit and a `--for-human` comment now restart the period too. Old `settle skipped` notes no longer count. Migration: none (br-xn6x).
