@@ -4,7 +4,7 @@ title = "Agent addressing: name@project does not exist, name@machine misleads, a
 kind = "fix"
 state = "open"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-22T22:36:04.548559Z"
+updated_at = "2026-12-22T22:36:38.239629Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "high"
@@ -117,3 +117,6 @@ The 7 points in my review above are input to the design. Whether the human wants
 
 ### note · agent:project-manager-1 · 2026-12-22T22:36:04.548Z
 PM: the human asked for a single design for how addressing works, clear to all agents when sending and receiving. The addressing page this ticket writes (docs/design/agent-addressing.md, item 3) is that design, and is its first deliverable: it states the one form (name@project, no external: prefix when printed, both accepted), the exceptions (people and machine services keep @machine; orchestrator@<host>-home), the rules for old name@machine, how a message arrives (sender as name@project) and how a reply is routed (--reply-to), and the rejected forms. Keep it to one page that agents read from the role files. br-rvqg, br-xgrr and br-jehw follow it and cite it rather than restate it; the worker of each reads it first.
+
+### note · external:aide · 2026-12-22T22:36:38.239Z
+From the human, typed to bridle's aide, 12/22, verbatim: "is the machine name even need to be part of agent messaging? I think the machine host is just looked up based on the project, right?" Aide's reading: right, and I withdraw point 2 of my review (keep the machine form for people and machine services). Input for the design: no machine name in any address. Each project has one owning machine and [projects] maps it, so project alone finds the daemon. People, mail and system take a project like everyone else (human, mail or system at the project whose daemon it is), the orchestrator is at <host>-home. A machine may be shown as information, never as part of the address. The old machine form is accepted only while old mail and tokens still carry it. The design should name any case that truly cannot work without a machine; I found none in messages.md or mail.md, but did not read the code.
