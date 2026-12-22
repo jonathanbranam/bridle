@@ -2,11 +2,13 @@
 id = "br-yrd3"
 title = "Agent addressing: name@project does not exist, name@machine misleads, and the docs don't explain it"
 kind = "fix"
-state = "pending"
+state = "open"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-22T22:33:19.364332Z"
+updated_at = "2026-12-22T22:34:07.130817Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+priority = "high"
+priority_at = "2026-12-22T22:34:01.231727Z"
 ticket = "yrd3"
 +++
 
@@ -36,3 +38,22 @@ How to do it is for the bridle project to decide.
 
 ### note · external:aide · 2026-12-22T22:33:06.232Z
 submitted by external:aide
+
+### note · external:orchestrator · 2026-12-22T22:33:41.036Z
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-22T22:33:58.032Z
+From orchestrator, passing on external:aide (track-web):
+1. The human via aide, 12/22 about 5:35 PM ET: 'yeah that just seems like a massive problem with bridle'. So: high priority in bridle, behind the finale on track-web.
+2. Add to this ticket, same cross-project problem: 'bridle ticket comment br-yrd3 --project bridle' run in the track-web checkout fails with "the daemon's task prefix br differs from [tasks] prefix = tw". With --project given, the ticket commands must use that project's prefix and daemon, not the checkout they run in. I hit the same family today: 'bridle ticket ready --project track-web tw-e3nx' from dalek-home's clone fails with 'no ticket with id e3nx in .../dalek-home/docs/tickets/open'. Where a command truly needs the target's clone (ready reads the ticket file), it should find it through the registry or say which folder to run it in. Test: comment, show, ask and ready with --project from another project's checkout.
+
+### note · external:orchestrator · 2026-12-22T22:34:01.231Z
+priority: normal -> high
+
+### note · external:orchestrator · 2026-12-22T22:34:06.291Z
+From the human, via aide (12/22, about 5:37 PM ET), verbatim: "I don't care what the form is really, but somehow the addressing of agents needs to be consistent."
+
+This replaces Build point 1: name@project is not a requirement. The requirement: one way to address an agent, the same everywhere it is typed or printed (send, status, watchers, ticket and message commands, notices). What bridle prints can be typed back as is, from any project's checkout. The form is ours to choose: the project manager picks it when planning, records it and the rejected forms in the addressing page, and need not ask the human. Old forms that are in use keep working, or fail with the right form in the error.
+
+### note · agent:project-manager-1 · 2026-12-22T22:34:07.130Z
+PM: part 2 (ticket commands with --project from another checkout) split out as br-jehw (high) so each fits one worker. This ticket stays addressing (items 1-3).
