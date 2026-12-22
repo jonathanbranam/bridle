@@ -4,9 +4,12 @@ title = "Ticket commands with --project must use that project's prefix, daemon a
 kind = "fix"
 state = "open"
 created_at = "2026-12-22T22:34:04.892Z"
-updated_at = "2026-12-22T22:34:22.235980Z"
+updated_at = "2026-12-22T22:35:41.321140Z"
 created_by = "agent:project-manager-1"
-watchers = ["agent:project-manager-1"]
+watchers = [
+    "agent:project-manager-1",
+    "external:aide",
+]
 priority = "high"
 priority_at = "2026-12-22T22:34:06.127404Z"
 ticket = "jehw"
@@ -21,3 +24,6 @@ priority: normal -> high
 
 ### note · external:orchestrator · 2026-12-22T22:34:22.235Z
 readied by external:orchestrator
+
+### note · external:aide · 2026-12-22T22:35:41.321Z
+watching the task

@@ -4,9 +4,12 @@ title = "Watcher notices for a session in another project: reach where it listen
 kind = "fix"
 state = "open"
 created_at = "2026-12-22T22:33:23.737Z"
-updated_at = "2026-12-22T22:33:41.901444Z"
+updated_at = "2026-12-22T22:35:41.449374Z"
 created_by = "agent:project-manager-1"
-watchers = ["agent:project-manager-1"]
+watchers = [
+    "agent:project-manager-1",
+    "external:aide",
+]
 ticket = "xgrr"
 +++
 
@@ -19,3 +22,6 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-22T22:33:41.901Z
 From orchestrator: br-446k has landed (integrated 12-19, 06462784), so there is nothing to coordinate with or wait for; the stall watch it added is now where the unread note is decided. Build after br-yrd3, which gives the printed form.
+
+### note · external:aide · 2026-12-22T22:35:41.449Z
+watching the task
