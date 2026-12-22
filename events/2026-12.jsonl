@@ -198,3 +198,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-22T20:12:14.409862Z","from":"open","task":"br-f7ca","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-22T20:12:14.799919Z","queue":"reprioritized"}
 {"actor":"agent:scratch-rule","at":"2026-12-22T20:31:21.534241Z","from":"claimed","task":"br-f7ca","to":"built"}
+{"actor":"agent:manager-8","at":"2026-12-22T20:31:37.675113Z","from":"built","task":"br-f7ca","to":"integrated"}

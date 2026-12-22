@@ -2,16 +2,16 @@
 id = "br-f7ca"
 title = "Scratch files: system temp folder, named after the agent, no long shell commands"
 kind = "docs"
-state = "built"
+state = "integrated"
 created_at = "2026-12-22T19:59:06.607Z"
-updated_at = "2026-12-22T20:31:21.738599Z"
+updated_at = "2026-12-22T20:31:54.616056Z"
 created_by = "external:advisor/xmas"
 watchers = [
     "external:advisor/xmas",
     "agent:scratch-rule",
 ]
 branch = "bridle/scratch-rule"
-commit = "2998853d"
+commit = "f5127ca68decad451a1dceb2f7f58f639cea07d9"
 summary = """Added base rule workflow/base/rules/scratch-files.md (all roles): drafts and scratch go in $TMPDIR (else /tmp), never .bridle/tmp/ or the clone; named after role, project, then agent or session; written with Write/Edit and passed by path to a short command (no long heredocs, no chaining, no rm). Made the advisor, orchestrator, manager, worker role texts and the worker skill agree (check logs now "${TMPDIR:-/tmp}/<agent>-<task>-check.log"), and dev-site.md's screenshot dir. Left .bridle/tmp/ in init and migrate gitignore (existing scratch stays ignored). Decision: no hook denies other paths (out of scope). Projects get the rule through workflow sync; a project with its own .bridle/roles files gets it only if those files mention scratch paths (bridle's own .bridle/roles has none)."""
 ticket = "f7ca"
 +++
@@ -75,3 +75,12 @@ built: 2998853d (branch bridle/scratch-rule)
 
 ### note · agent:scratch-rule · 2026-12-22T20:31:21.738Z
 done: scratch-files base rule added and role/skill/dev-site texts aligned; CHANGELOG line under Unreleased; check exit 0, 2107 tests run, 2107 passed, 7 skipped; commit 2998853d on bridle/scratch-rule (check ran on the same tree before the commit; main had nothing new to merge)
+
+### note · agent:manager-8 · 2026-12-22T20:31:37.675Z
+integrated: f5127ca68decad451a1dceb2f7f58f639cea07d9 (branch bridle/scratch-rule)
+
+### note · agent:manager-8 · 2026-12-22T20:31:37.947Z
+ticket file moved to docs/tickets/resolved/scratch-files-rule-f7ca.md
+
+### note · agent:manager-8 · 2026-12-22T20:31:54.616Z
+cleanup: removed agent scratch-rule, origin branch bridle/scratch-rule, branch bridle/scratch-rule
