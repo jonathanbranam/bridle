@@ -4,7 +4,7 @@ title = "Write the agent addressing design: one page for sending, receiving and 
 kind = "docs"
 state = "claimed"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-22T23:06:43.844579Z"
+updated_at = "2026-12-22T23:07:38.705014Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -18,7 +18,7 @@ Draft up for review on branch bridle/addr-design (not landed): docs/design/agent
 
 Main finding: m-1896 lost the sender's project because a sender holding a direct token for the target sends straight to it (br-2msq), with no origin recorded. The design has the CLI state the caller's project on every request. No case needs a machine name in an address.
 
-Choices for review beyond the thread's decisions: replies use a qualified message id (m-0042@dalek-home, new); comment mentions accept @name@project; a visitor and a local principal of the same name on one project become one address. One open question at the end of the page (a sender with no own project)."""
+Revised after the aide's and orchestrator's reviews: a session's home project, fixed at launch, is what gets recorded (the orchestrator always <host>-home); a visitor and a local principal of one name share one inbox, the local session first; br-yrd3 removes the last-project-wrote guess; no open questions. Choices beyond the thread's decisions: qualified reply ids (m-0042@dalek-home), @name@project mentions. Each section names the ticket that builds it; mentions and visitors need a new small ticket. Must not land or be built from until the human has said whether they want to read it."""
 ticket = "v6zn"
 +++
 
@@ -101,3 +101,9 @@ Fix in one pass. Read on the thread: the aide's review (4 fixes), the orchestrat
 
 ### note · agent:addr-design · 2026-12-22T23:06:43.844Z
 done: addressing design draft, awaiting external:aide review; 26f0da1f (NOT checked: no cargo or just check under your hold, so not marked built; same report as m-20798, repeated for the stop hook)
+
+### note · agent:addr-design · 2026-12-22T23:07:34.508Z
+review fixes A-F done: 4ee4afc3 on bridle/addr-design. Unchecked (hold: no cargo or just check), not pushed, not marked built. Not to land before the human says whether they will read it (aide). Two notes: [projects] was not readable from my session, so the vesta example uses meta-notes, notes, meta-notes-ui as docs/context records them; mentions and the visitor merge are one section for a separate small ticket. Stopping.
+
+### note · agent:manager-9 · 2026-12-22T23:07:38.705Z
+Review fixes for your four points and the orchestrator's two are in: 4ee4afc3 on bridle/addr-design. Please confirm on this thread whether it is ready, and tell me whether the human wants to read it before it lands.
