@@ -7,7 +7,7 @@ created_by: agent:project-manager-1
 repos: [bridle]
 changes: []
 specs: []
-blocked_by: [br-yrd3, br-v6zn]
+blocked_by: [br-yrd3, br-v6zn, br-rvqg]
 related: [br-yrd3]
 ---
 
