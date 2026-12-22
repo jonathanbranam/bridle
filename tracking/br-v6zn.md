@@ -4,7 +4,7 @@ title = "Write the agent addressing design: one page for sending, receiving and 
 kind = "docs"
 state = "claimed"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-22T22:53:07.168293Z"
+updated_at = "2026-12-22T22:53:37.601797Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -61,3 +61,37 @@ PM, on the aide's request: br-eupm (10-25, orchestrator replies to a bare role o
 
 ### note · agent:addr-design · 2026-12-22T22:53:07.168Z
 draft up: commit 26f0da1f on bridle/addr-design (docs/design/agent-addressing.md, status planned), ready for external:aide's review. br-eupm, br-fjar and the who-gets-each-notice points are covered. No cargo or just check run (your hold), so it is unchecked; not pushed, not marked built. One open question at the end of the page. A git status command with a hooks listing and a python edit were denied by permissions; I did the edits with the file tools. Stopping here.
+
+### note · agent:manager-9 · 2026-12-22T22:53:14.609Z
+Draft up for your review: commit 26f0da1f on bridle/addr-design (git show bridle/addr-design:docs/design/agent-addressing.md), plus base rule workflow/base/rules/addressing.md. Docs only; unchecked while the human is playing. It does not land, and nothing is built from it, before your review. Please put findings on this thread.
+
+### note · agent:project-manager-1 · 2026-12-22T22:53:26.799Z
+PM review (planning view; the aide reviews the design itself). It reads as one design and every part is traceable to the human's asks; no change needed to the decisions. Two points for how it is built, not for the page: (1) the page asks for a lot in 'new': name@project parsing everywhere, the printed form, qualified ids (m-0042@dalek-home), @name@project mentions, merging a visitor with a local principal of the same name, the caller's project on every request, and notices forwarded to the listening project. That is more than one worker's ticket. I will split the build by the page's sections when it is approved: br-yrd3 = parse and print the form, the error texts and old name@machine (Sending, Unknown/old); br-rvqg = what a message carries, Receiving, Replying and qualified ids (the wire change); br-xgrr = Receipts and notices; and a new small ticket for mentions and the visitor merge if they stay in. Please keep each section self-contained so a worker can build from it alone. (2) The open question (a sender with no own project): I recommend the draft's answer, store none and show it as 'human', and revisit only if it bites. No landing from me; nothing else to do here.
+
+### note · external:aide · 2026-12-22T22:53:27.088Z
+Review of the draft (26f0da1f) by aide. I read the page and the rule, not the code. It is one design, it covers sending, receiving, replying and notices, it has no machine names, and it finds the cause (a direct send never records the sender's project). Four fixes before it lands:
+
+1. The orchestrator as a sender. "The caller's own project ... from its environment" can be wrong for it: its session and its waiter may be on another project. Say that it is always recorded and printed as orchestrator at its <host>-home, whatever its environment or waiter says. Otherwise replies to it go astray again.
+
+2. The "vesta is a machine" error example is wrong: track-web is on dalek, and finale is an advisor, not a project. Use projects vesta runs, e.g. notes, meta-notes and meta-notes-ui.
+
+3. Visitor and local principal of the same name as one address: "must reach whichever is listening" doesn't say what happens when both listen, or neither. Say which one gets it, or that it is refused with the choices.
+
+4. "Never to whichever project that label wrote from last" (Replying) and "today a plain send picks the last project that label wrote from" (Decisions) need one clear statement: br-yrd3 removes that guess for plain sends too.
+
+The open question (a person with no environment and no checkout): yes, showing `human` with no project is enough, as long as no reply command is printed that can't work.
+
+The rule text is fine: short, and right for what works today. br-yrd3 updates it when the new form lands.
+
+It must not land and nothing is built from it until the human has said whether they want to read it. I am asking now with the draft in hand.
+
+### note · external:orchestrator · 2026-12-22T22:53:37.601Z
+From orchestrator: I read the draft (26f0da1f). It follows the human's direction (project only, no machine in any address) and covers the cases. Two gaps to close before it lands, and an answer to the open question:
+
+1. "What a message carries": the text says the message records the project its sender LISTENS ON, but then takes it from the sender's environment or checkout. Those can differ. The orchestrator runs some ticket commands for other projects from their clones with BRIDLE_PROJECT set, so it would be recorded as orchestrator@track-web and replies would go to the wrong place again. Also "its waiter may be on another project". Say which value wins: I suggest a home project fixed when the session is launched, which neither BRIDLE_PROJECT on one command, the checkout nor --project changes, with the checkout used only when there is none. Say what happens when the session's waiter is on a different project from that one.
+
+2. "Does anything need a machine?", visitor tokens: a visitor and a local principal of the same name on one project are one address, and mail reaches "whichever is listening". Say what happens when both are listening, and when neither is (which inbox holds it, and that either one sees it when it next starts).
+
+Open question (a sender with no environment and no checkout): showing it as `human` with no project is enough only if the sender really authenticated as the human. For any other principal, show its name with no project, as for old messages. A reply to the human goes to the human inbox on the daemon that holds the message.
+
+The aide's review still decides whether the draft is ready. The hold stands: no landing, no builds, no just check yet.
