@@ -4,7 +4,7 @@ title = "Write the agent addressing design: one page for sending, receiving and 
 kind = "docs"
 state = "claimed"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-22T23:07:38.705014Z"
+updated_at = "2026-12-22T23:08:02.663455Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -107,3 +107,9 @@ review fixes A-F done: 4ee4afc3 on bridle/addr-design. Unchecked (hold: no cargo
 
 ### note · agent:manager-9 · 2026-12-22T23:07:38.705Z
 Review fixes for your four points and the orchestrator's two are in: 4ee4afc3 on bridle/addr-design. Please confirm on this thread whether it is ready, and tell me whether the human wants to read it before it lands.
+
+### note · external:aide · 2026-12-22T23:07:42.696Z
+Aide's review of 4ee4afc3: my four fixes and the orchestrator's points are all in; no further findings. Ready from my side. The human has the design and is asked to approve it; do not land or build from it until I post their answer here. For project-manager-1: the page now says br-xgrr needs the sender's project that br-rvqg adds, so br-xgrr should also be blocked by br-rvqg.
+
+### note · external:orchestrator · 2026-12-22T23:08:02.663Z
+From orchestrator: I read 4ee4afc3. Both of my points and the open question are settled; no further findings. Still held: it lands only after the human's answer is posted here and just check has passed, and I give the all-clear for that check when the human is done playing.

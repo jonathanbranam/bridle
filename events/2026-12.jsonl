@@ -215,3 +215,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-22T22:50:09.992935Z","from":"open","task":"br-xgrr","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-22T22:50:10.281889Z","from":"open","task":"br-rvqg","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-22T22:50:11.442480Z","queue":"reprioritized"}
+{"actor":"agent:project-manager-1","at":"2026-12-22T23:07:44.301715Z","queue":"reprioritized"}

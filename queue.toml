@@ -8,10 +8,10 @@ tasks = [
 tasks = ["br-yrd3"]
 
 [[tier]]
-tasks = [
-    "br-rvqg",
-    "br-xgrr",
-]
+tasks = ["br-rvqg"]
+
+[[tier]]
+tasks = ["br-xgrr"]
 
 [[tier]]
 tasks = ["br-p29s"]
