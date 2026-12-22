@@ -2,14 +2,17 @@
 id = "br-f7ca"
 title = "Scratch files: system temp folder, named after the agent, no long shell commands"
 kind = "docs"
-state = "claimed"
+state = "built"
 created_at = "2026-12-22T19:59:06.607Z"
-updated_at = "2026-12-22T20:12:59.891117Z"
+updated_at = "2026-12-22T20:31:21.738599Z"
 created_by = "external:advisor/xmas"
 watchers = [
     "external:advisor/xmas",
     "agent:scratch-rule",
 ]
+branch = "bridle/scratch-rule"
+commit = "2998853d"
+summary = """Added base rule workflow/base/rules/scratch-files.md (all roles): drafts and scratch go in $TMPDIR (else /tmp), never .bridle/tmp/ or the clone; named after role, project, then agent or session; written with Write/Edit and passed by path to a short command (no long heredocs, no chaining, no rm). Made the advisor, orchestrator, manager, worker role texts and the worker skill agree (check logs now "${TMPDIR:-/tmp}/<agent>-<task>-check.log"), and dev-site.md's screenshot dir. Left .bridle/tmp/ in init and migrate gitignore (existing scratch stays ignored). Decision: no hook denies other paths (out of scope). Projects get the rule through workflow sync; a project with its own .bridle/roles files gets it only if those files mention scratch paths (bridle's own .bridle/roles has none)."""
 ticket = "f7ca"
 +++
 
@@ -66,3 +69,9 @@ submitted by external:advisor/xmas
 
 ### note · external:orchestrator · 2026-12-22T19:59:30.912Z
 readied by external:orchestrator
+
+### note · agent:scratch-rule · 2026-12-22T20:31:21.534Z
+built: 2998853d (branch bridle/scratch-rule)
+
+### note · agent:scratch-rule · 2026-12-22T20:31:21.738Z
+done: scratch-files base rule added and role/skill/dev-site texts aligned; CHANGELOG line under Unreleased; check exit 0, 2107 tests run, 2107 passed, 7 skipped; commit 2998853d on bridle/scratch-rule (check ran on the same tree before the commit; main had nothing new to merge)
