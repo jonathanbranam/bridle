@@ -4,10 +4,13 @@ title = "Agent addressing: name@project does not exist, name@machine misleads, a
 kind = "fix"
 state = "pending"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-22T22:33:06.232878Z"
+updated_at = "2026-12-22T22:33:19.364332Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+ticket = "yrd3"
 +++
+
+docs/tickets/open/agent-addressing-yrd3.md
 
 submitted by external:aide
 
