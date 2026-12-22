@@ -2,9 +2,9 @@
 id = "br-yrd3"
 title = "Agent addressing: name@project does not exist, name@machine misleads, and the docs don't explain it"
 kind = "fix"
-state = "open"
+state = "planned"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-22T22:36:38.239629Z"
+updated_at = "2026-12-22T22:50:09.755268Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "high"

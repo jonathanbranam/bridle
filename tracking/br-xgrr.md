@@ -2,9 +2,9 @@
 id = "br-xgrr"
 title = "Watcher notices for a session in another project: reach where it listens, or say where"
 kind = "fix"
-state = "open"
+state = "planned"
 created_at = "2026-12-22T22:33:23.737Z"
-updated_at = "2026-12-22T22:35:41.449374Z"
+updated_at = "2026-12-22T22:50:09.992935Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",

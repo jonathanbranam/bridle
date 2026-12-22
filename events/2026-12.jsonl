@@ -209,3 +209,7 @@
 {"actor":"external:orchestrator","at":"2026-12-22T22:34:52.417750Z","from":"pending","task":"br-rvqg","to":"open"}
 {"actor":"human","at":"2026-12-22T22:36:31.809Z","from":"","task":"br-v6zn","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-12-22T22:37:01.665750Z","from":"pending","task":"br-v6zn","to":"open"}
+{"actor":"agent:project-manager-1","at":"2026-12-22T22:50:07.806311Z","from":"open","task":"br-v6zn","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-22T22:50:08.063139Z","from":"open","task":"br-jehw","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-22T22:50:09.755268Z","from":"open","task":"br-yrd3","to":"planned"}
+{"actor":"agent:project-manager-1","at":"2026-12-22T22:50:09.992935Z","from":"open","task":"br-xgrr","to":"planned"}

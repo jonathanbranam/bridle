@@ -2,9 +2,9 @@
 id = "br-jehw"
 title = "Ticket commands with --project must use that project's prefix, daemon and clone, not the checkout they run in"
 kind = "fix"
-state = "open"
+state = "planned"
 created_at = "2026-12-22T22:34:04.892Z"
-updated_at = "2026-12-22T22:35:41.321140Z"
+updated_at = "2026-12-22T22:50:08.063139Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
