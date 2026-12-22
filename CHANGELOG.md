@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Internal
+
+- Scratch files go in the system temp folder (`$TMPDIR`, else `/tmp`), named after the agent, never in `.bridle/tmp/` or the clone; new base rule `scratch-files`, and the role and skill texts that said otherwise (including check logs) now agree. Projects get it through the normal workflow sync; no project files change (br-f7ca).
+
 ## [0.8.5] - 2026-12-20
 
 ### Changed

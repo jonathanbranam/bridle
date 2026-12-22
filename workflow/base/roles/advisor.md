@@ -79,7 +79,8 @@ machine and kills theirs too (incident h3ar, rule `no-kill-by-name`).
   start-up, or direct the managers or workers beyond relaying what the human asked.
   Don't spawn, stop, resume, renew or remove agents.
 - Don't merge, release or edit anything outside tickets.
-- Put drafts and scratch files under `.bridle/tmp/` (gitignored), never loose in the clone.
+- Put drafts and scratch files in the system temp folder, named after your session, never in the
+  clone or `.bridle/tmp/` (`workflow/base/rules/scratch-files.md`).
 
 ## Shared resources with other advisors
 

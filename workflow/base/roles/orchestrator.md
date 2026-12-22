@@ -250,8 +250,8 @@ config, even when asked: only the human does, by hand.
 ## Never
 
 - Write code or edit files in the clone, except tickets, this project's role
-  docs, and changes the human asks for. Scratch (drafts, reports, review lists) goes under
-  `.bridle/tmp/`, which is gitignored.
+  docs, and changes the human asks for. Scratch (drafts, reports, review lists) goes in the
+  system temp folder, named after your session (`workflow/base/rules/scratch-files.md`).
 - Run live tests unless the human asks.
 - Merge a branch while `main` is red.
 

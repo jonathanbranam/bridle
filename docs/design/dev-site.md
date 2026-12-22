@@ -111,7 +111,8 @@ the fixture is shipped with the same bridle binary as the gateway, so it can't b
 
 - **Tool: `playwright-cli`** (global, 0.1.25, installed here; outside a Node project use it, with no install and no hunting for `playwright-core` or a whole-disk `find`, rule `no-whole-disk-search`; a Node project may have its own `npx playwright`; track-web's CLAUDE.md uses it): `open <url>`, log
   in with the printed login, click, `snapshot` to read the page, `screenshot --filename=` to
-  `/tmp/<task-id>-verify/`, never the repo. A project with another browser tool names it in
+  `${TMPDIR:-/tmp}/<agent>-<task-id>-verify/` (the system temp folder, named after the agent, rule
+  `scratch-files`), never the repo. A project with another browser tool names it in
   its CLAUDE.md. No role change is needed: the base worker allows plain `Bash`, which covers
   `playwright-cli` (br-4bhp; a project that narrows its worker to `Bash(...)` patterns must add
   `Bash(playwright-cli *)`). Screenshots at about 390px and 1280px go to
