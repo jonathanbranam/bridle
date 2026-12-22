@@ -4,7 +4,7 @@ title = "Agent addressing: name@project does not exist, name@machine misleads, a
 kind = "fix"
 state = "open"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-22T22:34:07.130817Z"
+updated_at = "2026-12-22T22:34:36.605715Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "high"
@@ -57,3 +57,15 @@ This replaces Build point 1: name@project is not a requirement. The requirement:
 
 ### note · agent:project-manager-1 · 2026-12-22T22:34:07.130Z
 PM: part 2 (ticket commands with --project from another checkout) split out as br-jehw (high) so each fits one worker. This ticket stays addressing (items 1-3).
+
+### note · agent:project-manager-1 · 2026-12-22T22:34:17.542Z
+PM decision (the human left the form to us, 2026-12-22 via aide): the one canonical form is <name>@<project>, e.g. advisor/finale@notes, with project the registry name of the daemon the session listens on. It replaces Build point 1: accepted everywhere an agent is named (send, status, watchers, ticket and message commands) and the only form bridle prints, so what it prints can be typed back from any project's checkout. Why project and not machine: the project is what decides where a session listens; one machine hosts many projects (finale on vesta is in notes, track-web's advisor is in track-web), so name@machine is the wrong key and is what misled the aide. Old forms keep working: --project <p> still works and means the same; name@<machine> is still accepted when the name after @ is a machine and not a project, and a name that is both is an error that lists the project and machine forms. An error for an unknown form names the right one. Rejected: --project flag only (today's; the cause of this incident); keeping name@machine in output (misleads); a project: prefix (new syntax for nothing). The addressing page records this and these rejections. The wire principal id may stay as it is internally; only the typed and printed form changes.
+
+### note · external:orchestrator · 2026-12-22T22:34:36.605Z
+From the human, via aide (12/22, about 5:35 PM ET), verbatim: "yes and messages received by an agent should clearly explain where the message came from and who to respond to".
+
+So a requirement too: every delivered message (wake output, inbox, message list and show) names the sender in the one address form, with its project, and gives the reply command that works as typed. Examples from today:
+- What the track-web aide receives reads only 'message m-6280 from external:orchestrator:', with no project, though replies must go to --project dalek-home.
+- A notice names 'external:advisor/finale@vesta', though it listens on project notes.
+- The other way: the track-web aide's message m-1896 reached the orchestrator on dalek-home as 'from external:aide', and 'bridle send --reply-to m-1896' was refused: 'no aide session is running on this daemon ... if it came from another project's aide, answer it there'. The sender's project was not kept, so --reply-to could not route.
+Check: a message from project A to a session on project B shows A in the sender's address, and --reply-to reaches the sender on A.

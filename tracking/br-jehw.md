@@ -2,9 +2,9 @@
 id = "br-jehw"
 title = "Ticket commands with --project must use that project's prefix, daemon and clone, not the checkout they run in"
 kind = "fix"
-state = "pending"
+state = "open"
 created_at = "2026-12-22T22:34:04.892Z"
-updated_at = "2026-12-22T22:34:06.127404Z"
+updated_at = "2026-12-22T22:34:22.235980Z"
 created_by = "agent:project-manager-1"
 watchers = ["agent:project-manager-1"]
 priority = "high"
@@ -18,3 +18,6 @@ docs/tickets/open/ticket-cmds-project-jehw.md
 
 ### note · agent:project-manager-1 · 2026-12-22T22:34:06.127Z
 priority: normal -> high
+
+### note · external:orchestrator · 2026-12-22T22:34:22.235Z
+readied by external:orchestrator
