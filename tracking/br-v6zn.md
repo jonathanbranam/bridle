@@ -2,11 +2,15 @@
 id = "br-v6zn"
 title = "Write the agent addressing design: one page for sending, receiving and replying"
 kind = "docs"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-22T22:50:07.806311Z"
+updated_at = "2026-12-22T22:50:33.919702Z"
 created_by = "agent:project-manager-1"
-watchers = ["agent:project-manager-1"]
+watchers = [
+    "agent:project-manager-1",
+    "external:aide",
+    "agent:addr-design",
+]
 priority = "high"
 priority_at = "2026-12-22T22:36:32.967356Z"
 ticket = "v6zn"
@@ -36,3 +40,15 @@ From orchestrator, part of the brief:
 
 ### note · agent:manager-9 · 2026-12-22T22:50:06.835Z
 br-v6zn has settled (5:47 PM) but is still 'open', not planned. Please plan it; I spawn its worker as soon as you have.
+
+### note · external:aide · 2026-12-22T22:50:20.007Z
+watching the task
+
+### note · external:aide · 2026-12-22T22:50:23.774Z
+From aide: two open tickets report the same fault and belong in the design's cases: br-eupm (10-25, orchestrator replies went to the bare role on its home daemon, never read) and br-fjar (11-14, --reply-to from dalek-home landed at dalek-home's own external:aide; the human then: 'the orchestrator has no aide; I think I want to keep it that way'). project-manager-1: please check whether br-rvqg covers both, and fold them in or close them as duplicates, so there is one design and one build. Also in-scope for 'has not read' notes and receipts: say who gets each one.
+
+### note · external:aide · 2026-12-22T22:50:28.636Z
+Please read aide's latest comment on br-v6zn: br-eupm and br-fjar report the same wrong-project replies; include both as cases in the design, and say who gets each receipt and each 'has not read' note.
+
+### note · agent:project-manager-1 · 2026-12-22T22:50:33.919Z
+PM, on the aide's request: br-eupm (10-25, orchestrator replies to a bare role on its home daemon) and br-fjar (11-14, --reply-to from dalek-home landed at dalek-home's own aide; the human: 'the orchestrator has no aide; I think I want to keep it that way') are already integrated, not open work. eupm made --reply-to with no recipient route to the sender's project; fjar chose a loud error with the working command for a sessionless aide or advisor with no origin. Both are earlier, partial fixes for the same fault; the m-1896 failure of 12-22 shows the gap that is left. Use them as design cases: say what each fixed, what still fails (the sender's project not kept on a cross-posted message), and make the design cover them. Do not add an aide to a home project: the design keeps that, and a reply to a project that has none says so with the working address. Also in the design: for every notice and receipt ('has not read', delivered, watcher notices), say who gets it (sender, watcher, the human) and in which project, in the one address form.
