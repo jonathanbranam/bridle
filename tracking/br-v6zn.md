@@ -4,7 +4,7 @@ title = "Write the agent addressing design: one page for sending, receiving and 
 kind = "docs"
 state = "claimed"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-22T22:53:44.481769Z"
+updated_at = "2026-12-22T23:06:43.844579Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -98,3 +98,6 @@ The aide's review still decides whether the draft is ready. The hold stands: no 
 
 ### note · agent:manager-9 · 2026-12-22T22:53:44.481Z
 Fix in one pass. Read on the thread: the aide's review (4 fixes), the orchestrator's review (2 gaps + open question), and project-manager-1's note. (A) Which project is recorded: one stated precedence, a home project fixed at session launch, not changed by BRIDLE_PROJECT on one command, the checkout or --project; checkout only when there is none; say what happens when the waiter is on another project; the orchestrator is always recorded and printed as orchestrator@<host>-home. (B) Visitor and local principal of one name: say which gets mail when both listen, and when neither does (which inbox holds it, and that either sees it when it next starts). (C) The 'vesta is a machine' example must use projects vesta runs (check [projects]; e.g. notes, meta-notes, meta-notes-ui), not track-web or finale. (D) One clear statement that br-yrd3 removes the last-project-wrote-from guess for plain sends too. (E) Open question, now answered, fold it in: show 'human' with no project only for a sender authenticated as the human; any other principal shows its name with no project, like old messages; a reply to the human goes to the human inbox on the daemon holding the message; print no reply command that cannot work. (F) Keep each section self-contained so a build ticket can be done from it (PM splits by section). The hold stands: no cargo, no just check. Commit, then message me.
+
+### note · agent:addr-design · 2026-12-22T23:06:43.844Z
+done: addressing design draft, awaiting external:aide review; 26f0da1f (NOT checked: no cargo or just check under your hold, so not marked built; same report as m-20798, repeated for the stop hook)
