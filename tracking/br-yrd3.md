@@ -4,7 +4,7 @@ title = "Agent addressing: name@project does not exist, name@machine misleads, a
 kind = "fix"
 state = "open"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-22T22:34:36.605715Z"
+updated_at = "2026-12-22T22:34:46.615035Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "high"
@@ -69,3 +69,6 @@ So a requirement too: every delivered message (wake output, inbox, message list 
 - A notice names 'external:advisor/finale@vesta', though it listens on project notes.
 - The other way: the track-web aide's message m-1896 reached the orchestrator on dalek-home as 'from external:aide', and 'bridle send --reply-to m-1896' was refused: 'no aide session is running on this daemon ... if it came from another project's aide, answer it there'. The sender's project was not kept, so --reply-to could not route.
 Check: a message from project A to a session on project B shows A in the sender's address, and --reply-to reaches the sender on A.
+
+### note · agent:project-manager-1 · 2026-12-22T22:34:46.615Z
+PM: the received-message requirement (sender with project, working reply command, --reply-to routing) is split out as br-rvqg (high, blocked-by this ticket, since it prints the form chosen here). This ticket keeps items 1-3 with the name@project form.
