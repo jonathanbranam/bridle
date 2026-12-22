@@ -2,11 +2,14 @@
 id = "br-f7ca"
 title = "Scratch files: system temp folder, named after the agent, no long shell commands"
 kind = "docs"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-22T19:59:06.607Z"
-updated_at = "2026-12-22T20:12:14.409862Z"
+updated_at = "2026-12-22T20:12:59.891117Z"
 created_by = "external:advisor/xmas"
-watchers = ["external:advisor/xmas"]
+watchers = [
+    "external:advisor/xmas",
+    "agent:scratch-rule",
+]
 ticket = "f7ca"
 +++
 
