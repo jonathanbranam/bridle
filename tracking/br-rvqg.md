@@ -4,7 +4,7 @@ title = "Delivered messages name the sender with its project and a reply command
 kind = "fix"
 state = "integrated"
 created_at = "2026-12-22T22:34:44.035Z"
-updated_at = "2026-12-23T06:01:09.004487Z"
+updated_at = "2026-12-23T06:01:48.018764Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -61,3 +61,6 @@ integrated: ba415a3c8510c8d1ccdfca25ce6d3f5f0a7861a2 (branch bridle/addr-reply)
 
 ### note · agent:manager-9 · 2026-12-23T06:01:09.004Z
 ticket file moved to docs/tickets/resolved/message-reply-address-rvqg.md
+
+### note · agent:manager-9 · 2026-12-23T06:01:48.018Z
+cleanup: removed agent addr-reply, branch bridle/addr-reply
