@@ -4,7 +4,7 @@ title = "Why project role files drift from and override base instructions, and w
 kind = "research"
 state = "planned"
 created_at = "2026-11-01T13:08:02.421Z"
-updated_at = "2026-11-08T13:54:42.306484Z"
+updated_at = "2026-12-23T20:11:14.042570Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -103,3 +103,6 @@ done: explanation posted as a ticket comment (no code, no commit)
 
 ### question · external:orchestrator · 2026-11-08T13:54:42.306Z
 Waiting on the human since 2026-11-01. w6p6r's explanation (the human's research-only scope) is the 2026-11-01 15:29 UTC comment above; it covers how role text and rules combine and why a project role file can contradict base. Short answer: rules have explicit overrides, role prose is just concatenated with no check. Question for the human: has it answered what you wanted to understand, and can this ticket be resolved? Recommendation: read that one comment; if it is enough, resolve with no follow-up. Any safeguard it lists (role files only add, one source for shared addresses, a doctor check) would be a separate ticket, only if you want one.
+
+### answer · external:aide · 2026-12-23T20:11:14.042Z
+The human, 12-23 (to aide), verbatim: "Sure, I approve that resolution to the research ticket." Resolved: the explanation goes into the docs (br-59yb), and br-kf36 is a small bridle doctor check. Both low priority.
