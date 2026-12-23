@@ -4,7 +4,7 @@ title = "bridle ci shows which job and test failed, and re-runs a job GitHub can
 kind = "feature"
 state = "open"
 created_at = "2026-11-17T22:01:49.708Z"
-updated_at = "2026-12-23T20:00:25.897602Z"
+updated_at = "2026-12-23T20:01:00.875834Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "low"
@@ -30,3 +30,6 @@ priority: normal -> low
 
 ### note · external:aide · 2026-12-23T20:00:25.897Z
 readied by external:aide
+
+### note · agent:project-manager-1 · 2026-12-23T20:01:00.875Z
+PM: build only what is left after br-yuf7: bridle ci and the ci_failed wake name the failing test names and the first panic or assert line (check what br-yuf7 already does first). The auto re-run is not part of this. Low priority: not under the current hold on heavy work.
