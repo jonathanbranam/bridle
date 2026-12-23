@@ -241,3 +241,5 @@
 {"actor":"external:orchestrator","at":"2026-12-23T11:08:12.133752Z","from":"pending","task":"br-d723","to":"open"}
 {"actor":"agent:project-manager-1","at":"2026-12-23T11:20:13.633828Z","from":"open","task":"br-d723","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-23T11:20:15.270249Z","queue":"reprioritized"}
+{"actor":"agent:aide-note","at":"2026-12-23T11:34:31.025203Z","from":"claimed","task":"br-d723","to":"built"}
+{"actor":"agent:manager-10","at":"2026-12-23T11:34:40.105276Z","from":"built","task":"br-d723","to":"integrated"}
