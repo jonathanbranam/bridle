@@ -120,7 +120,7 @@ bridle agent spawn   <role> [--name N] [--prompt TEXT | --prompt-file FILE]
 bridle agent list  [--all] [--all-projects]   --all-projects: every project in the local registry (not other machines), a PROJECT column; a daemon that does not answer is listed as `unreachable: <why>` (`--json`: `[{project, items, error}]`)
 bridle agent status  [<name>]   the daemon's diagnosis (br-abnq, [[agent-host/agents]] "Diagnosis"): for an agent (name or id), a session (`aide`, `advisor[/<name>]`, or its Claude Code name) or `orchestrator`: first line `working` | `listening` | `stuck: <why>` | `not running` | `unknown: <why>`, then process, context against the `[sessions]` steps, handover, Claude Code's status and since when, listener, unread and oldest age, last activity and notes (blocked tool call, API error, usage budget, held, draining); with no name one line per running agent, session and orchestrator. Exit 0 for any verdict; unknown name 404; daemon unreachable prints `unknown: daemon unreachable`, exit 3. `--json`: `{reports:[...]}`
 bridle agent show    <agent>
-bridle send    [--project <other>] <agent|human|role:NAME|external:NAME> [TEXT | --text-file FILE] [--question] [--when now|idle] [--reply-to ID] [--task ID]
+bridle send    <name>[@<project>] [TEXT | --text-file FILE] [--question] [--when now|idle] [--reply-to ID] [--task ID]
 bridle send    --reply-to ID [TEXT | --text-file FILE]   # no recipient: to the sender of ID, on its daemon; refused for an aide/advisor with no origin and no session here (br-fjar). ID is the caller's own daemon's: a typed --project the sender of ID is not on is refused (br-n8eg, agent-host/messages.md)
 bridle schedule add  [--to <principal>] (--at <time> | --cron "<expr>") [--tz <IANA>] (--message TEXT | --message-file FILE|-)
                      # the daemon sends the message to <principal> (default: me, an agent or external) at the time; --at is RFC 3339 or "YYYY-MM-DD HH:MM" in --tz (default [schedule] timezone, America/New_York);
@@ -575,6 +575,16 @@ bridle ticket comment <id> [TEXT | --text-file FILE] [--notify AGENT]  plain com
   A role with no live agents is an error, same as an unknown agent name. `external:aide` on a daemon
   with no aide is the same not_found, but the error names the fallback: `bridle send human`, or a
   `--for-human` ticket (`bridle send human` needs no aide).
+  **Addresses** (docs/design/agent-addressing.md, br-yrd3): `<name>@<project>`, or a bare name on
+  your own project; `external:` and `agent:` are accepted and never needed. `send`, `agent status`,
+  `message list --for`, `ticket ask --to` and `--watcher` take it. For `send`, `agent status` and
+  `message list` it is `--project <project>`, and naming two different projects is an error; for
+  `ask --to` and `--watcher`, `--project` picks the ticket's daemon and the address picks the
+  recipient's. The daemon routes what the CLI can't place (an agent can't read the machine
+  config). Refusals: no such project; `system`; `orchestrator@` a local project that isn't the
+  machine's home; a project with no route; a bare name nobody here reads but that wrote from
+  another project ("did you mean"); and an old `<name>@<machine>`, which is delivered only when it
+  means one session (the output says what to send to next time) and otherwise lists them.
   `--project <other>` naming a different daemon than the sender's own, with no direct token for it on
   this machine (3haz; with `$BRIDLE_AS`'s credential for <other> and its daemon in this machine's registry
   the send goes straight to that daemon, 2msq; `--url` with `--project` picks the daemon and names the token): the CLI hands the message to

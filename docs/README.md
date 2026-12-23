@@ -28,7 +28,7 @@ docs/
 ## Messaging agents
 
 How agents are addressed, what a received message shows, how replies are routed and who gets
-notices: [[docs/design/agent-addressing|agent addressing]] (planned).
+notices: [[docs/design/agent-addressing|agent addressing]] (partly built).
 
 ## Onboarding a project
 

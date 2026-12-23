@@ -610,13 +610,25 @@ impl Store {
             .await
     }
 
-    /// The project a sender last forwarded from (br-3sta): `label` is the sender as the
-    /// receiving daemon shows it (`external:aide@m1`), so a plain send to that label can go back
-    /// to the project it wrote from instead of the machine's default one.
-    pub async fn forwarded_project_of(&self, label: &str) -> Result<Option<String>, StoreError> {
+    /// Every project a sender has forwarded mail from: `label` is the sender as the receiving
+    /// daemon shows it (`external:aide@m1`).
+    pub async fn forwarded_projects_of(&self, label: &str) -> Result<Vec<String>, StoreError> {
         let label = label.to_string();
-        self.with_conn(move |c| sync::forwarded_project_of(c, &label))
+        self.with_conn(move |c| sync::forwarded_projects_of(c, &label, false))
             .await
+    }
+
+    /// As [`Self::forwarded_projects_of`], for `name` on any machine (`external:aide`).
+    pub async fn forwarded_projects_under(&self, name: &str) -> Result<Vec<String>, StoreError> {
+        let name = name.to_string();
+        self.with_conn(move |c| sync::forwarded_projects_of(c, &name, true))
+            .await
+    }
+
+    /// Whether any message here is from or to the principal `id`.
+    pub async fn has_mail(&self, id: &str) -> Result<bool, StoreError> {
+        let id = id.to_string();
+        self.with_conn(move |c| sync::has_mail(c, &id)).await
     }
 
     pub async fn forwarded_record(
@@ -2668,37 +2680,36 @@ mod sync {
         Ok(None)
     }
 
-    pub(super) fn forwarded_project_of(
+    /// `message_ids` is comma-joined; the first is enough to say who sent the lot.
+    pub(super) fn forwarded_projects_of(
         conn: &Connection,
         label: &str,
-    ) -> Result<Option<String>, StoreError> {
-        let Some((_, machine)) = label.rsplit_once('@') else {
-            return Ok(None);
+        any_machine: bool,
+    ) -> Result<Vec<String>, StoreError> {
+        let matches = if any_machine {
+            "substr(m.from_principal, 1, length(?1) + 1) = ?1 || '@'"
+        } else {
+            "m.from_principal = ?1"
         };
-        let mut stmt = conn.prepare(
-            "SELECT origin_daemon, message_ids FROM forwarded_in
-             WHERE origin_machine = ?1 ORDER BY received_at DESC LIMIT 200",
-        )?;
-        let rows = stmt.query_map(params![machine], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })?;
-        for row in rows {
-            let (daemon, ids) = row?;
-            let Some(first) = ids.split(',').find(|i| !i.is_empty()) else {
-                continue;
-            };
-            let from: Option<String> = conn
-                .query_row(
-                    "SELECT from_principal FROM messages WHERE id = ?1",
-                    params![first],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            if from.as_deref() == Some(label) {
-                return Ok(Some(daemon));
-            }
-        }
-        Ok(None)
+        let mut stmt = conn.prepare(&format!(
+            "SELECT DISTINCT f.origin_daemon FROM forwarded_in f
+             JOIN messages m
+               ON m.id = substr(f.message_ids, 1, instr(f.message_ids || ',', ',') - 1)
+             WHERE {matches}"
+        ))?;
+        let rows = stmt.query_map(params![label], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    pub(super) fn has_mail(conn: &Connection, id: &str) -> Result<bool, StoreError> {
+        Ok(conn
+            .query_row(
+                "SELECT 1 FROM messages WHERE from_principal = ?1 OR to_id = ?1 LIMIT 1",
+                params![id],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some())
     }
 
     pub(super) fn forwarded_record(

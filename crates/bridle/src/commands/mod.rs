@@ -44,6 +44,7 @@ use crate::error::CliError;
 use crate::render;
 use crate::serve;
 
+mod address;
 mod agent;
 pub(crate) mod daemon;
 mod docs;
@@ -190,7 +191,9 @@ pub async fn run(mut cli: Cli) -> Result<(), CliError> {
         eprintln!("warning: `bridle {old}` is deprecated; use `bridle {new}`");
     }
     let command = normalize(std::mem::replace(&mut cli.command, Command::Status));
-    let cli = Cli { command, ..cli };
+    let mut cli = Cli { command, ..cli };
+    address::apply(&mut cli)?;
+    let cli = cli;
     // The daemon logs its config warnings; every other command prints them once to stderr.
     if !matches!(cli.command, Command::Serve(_)) {
         bridle_api::config_warn::print_to_stderr();

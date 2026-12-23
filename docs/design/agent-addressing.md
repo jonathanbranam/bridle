@@ -1,7 +1,8 @@
 # Agent addressing
 
-Status: planned (br-v6zn). br-yrd3 (the address form), br-rvqg (received messages and replies)
-and br-xgrr (watcher and unread notices) build to this page and cite it. br-jehw (ticket commands
+Status: partly built (br-v6zn design). **Built** (br-yrd3): "Sending" and "Unknown, ambiguous and
+old addresses", with "The rule". **Planned:** br-rvqg (received messages and replies), br-xgrr
+(watcher and unread notices) and mentions and visitors; they build to this page and cite it. br-jehw (ticket commands
 with `--project`) is independent. In examples, **today** means the code accepts it now and
 **new** means it must be built.
 

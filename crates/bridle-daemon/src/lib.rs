@@ -15,6 +15,7 @@ use chrono::Utc;
 use serde_json::json;
 use tokio::sync::watch;
 
+mod address;
 pub mod autopush;
 pub mod ci;
 pub mod config;

@@ -33,7 +33,7 @@ pub fn send_refusal(home: &Path, project: &str, remote: bool) -> Option<String> 
     (h != project).then(|| {
         format!(
             "'{project}' is not this machine's home project; the orchestrator's mail \
-             belongs on '{h}': send with `--project {h}`"
+             belongs on '{h}': send to `orchestrator@{h}`"
         )
     })
 }
@@ -105,7 +105,7 @@ mod tests {
         )
         .expect("write");
         let w = send_refusal(dir.path(), "bridle", false).expect("warns");
-        assert!(w.contains("--project mbp-home"), "{w}");
+        assert!(w.contains("orchestrator@mbp-home"), "{w}");
         assert_eq!(send_refusal(dir.path(), "mbp-home", false), None);
         assert_eq!(send_refusal(dir.path(), "bridle", true), None);
     }

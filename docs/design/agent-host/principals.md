@@ -49,8 +49,8 @@ replace that.
 `external:advisor/<name>` lands in that principal's inbox whether or not the session is registered
 (`POST /v1/sessions`): unread mail stays there when the session ends, and the next session of that
 name reads it. The send response carries `recipient_note` ("<name> isn't running; waiting in its
-inbox on <project>") when no session of that name runs. An `@machine` address goes to that
-advisor's own daemon; with no route it is refused or left in the machine's visitor inbox here,
+inbox on <project>") when no session of that name runs. Send it as `advisor/<name>@<project>`
+(docs/design/agent-addressing.md). An old `@machine` address goes to that advisor's own daemon; with no route it is refused or left in the machine's visitor inbox here,
 marked "(originally for advisor/<name>)" (br-rvhn, `docs/design/agent-host/messages.md`).
 Registering a named session moves any unread mail so marked in the shared inbox to its own inbox
 and takes the mark off (the recovery for mail the earlier move-on-end stranded; hwek). An unknown
@@ -271,7 +271,7 @@ token, like `task ready --project`; the outbox is for a project with no such tok
   one-way mail acknowledged by origin id, with no way to say "no such task" or return the task,
   and a watch is state to set and unset, not a message. No migration: watchers already live in
   the task file, a local watcher keeps its plain id, and no project file changes.
-- **Not built yet:** `--task` and `@machine` addressing across daemons.
+- **Not built yet:** `--task` across daemons.
 
 Rule 2 means a Claude Code session (the human's orchestrator, or any agent)
 never silently acts as the human. It has to be given an identity to write;

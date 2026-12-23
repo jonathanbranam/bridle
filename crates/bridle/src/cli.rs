@@ -105,6 +105,8 @@ pub enum Command {
     #[command(hide = true)]
     Show(ShowArgs),
     /// Send a message to an agent or the human inbox.
+    ///
+    /// Addresses are `<name>@<project>`: see docs/design/agent-addressing.md.
     Send(SendArgs),
     /// Messages addressed to me (the calling principal).
     Inbox(InboxArgs),
@@ -646,8 +648,8 @@ pub struct TicketCommentArgs {
 pub struct TicketAskArgs {
     pub id: String,
     pub text: String,
-    /// Who to notify: an agent, `role:NAME`, `external:NAME` or `human`.
-    /// Default: your spawner (an agent) or the human.
+    /// Who to notify: an agent, `role:NAME`, `external:NAME` or `human`, optionally
+    /// `@<project>`. Default: your spawner (an agent) or the human.
     #[arg(long)]
     pub to: Option<String>,
 }
@@ -682,7 +684,8 @@ pub struct TicketSubmitArgs {
     /// Read the body from a file (or `-` for stdin).
     #[arg(long)]
     pub body_file: Option<PathBuf>,
-    /// Who watches the ticket in your place (e.g. `external:aide`), on the daemon it is filed on.
+    /// Who watches the ticket in your place (e.g. `aide`, or `aide@<project>` for another
+    /// project's), on the daemon it is filed on.
     #[arg(long)]
     pub watcher: Option<String>,
 }
@@ -742,7 +745,7 @@ pub struct TicketNewArgs {
     /// Claim the new ticket for yourself, the writer of its proposal. With --version 2.
     #[arg(long)]
     pub claim: bool,
-    /// Who watches the ticket in your place (e.g. `external:aide`).
+    /// Who watches the ticket in your place (e.g. `aide`, or `aide@<project>`).
     #[arg(long, conflicts_with = "from_task")]
     pub watcher: Option<String>,
 }
@@ -1435,13 +1438,13 @@ pub enum WhenArg {
 #[derive(Debug, Args)]
 #[command(group(ArgGroup::new("text_source").args(["text", "text_file"])))]
 pub struct SendArgs {
-    /// An agent id/name, `human`, `role:<name>` for every live agent currently holding that
-    /// role, or an external principal (`external:orchestrator`, `external:advisor/<name>`,
-    /// `<name>@<machine>`); `bridle recipients` lists them. Mail to another machine is queued
-    /// in your own daemon and retried until it arrives (`bridle message show <id>`). With `--project` naming another daemon's project, the
-    /// principal on that daemon (`advisor`, `external:advisor`, `human`, ...): your own daemon
-    /// queues the message and delivers it there. Left out with `--reply-to`: the reply goes to
-    /// the principal that sent that message, on the daemon it sent from.
+    /// `<name>` or `<name>@<project>` (docs/design/agent-addressing.md): an agent id/name,
+    /// `human`, `role:<name>` for every live agent currently holding that role, or a session
+    /// (`aide`, `advisor/<name>`, `orchestrator`); `bridle recipients` lists them. A bare name is
+    /// on your own project; `@<project>` means the same as `--project`. Mail to another project
+    /// is queued in your own daemon and retried until it arrives (`bridle message show <id>`).
+    /// Left out with `--reply-to`: the reply goes to the principal that sent that message, on the
+    /// daemon it sent from.
     pub to: Option<String>,
     /// Message body.
     #[arg(value_name = "TEXT")]
@@ -1490,7 +1493,7 @@ pub enum InboxAction {
 #[derive(Debug, Args)]
 pub struct MessagesArgs {
     /// Whose messages: `human`, a role (`aide`, `advisor`, `orchestrator`), `external:NAME[/SESSION]`
-    /// or an agent name. Default: me. Bodies are shown only for my own.
+    /// or an agent name, optionally `@<project>`. Default: me. Bodies are shown only for my own.
     #[arg(long = "for")]
     pub for_: Option<String>,
     /// How many of the most recent (default 5).
@@ -1515,6 +1518,8 @@ pub enum MessageAction {
     /// an `m-NNNN` id.
     Show(MessageShowArgs),
     /// Send a message to an agent or the human inbox (same as top-level `send`).
+    ///
+    /// Addresses are `<name>@<project>`: see docs/design/agent-addressing.md.
     Send(SendArgs),
     /// Messages addressed to me (same as top-level `inbox`).
     Inbox(InboxArgs),
@@ -1588,7 +1593,8 @@ pub struct RmArgs {
 
 #[derive(Debug, Args)]
 pub struct AgentStatusArgs {
-    /// Agent name or id, session identity (`aide`, `advisor/<name>`) or `orchestrator`.
+    /// Agent name or id, session identity (`aide`, `advisor/<name>`) or `orchestrator`,
+    /// optionally `@<project>`.
     pub name: Option<String>,
 }
 

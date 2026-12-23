@@ -57,17 +57,16 @@ A daemon older than br-eupm answers a bare reply with exactly "`to` is required"
 version, its own, and `bridle send <sender> --reply-to <id> <text>`, and says to restart the daemon
 (br-5gxp). The versions are the crate semver, so two builds of one release look alike.
 
-**A plain send to a forwarded sender's label goes the same way (br-3sta).** The forward payload
-already carries the sending project (`origin_daemon`, recorded in `forwarded_in`). A send with no
-`--reply-to` to `external:<name>@<machine>`, the label a forwarded message showed its sender
-under, goes to the project that sender last forwarded from, not to the machine's default project.
-With no forwarded message from that label (or a project that can't be forwarded to) routing is
-unchanged, so a peer is never required to send anything new and no payload field was added.
-Named advisors are the exception, below.
+**A plain send never guesses a project (br-yrd3).** It goes where its address says
+(`<name>@<project>`, [agent-addressing.md](../agent-addressing.md)). An old
+`<name>@<machine>`, the label a forwarded message still shows its sender under, is delivered only
+when the label's forwarded mail (`forwarded_in.origin_daemon`) and the visitor's recorded home
+name one project between them; otherwise the send is refused and lists them. This replaces
+br-3sta's "the project it last wrote from".
 
 **A named advisor's mail is never silently moved (br-rvhn).** A reply to
 `external:advisor/<name>@<machine>` was left in a shared inbox the advisor never reads: giving
-`--reply-to` together with a recipient skipped the br-3sta routing, and so did the shorthand
+`--reply-to` together with a recipient skipped the label routing, and so did the shorthand
 `advisor/<name>@<machine>`. Now both route, and so does `external:advisor/<name> --reply-to <id>`
 when `<id>` was forwarded from that advisor: all land in `external:advisor/<name>` on its own
 daemon, running or not. When no route exists:
@@ -75,7 +74,7 @@ daemon, running or not. When no route exists:
 - the machine's visitor `external:advisor@<machine>` has a reachable home: refused, because that is
   the home project's shared inbox and the advisor may be in another project. The same applies
   when the project it last wrote from can't be reached. The error gives
-  `bridle send --project <project> external:advisor/<name> <text>`. A peer's forward is refused
+  `bridle send advisor/<name>@<project> <text>`. A peer's forward is refused
   the same way, and its sender is told.
 - otherwise the mail stays on this daemon in `external:advisor@<machine>`, marked
   "(originally for advisor/<name>)", and the send's note names that inbox and this project.

@@ -466,7 +466,7 @@ pub fn router(state: AppState) -> Router {
 
 // ---------- errors ----------
 
-struct ApiError {
+pub(crate) struct ApiError {
     status: StatusCode,
     code: &'static str,
     message: String,
@@ -480,13 +480,13 @@ impl ApiError {
             message: message.into(),
         }
     }
-    fn not_found(msg: impl Into<String>) -> Self {
+    pub(crate) fn not_found(msg: impl Into<String>) -> Self {
         Self::new(StatusCode::NOT_FOUND, "not_found", msg)
     }
     fn forbidden(msg: impl Into<String>) -> Self {
         Self::new(StatusCode::FORBIDDEN, "forbidden", msg)
     }
-    fn bad_request(msg: impl Into<String>) -> Self {
+    pub(crate) fn bad_request(msg: impl Into<String>) -> Self {
         Self::new(StatusCode::BAD_REQUEST, "bad_request", msg)
     }
 }
@@ -2230,11 +2230,11 @@ async fn list_messages(
     Ok(Json(msgs))
 }
 
-/// A bare external name (`advisor`, `advisor/<name>`, `aide`, `orchestrator`, optional
-/// `@machine`) is `external:<name>` when no agent has that name; anything else is unchanged.
-async fn canonical_target(store: &Store, to_raw: &str) -> Result<String, ApiError> {
+/// A bare external name (`advisor`, `advisor/<name>`, `aide`, `orchestrator`, `mail`,
+/// optional `@suffix`) is `external:<name>` when no agent has that name; anything else is unchanged.
+pub(crate) async fn canonical_target(store: &Store, to_raw: &str) -> Result<String, ApiError> {
     let base = to_raw.split(['/', '@']).next().unwrap_or(to_raw);
-    if matches!(base, "advisor" | "orchestrator" | "aide")
+    if matches!(base, "advisor" | "orchestrator" | "aide" | "mail")
         && store.get_agent(to_raw).await?.is_none()
     {
         return Ok(format!("external:{to_raw}"));
@@ -2242,10 +2242,18 @@ async fn canonical_target(store: &Store, to_raw: &str) -> Result<String, ApiErro
     Ok(to_raw.to_string())
 }
 
-/// The principal id a `--watcher` names, so a typo is refused rather than never notified.
-async fn watcher_principal(store: &Store, raw: &str) -> Result<PrincipalId, ApiError> {
-    let name = canonical_target(store, raw).await?;
+/// The principal id a `--watcher` names, so a typo is refused rather than never notified. One
+/// on another project is recorded as a remote watcher, told through the outbox.
+async fn watcher_principal(state: &AppState, raw: &str) -> Result<PrincipalId, ApiError> {
+    let name = match crate::address::resolve(state, raw).await?.dest {
+        crate::address::Dest::Here(name) => name,
+        crate::address::Dest::There { project, to } => {
+            return Ok(format!("{REMOTE_WATCHER}{to}@{project}"));
+        }
+    };
+    let store = &state.store;
     if name == "human" || name.starts_with("human@") || name.starts_with("external:") {
+        crate::address::check_local(state, &name).await?;
         resolve_targets_in(store, &name).await?;
         return Ok(name);
     }
@@ -2256,6 +2264,9 @@ async fn watcher_principal(store: &Store, raw: &str) -> Result<PrincipalId, ApiE
         .ok_or_else(|| ApiError::not_found(format!("no such watcher: {raw}")))?;
     Ok(format!("agent:{}", agent.name))
 }
+
+const NAMES_HINT: &str =
+    "; `bridle recipients` lists the names here, `name@project` is one on another";
 
 /// Resolves a `to` string (`human`, `external:NAME`, `role:NAME` or an agent) to
 /// its delivery targets; unknown recipients are a 404.
@@ -2280,7 +2291,7 @@ async fn resolve_targets_in(store: &Store, to_raw: &str) -> Result<Vec<ToTarget>
             let hint = if owner == "aide" {
                 "; this daemon has no aide: send to `human`, or file a ticket with --for-human"
             } else {
-                ""
+                NAMES_HINT
             };
             return Err(ApiError::not_found(format!(
                 "no such recipient: {to_raw}{hint}"
@@ -2312,10 +2323,9 @@ async fn resolve_targets_in(store: &Store, to_raw: &str) -> Result<Vec<ToTarget>
     } else {
         // `agent:<name>` is the form agents carry as their own id, so it works as an address.
         let name = to_raw.strip_prefix("agent:").unwrap_or(to_raw);
-        let agent = store
-            .get_agent(name)
-            .await?
-            .ok_or_else(|| ApiError::not_found(format!("no such recipient: {to_raw}")))?;
+        let agent = store.get_agent(name).await?.ok_or_else(|| {
+            ApiError::not_found(format!("no such recipient: {to_raw}{NAMES_HINT}"))
+        })?;
         vec![ToTarget::Agent(agent.id)]
     })
 }
@@ -2520,24 +2530,6 @@ async fn reply_route(state: &AppState, id: &str) -> Result<(Option<String>, Stri
     Ok((Some(daemon), to))
 }
 
-/// A plain send to `external:<name>@<machine>` (the label a forwarded message shows its sender
-/// under) goes back to the project that sender last forwarded from (br-3sta), not to wherever
-/// the label's visitor record points (the machine's default project). `None` when no forwarded
-/// message came from that label, or its project can't be forwarded to: today's routing applies.
-async fn plain_reply_route(
-    state: &AppState,
-    to: &str,
-) -> Result<Option<(Option<String>, String)>, ApiError> {
-    let Some(project) = state.store.forwarded_project_of(to).await? else {
-        return Ok(None);
-    };
-    if project == state.project || state.outbox.check_destination(&project).is_err() {
-        return Ok(None);
-    }
-    let name = to.rsplit_once('@').map_or(to, |(n, _)| n);
-    Ok(Some((Some(project), name.to_string())))
-}
-
 /// Where a send goes when not simply to a recipient on this daemon: a reply with no `to`
 /// follows the original's sender; a `to` naming a sender on another daemon goes back there, with
 /// or without `reply_to` (br-rvhn). `None` leaves `to` to be resolved here.
@@ -2570,9 +2562,6 @@ async fn send_route(
             return Ok(Some(reply_route(state, id).await?));
         }
     }
-    if to.contains('@') {
-        return plain_reply_route(state, to).await;
-    }
     Ok(None)
 }
 
@@ -2587,20 +2576,7 @@ async fn refuse_misrouting_advisor(state: &AppState, to: &str) -> Result<(), Api
     if !owner.contains('@') {
         return Ok(());
     }
-    let how = format!(
-        "name the project it runs in: `bridle send --project <project> external:advisor/{name} \
-         <text>`"
-    );
-    if let Some(project) = state.store.forwarded_project_of(to).await?
-        && project != state.project
-        && let Err(why) = state.outbox.check_destination(&project)
-    {
-        return Err(ApiError::bad_request(format!(
-            "can't deliver to {to}: it last wrote from project '{project}', which can't be \
-             reached from '{}': {why}; fix that, or {how}",
-            state.project
-        )));
-    }
+    let how = format!("name the project it runs in: `bridle send advisor/{name}@<project> <text>`");
     if let Some(home) = state
         .store
         .visitor_home(&format!("external:{owner}"))
@@ -2628,20 +2604,37 @@ async fn send_message(
         Some(to) => Some(canonical_target(&state.store, to).await?),
         None => None,
     };
-    let routed = send_route(&state, to.as_deref(), req.reply_to.as_deref()).await?;
+    let mut routed = send_route(&state, to.as_deref(), req.reply_to.as_deref()).await?;
+    let mut use_instead = None;
+    if routed.is_none()
+        && let Some(to) = to.as_deref()
+    {
+        let resolved = crate::address::resolve(&state, to).await?;
+        use_instead = resolved.note;
+        routed = Some(match resolved.dest {
+            crate::address::Dest::Here(to) => (None, to),
+            crate::address::Dest::There { project, to } => (Some(project), to),
+        });
+    }
     if let Some((Some(project), to)) = &routed {
         if req.task.is_some() {
             return Err(ApiError::bad_request(
-                "--task isn't supported for a reply to another project's daemon yet",
+                "--task isn't supported for another project's daemon yet",
             ));
         }
-        let from = format!("{}@{}", principal.id, state.outbox.machine_name());
+        let from = if principal.id.contains('@') {
+            principal.id.clone()
+        } else {
+            format!("{}@{}", principal.id, state.outbox.machine_name())
+        };
         let msg = (req.kind, req.body.as_str(), req.when, req.reply_to.clone());
         let (oid, first_try) = enqueue_to_home(&state, project, &from, to, msg.clone()).await?;
         let pending = pending_forward(oid, from, to.clone(), msg);
-        return Ok(Json(vec![
-            forwarded_answer(&state, first_try, pending).await.0,
-        ]));
+        let mut sent = forwarded_answer(&state, first_try, pending).await.0;
+        if let Some(note) = use_instead {
+            add_note(&mut sent, note);
+        }
+        return Ok(Json(vec![sent]));
     }
     let to_raw = match (&routed, to.as_deref()) {
         (Some((_, to)), _) => to.as_str(),
@@ -2653,6 +2646,7 @@ async fn send_message(
         }
     };
     refuse_misrouting_advisor(&state, to_raw).await?;
+    crate::address::check_local(&state, to_raw).await?;
     let targets = resolve_targets(&state, to_raw).await?;
     let named = to_raw.strip_prefix("external:").and_then(split_named);
     let fell_back = match (&named, targets.first()) {
@@ -2747,6 +2741,11 @@ async fn send_message(
     for i in unwaited {
         let to = msgs[i].to.clone();
         add_note(&mut msgs[i], no_waiter_note(&to));
+    }
+    if let Some(note) = use_instead {
+        for m in &mut msgs {
+            add_note(m, note.clone());
+        }
     }
     Ok(Json(msgs))
 }
@@ -3157,8 +3156,12 @@ async fn forward(
             no_waiter,
         }));
     }
-    let to = canonical_target(&state.store, &req.to).await?;
+    // The sender's CLI may not have known this project's name (an agent's can't), and then
+    // passes `name@<this project>` along.
+    let own = format!("@{}", state.project);
+    let to = canonical_target(&state.store, req.to.strip_suffix(&own).unwrap_or(&req.to)).await?;
     refuse_misrouting_advisor(&state, &to).await?;
+    crate::address::check_local(&state, &to).await?;
     let targets = resolve_targets(&state, &to).await?;
     // A named advisor left in a shared inbox keeps its name in the body, as a local send does.
     let body = match (
@@ -3748,7 +3751,7 @@ async fn new_task(
         return Err(TicketError::NotFound(format!("no such task: {parent}")).into());
     }
     let watcher = match &req.watcher {
-        Some(w) => Some(watcher_principal(&state.store, w).await?),
+        Some(w) => Some(watcher_principal(&state, w).await?),
         None => None,
     };
     let mut task = state
@@ -3828,7 +3831,7 @@ async fn file_submission(
     req: SubmitTicketRequest,
 ) -> Result<Ticket, ApiError> {
     let watcher = match &req.watcher {
-        Some(w) => Some(watcher_principal(&state.store, w).await?),
+        Some(w) => Some(watcher_principal(state, w).await?),
         None => None,
     };
     let id = submitter.to_string();
@@ -5427,8 +5430,18 @@ async fn ask_task(
     // Resolved before the question is recorded, so a bad `--to` leaves no
     // open question behind. The default is the caller's spawner (an agent
     // caller) or the human.
+    let mut remote = None;
     let targets = match req.to.as_deref() {
-        Some(to) => resolve_targets(&state, to).await?,
+        Some(to) => match crate::address::resolve(&state, to).await?.dest {
+            crate::address::Dest::Here(to) => {
+                crate::address::check_local(&state, &to).await?;
+                resolve_targets(&state, &to).await?
+            }
+            crate::address::Dest::There { project, to } => {
+                remote = Some((project, to));
+                Vec::new()
+            }
+        },
         None => {
             let spawner = match principal.kind {
                 PrincipalKind::Agent => {
@@ -5468,6 +5481,22 @@ async fn ask_task(
         &req.body,
     )
     .await?;
+    if let Some((project, to)) = remote {
+        let from = format!("{}@{}", principal.id, state.outbox.machine_name());
+        let first = req
+            .body
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("");
+        let pointer = format!("{}: question asked\n{first}", task.id);
+        let msg = (
+            MessageKind::Question,
+            pointer.as_str(),
+            Default::default(),
+            None,
+        );
+        enqueue_to_home(&state, &project, &from, &to, msg).await?;
+    }
     Ok(Json(task))
 }
 

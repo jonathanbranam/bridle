@@ -1246,12 +1246,17 @@ async fn a_plain_reply_to_a_forwarded_sender_goes_back_to_its_project() {
         .await
         .expect("routed");
     assert_eq!(sent[0].to, "external:aide");
+    let note = sent[0].recipient_note.clone().unwrap_or_default();
+    assert!(
+        note.contains("'m1' is a machine, not a project: send to aide@alpha next time"),
+        "{note}"
+    );
     let got = wait_for_bodies(&p.a, "external:aide", 1).await;
     assert_eq!(got[0].1, "answer");
 }
 
-/// br-3sta: with no forwarded message from that label, routing is what it was: the plain send
-/// finds no such recipient on B rather than being sent anywhere.
+/// br-3sta: with no forwarded message from that label, the plain send is refused rather than
+/// sent anywhere.
 #[tokio::test]
 async fn a_plain_send_to_a_label_never_forwarded_from_keeps_default_routing() {
     let p = pair().await;
@@ -1262,7 +1267,13 @@ async fn a_plain_send_to_a_label_never_forwarded_from_keeps_default_routing() {
         .await
         .expect_err("no such recipient")
         .to_string();
-    assert!(err.contains("no such recipient"), "{err}");
+    assert!(
+        err.contains(
+            "'m1' is a machine, not a project: address aide by the project it listens on, \
+             `aide@<project>`; `bridle recipients` lists projects"
+        ),
+        "{err}"
+    );
 }
 
 /// A named advisor `gift-puzzle` on A writes to B's aide; returns B's aide client and the id of
@@ -1349,7 +1360,7 @@ async fn an_unroutable_named_advisor_is_refused_rather_than_sent_to_a_shared_inb
         .expect_err("refused")
         .to_string();
     assert!(
-        err.contains("bridle send --project <project> external:advisor/gift-puzzle"),
+        err.contains("bridle send advisor/gift-puzzle@<project> <text>"),
         "{err}"
     );
     // The same through another daemon's outbox: nothing is stored or passed on.
@@ -1535,4 +1546,174 @@ async fn a_submission_is_refused_when_it_cannot_arrive_or_be_answered() {
     for d in [&p.a, &p.b] {
         assert!(d.client.list_tasks().await.expect("tasks").is_empty());
     }
+}
+
+async fn refusal(c: &Client, to: &str) -> String {
+    c.send(&plain(to, "hello"))
+        .await
+        .expect_err("refused")
+        .to_string()
+}
+
+/// br-yrd3: `name@project` goes to that project's daemon, and the daemon's own name is just
+/// the name.
+#[tokio::test]
+async fn name_at_project_is_delivered_on_that_project() {
+    let p = pair().await;
+    p.b.external_client("advisor").await;
+    let aide = p.a.external_client("aide").await;
+
+    aide.send(&plain(&format!("advisor@{}", p.b_project), "across"))
+        .await
+        .expect("sent");
+    let got = wait_for_bodies(&p.b, "external:advisor", 1).await;
+    assert_eq!(
+        got[0],
+        ("external:aide@m1".to_string(), "across".to_string())
+    );
+
+    let sent = aide
+        .send(&plain("advisor/finale@alpha", "x"))
+        .await
+        .expect_err("alpha has no advisor")
+        .to_string();
+    assert!(sent.contains("no such recipient"), "{sent}");
+    let sent = aide
+        .send(&plain("aide@alpha", "to myself"))
+        .await
+        .expect("local");
+    assert_eq!(sent[0].to, "external:aide");
+}
+
+#[tokio::test]
+async fn an_address_that_names_nothing_is_refused_with_the_form_that_works() {
+    let p = pair().await;
+    let aide = p.a.external_client("aide").await;
+
+    let err = refusal(&aide, "advisor@nosuch").await;
+    assert!(
+        err.contains("no project 'nosuch'; `bridle recipients` lists projects"),
+        "{err}"
+    );
+    for to in ["system", "system@beta"] {
+        let err = refusal(&aide, to).await;
+        assert!(
+            err.contains("system is a sender only, never a recipient"),
+            "{err}"
+        );
+    }
+    let err = refusal(&aide, "nobody").await;
+    assert!(
+        err.contains(
+            "no such recipient: nobody; `bridle recipients` lists the names here, \
+             `name@project` is one on another"
+        ),
+        "{err}"
+    );
+}
+
+/// A label that several projects have written under names none of them.
+#[tokio::test]
+async fn an_old_machine_address_with_two_projects_lists_them() {
+    let p = pair().await;
+    p.point_b_at_a().await;
+    let orch = p.b.external_client("orchestrator").await;
+    for (id, daemon) in [("o-1", "alpha"), ("o-2", "gamma")] {
+        let mut req = fwd(id, "external:aide@m1", "external:orchestrator", "hi");
+        req.origin_daemon = daemon.to_string();
+        p.peer_client().forward(&req).await.expect("forwarded");
+    }
+    let err = refusal(&orch, "external:aide@m1").await;
+    assert!(
+        err.contains(
+            "'m1' is a machine, and aide on it could be: aide@alpha, aide@gamma.\n\
+             Send to one of those."
+        ),
+        "{err}"
+    );
+}
+
+/// br-yrd3: a session that wrote from another project is named there, not left unread here.
+#[tokio::test]
+async fn a_bare_name_known_only_elsewhere_suggests_its_address() {
+    let p = pair().await;
+    let aide = p.b.external_client("aide").await;
+    let mut req = fwd("o-1", "external:advisor/finale@m1", "external:aide", "hi");
+    req.origin_daemon = "notes".to_string();
+    p.peer_client().forward(&req).await.expect("forwarded");
+
+    let want = "no advisor/finale on beta; did you mean advisor/finale@notes?";
+    let err = refusal(&aide, "advisor/finale").await;
+    assert!(err.contains(want), "{err}");
+    // The shared advisor inbox existing here doesn't make `finale` a reader of it.
+    p.b.external_client("advisor").await;
+    let err = refusal(&aide, "advisor/finale").await;
+    assert!(err.contains(want), "{err}");
+}
+
+#[tokio::test]
+async fn a_project_that_cannot_be_reached_or_the_orchestrator_off_home_is_refused() {
+    let p = pair().await;
+    let aide = p.b.external_client("aide").await;
+    std::fs::create_dir_all(machine_home_dir(p._tmp_b.path())).expect("home");
+    std::fs::write(
+        machine_home_dir(p._tmp_b.path()).join("config.toml"),
+        "[machine]\nname = \"m2\"\n[machines]\nm2 = \"127.0.0.1\"\n\
+         [projects]\nlocal = { machine = \"m2\", port = 1 }\n",
+    )
+    .expect("config");
+
+    let err = refusal(&aide, "aide@local").await;
+    assert!(
+        err.contains("can't deliver to aide@local from 'beta': "),
+        "{err}"
+    );
+    let err = refusal(&aide, "orchestrator@local").await;
+    assert!(
+        err.contains("'local' is not this machine's home project; send to `orchestrator@m2-home`"),
+        "{err}"
+    );
+}
+
+/// `ticket ask --to` and `--watcher` take another project's address.
+#[tokio::test]
+async fn a_ticket_question_and_watcher_reach_another_project() {
+    let p = pair().await;
+    p.a.external_client("aide").await;
+    let aide_b = p.b.external_client("orchestrator").await;
+    point_b_at_a(&p).await;
+    let task =
+        p.b.client
+            .new_task(&NewTicketRequest {
+                watcher: Some("aide@alpha".to_string()),
+                ticket: None,
+                parent: None,
+                for_human: false,
+                priority: None,
+                components: Vec::new(),
+                title: "asks elsewhere".to_string(),
+                kind: TicketKind::Feature,
+                body: "b".to_string(),
+                size: None,
+            })
+            .await
+            .expect("task");
+    assert!(
+        task.watchers
+            .contains(&"remote:external:aide@alpha".to_string()),
+        "{:?}",
+        task.watchers
+    );
+    aide_b
+        .ask_question(&task.id, "which one?", Some("aide@alpha"))
+        .await
+        .expect("asked");
+    wait_for("the question on alpha", || async {
+        inbox_bodies(&p.a, "external:aide")
+            .await
+            .iter()
+            .any(|(_, b)| b.contains("question asked\nwhich one?"))
+            .then_some(())
+    })
+    .await;
 }

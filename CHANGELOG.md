@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- One address form, `<name>@<project>` (e.g. `advisor/finale@notes`), in `send`, `agent status`, `message list --for`, `ticket ask --to` and `--watcher`; `--project` still works and means the same. A plain send no longer goes to whichever project last wrote under an old `name@machine` label: that form is delivered only when it means one session, else refused with the choices. Unknown addresses are refused with the form that works (br-yrd3).
+
 ### Fixed
 
 - `bridle ticket` commands with `--project` use that project's id prefix, daemon and clone, not the checkout they run in: `comment`/`ask`/`answer`/`show` no longer fail with "the daemon's task prefix differs", and `ready`, `set`, `link`, `resolve` and the rest find the ticket file in the project's registered clone, or say to run them in its checkout (br-jehw).

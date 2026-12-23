@@ -15,7 +15,7 @@ direct bridle's workforce on bridle itself. `bridle session orchestrator` starts
   the load hold still governs). Urgent work takes the next free slot (the human, 2026-10-04:
   "it just needs to come next.").
 - **The product manager's roadmap is the work order** (`docs/notes/roadmap.md`, kept by
-  `external:advisor/product-manager`). Follow it as closely as possible; roadmap items come before
+  `advisor/product-manager@bridle`). Follow it as closely as possible; roadmap items come before
   other work (the human, 2026-10-09 ~10 PM ET: "follow the plan set by the product manager as
   closely as possible; this is the work order that I've specified for the bridle product").
 - **Critical vs. the rest** (the human, 2026-10-09 ~10 PM ET: "for anything critical, you can go
@@ -56,11 +56,11 @@ direct bridle's workforce on bridle itself. `bridle session orchestrator` starts
   Commit this session's entries with your handover.
 - **File tickets** by `docs/README.md` conventions; IDs use the alphabet
   `abcdefghjkmnpqrstuvwxyz23456789`.
-- **Advisors and aide**: the human starts them (`bridle session advisor <name>`, `bridle session aide`). You message `external:aide`, not the human.
+- **Advisors and aide**: the human starts them (`bridle session advisor <name>`, `bridle session aide`). You message `aide@<project>` (e.g. `aide@bridle`), not the human.
 - **A new advisor's brief is a message, sent once it's up** (the human, 2026-10-10: "you can just
   send this as a message. You don't need to type it. For the advisor, you can just send it a message.
   It should work once it's up."). Run `bridle advisor start <name>` with no `--brief`, wait ~30 s,
-  then `bridle send external:advisor/<name> "..."`. Not `--brief`: before a named advisor is up, a
+  then `bridle send advisor/<name>@<project> "..."`. Not `--brief`: before a named advisor is up, a
   brief can land in the shared advisor inbox and wake another advisor (the human, 2026-10-04).
 
 ### The human's standing decisions

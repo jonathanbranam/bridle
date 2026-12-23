@@ -1596,7 +1596,7 @@ pub(super) async fn recipients(cli: &Cli) -> Result<(), CliError> {
     for r in &here {
         println!("  {:<40} {}", r.address, r.kind);
     }
-    println!("On another daemon (bridle --project <project> send <address> TEXT):");
+    println!("On another daemon (bridle send <name>@<project> TEXT):");
     for d in &daemons {
         println!("  {d}");
     }
