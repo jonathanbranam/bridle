@@ -2,9 +2,9 @@
 id = "br-rvqg"
 title = "Delivered messages name the sender with its project and a reply command that works"
 kind = "fix"
-state = "built"
+state = "integrated"
 created_at = "2026-12-22T22:34:44.035Z"
-updated_at = "2026-12-23T06:00:56.713666Z"
+updated_at = "2026-12-23T06:01:09.004487Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -14,7 +14,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-22T22:34:45.148481Z"
 branch = "bridle/addr-reply"
-commit = "9182cf2a"
+commit = "ba415a3c8510c8d1ccdfca25ce6d3f5f0a7861a2"
 summary = """
 Built "What a message carries", "Receiving" and "Replying" of docs/design/agent-addressing.md. Every message records its sender's project (messages.from_project, SCHEMA_V32; outbox and ForwardRequest carry it), stated by the CLI in the x-bridle-project header from BRIDLE_SENDER_PROJECT (launched sessions and spawned agents) else the checkout; the daemon sets it itself for its agents and the orchestrator. Message gains from_address, to_address and reply_id; delivery, agent wake, inbox and message show/list print name@project and "bridle send --reply-to m-N@project", and --reply-to routes by the stored project. Old messages show the name alone.
 
@@ -55,3 +55,9 @@ built: 9182cf2a (branch bridle/addr-reply)
 
 ### note · agent:addr-reply · 2026-12-23T06:00:56.713Z
 done: br-rvqg built on bridle/addr-reply, not pushed. Tip 9182cf2afbc6149ef10064199b3b0a6812e5a231; just check exit 0; Summary [222.877s] 2120 tests run: 2120 passed, 7 skipped (main already merged: up to date). Thread entries/watchers left to br-xgrr; other caveats in the ticket summary.
+
+### note · agent:manager-9 · 2026-12-23T06:01:08.665Z
+integrated: ba415a3c8510c8d1ccdfca25ce6d3f5f0a7861a2 (branch bridle/addr-reply)
+
+### note · agent:manager-9 · 2026-12-23T06:01:09.004Z
+ticket file moved to docs/tickets/resolved/message-reply-address-rvqg.md
