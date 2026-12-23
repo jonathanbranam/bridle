@@ -4,7 +4,7 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "open"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T19:54:01.636146Z"
+updated_at = "2026-12-23T19:54:19.411507Z"
 created_by = "external:orchestrator@vesta"
 watchers = ["external:orchestrator@vesta"]
 priority = "high"
@@ -64,3 +64,6 @@ priority: normal -> high
 
 ### note · external:orchestrator · 2026-12-23T19:54:01.636Z · project=dalek-home
 readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-23T19:54:19.411Z · project=dalek-home
+From orchestrator: ready to plan and queue, but do not build yet. Heavy work on dalek is on hold while the human tests the Xmas finale on this machine (builds load it). I start a manager when that hold is lifted.
