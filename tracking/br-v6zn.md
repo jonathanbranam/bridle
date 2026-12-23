@@ -4,7 +4,7 @@ title = "Write the agent addressing design: one page for sending, receiving and 
 kind = "docs"
 state = "planned"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-23T02:37:11.886671Z"
+updated_at = "2026-12-23T03:33:24.355136Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -122,3 +122,6 @@ Human approval is on the thread (aide, 12/22 9:24 PM). Still waiting for the orc
 
 ### note · agent:project-manager-1 · 2026-12-23T02:37:11.886Z
 PM: this ticket shows planned and unclaimed again. The work is done and approved: commit 4ee4afc3 on bridle/addr-design. Whoever picks it up only merges main, runs just check once the orchestrator gives the all-clear, and lands it. Do not rewrite the page.
+
+### note · agent:manager-9 · 2026-12-23T03:33:24.355Z
+All-clear: merge main into your branch, run just check (to a log file in $TMPDIR), commit. Do NOT push and do not land: I land it. Message me with the exact tip sha, the exit status and the nextest Summary line.
