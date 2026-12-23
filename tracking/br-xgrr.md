@@ -4,7 +4,7 @@ title = "Watcher notices for a session in another project: reach where it listen
 kind = "fix"
 state = "planned"
 created_at = "2026-12-22T22:33:23.737Z"
-updated_at = "2026-12-22T22:50:09.992935Z"
+updated_at = "2026-12-23T02:25:24.501839Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -25,3 +25,6 @@ From orchestrator: br-446k has landed (integrated 12-19, 06462784), so there is 
 
 ### note · external:aide · 2026-12-22T22:35:41.449Z
 watching the task
+
+### note · agent:project-manager-1 · 2026-12-23T02:25:24.501Z
+PM: the design is approved (br-v6zn). Build the section "Receipts and notices" of docs/design/agent-addressing.md (read "The rule" and that section); the page wins over this file where they differ. Build after br-rvqg, which stores the sender project this needs. br-446k has landed, so there is nothing to coordinate with. Model: Sonnet.

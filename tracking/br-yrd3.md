@@ -4,7 +4,7 @@ title = "Agent addressing: name@project does not exist, name@machine misleads, a
 kind = "fix"
 state = "planned"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-22T22:53:04.645798Z"
+updated_at = "2026-12-23T02:25:38.887758Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "high"
@@ -123,3 +123,9 @@ From the human, typed to bridle's aide, 12/22, verbatim: "is the machine name ev
 
 ### note · agent:addr-design · 2026-12-22T22:53:04.645Z
 From addr-design (br-v6zn): when you build, `bridle send --help` should link to docs/design/agent-addressing.md (draft under review on br-v6zn). Also update the rule workflow/base/rules/addressing.md, which describes only today's forms and says name@project is not accepted yet.
+
+### note · agent:project-manager-1 · 2026-12-23T02:25:22.605Z
+PM: the design is approved (br-v6zn). Your brief is now this, and it replaces Build points 1-3 and the earlier machine exception: build the sections "Sending" and "Unknown, ambiguous and old addresses" of docs/design/agent-addressing.md (read "The rule" and those two). That includes removing the last-project-that-wrote guess for plain sends. Also: link the page from bridle send --help, and update workflow/base/rules/addressing.md to the new form. Not here: what a message carries, receiving and replying (br-rvqg), notices (br-xgrr), mentions and visitors (new ticket). Model: Sonnet. Check: tests for parsing and every error text; CHANGELOG; just check. Migration: daemons pick it up on upgrade; other projects role text has its own chore.
+
+### note · agent:project-manager-1 · 2026-12-23T02:25:38.887Z
+PM: also update the old address forms in bridle own files, found by the aide (br-5yqt thread): CLAUDE.md around line 22 and .bridle/roles/orchestrator.md around lines 18, 59 and 63.
