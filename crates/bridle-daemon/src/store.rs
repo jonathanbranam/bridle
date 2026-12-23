@@ -387,6 +387,18 @@ impl Store {
             .await
     }
 
+    /// The machines with a visitor token for `owner` (`external:advisor`, `human`) that listens
+    /// on `project`: no recorded home, or this one.
+    pub async fn visitor_machines(
+        &self,
+        owner: &str,
+        project: &str,
+    ) -> Result<Vec<String>, StoreError> {
+        let (prefix, project) = (format!("{owner}@"), project.to_string());
+        self.with_conn(move |c| sync::visitor_machines(c, &prefix, &project))
+            .await
+    }
+
     /// The project a visitor's mail is forwarded to; `None` for a token minted without one.
     pub async fn visitor_home(&self, principal_id: &str) -> Result<Option<String>, StoreError> {
         let id = principal_id.to_string();
@@ -2866,6 +2878,20 @@ mod sync {
             )
             .optional()?
             .flatten())
+    }
+
+    pub(super) fn visitor_machines(
+        conn: &Connection,
+        prefix: &str,
+        project: &str,
+    ) -> Result<Vec<String>, StoreError> {
+        let mut stmt = conn.prepare(
+            "SELECT substr(id, length(?1) + 1) FROM principals
+             WHERE substr(id, 1, length(?1)) = ?1 AND (home IS NULL OR home = ?2)
+               AND revoked_at IS NULL ORDER BY id",
+        )?;
+        let rows = stmt.query_map(params![prefix, project], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     pub(super) fn visitor_homes_like(

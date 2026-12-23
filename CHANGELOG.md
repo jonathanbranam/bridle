@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A visitor that listens on a project and the local principal of the same name now share one inbox: the local session gets the mail when both wait, else whichever opens a waiter first (br-x6s4)
 - Ticket updates reach an aide or advisor on the project it listens on; the unread note goes to the sender's own project and no longer says a session is not listening when it may be elsewhere; send output and notices print `name@project`; ticket thread entries and watchers record the sender's project (br-xgrr)
 - Delivered messages (delivery, `agent wake`, `inbox`, `message show`/`list`) name the sender as `name@project` and give a reply command that works from any checkout, `bridle send --reply-to m-0042@<project>`; every message records its sender's project and `--reply-to` routes by it (br-rvqg)
 - One address form, `<name>@<project>` (e.g. `advisor/finale@notes`), in `send`, `agent status`, `message list --for`, `ticket ask --to` and `--watcher`; `--project` still works and means the same. A plain send no longer goes to whichever project last wrote under an old `name@machine` label: that form is delivered only when it means one session, else refused with the choices. Unknown addresses are refused with the form that works (br-yrd3).
 
 ### Fixed
 
+- A comment mention written `@name@project` mentions that address on that project, not the same name on this one (br-x6s4)
 - `bridle ticket` commands with `--project` use that project's id prefix, daemon and clone, not the checkout they run in: `comment`/`ask`/`answer`/`show` no longer fail with "the daemon's task prefix differs", and `ready`, `set`, `link`, `resolve` and the rest find the ticket file in the project's registered clone, or say to run them in its checkout (br-jehw).
 
 ### Internal

@@ -244,8 +244,8 @@ frees); `[review] idle_hours` (default 4) stops an idle document agent, which re
 batch. The watcher ticks every 30 s; at debug level it logs why a document is held back (not still long enough), due, or waiting for a slot. Just before sending it re-reads the file and sends only if the pending threads are unchanged, comparing without thread IDs (ad3t: a document whose threads already had IDs was never sent).
 
 **@-mentions (br-4cgx).** When a pending comment is delivered, each `@role` or `@agent-name` in it
-(also `@project:role`, `@prefix:role`, `@project:external:role` for another project, through the
-outbox) gets one `task_update` message with the document path, the UI link as `bridle link` prints
+(also `@name@project`, `@project:role`, `@prefix:role`, `@project:external:role` for another
+project, through the outbox; a bare `name@project` with no leading `@` mentions nobody) gets one `task_update` message with the document path, the UI link as `bridle link` prints
 it (omitted without `[gateway] public_url`) and the comment text. Only the human's comments are
 pending, so only they fire mentions. A name is told once per delivery; the document's own agent
 already has the comment and is not told again; `\@name` is not a mention; a name that resolves to

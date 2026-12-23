@@ -12,7 +12,7 @@ use crate::supervisor::{AgentManager, ToTarget};
 /// The distinct names `text` mentions, in order of first appearance. An `@` counts only at the
 /// start of the text or after a character that cannot end a name (so `a@b` and email addresses
 /// are not mentions), and `\@name` is escaped plain text. A name is letters, digits, `-`, `_`,
-/// `/` (named sessions: `advisor/product-manager`) and `:` (a project qualifier, see `split_project`); a trailing `/` or `:` (sentence punctuation) is dropped.
+/// `/` (named sessions: `advisor/product-manager`) and `:` (a project qualifier, see `split_project`); a trailing `/` or `:` (sentence punctuation) is dropped. An address, `@name@project`, is kept whole.
 pub fn mentioned(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut out: Vec<String> = Vec::new();
@@ -30,17 +30,34 @@ pub fn mentioned(text: &str) -> Vec<String> {
             .iter()
             .take_while(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '/' | ':'))
             .collect();
-        let name = name.trim_end_matches(['/', ':']);
-        if !name.is_empty() && !out.iter().any(|n| n == name) {
-            out.push(name.to_string());
+        let rest = &chars[i + 1 + name.chars().count()..];
+        let mut name = name.trim_end_matches(['/', ':']).to_string();
+        if name.is_empty() {
+            continue;
+        }
+        if let Some(('@', after)) = rest.split_first().map(|(c, a)| (*c, a)) {
+            let project: String = after
+                .iter()
+                .take_while(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.'))
+                .collect();
+            let project = project.trim_end_matches(['.', '-']);
+            if !project.is_empty() {
+                name = format!("{name}@{project}");
+            }
+        }
+        if !out.contains(&name) {
+            out.push(name);
         }
     }
     out
 }
 
 /// Where a mentioned name goes: this project's role or agent, or `role` on another project
-/// (`ui:orchestrator`; the role may carry its explicit `external:` form).
+/// (`orchestrator@ui` or `ui:orchestrator`; the role may carry its explicit `external:` form).
 pub fn split_project(name: &str) -> (Option<&str>, &str) {
+    if let Some((role, project)) = bridle_api::address::split(name) {
+        return (Some(project), role);
+    }
     match name.split_once(':') {
         Some((project, role)) if !project.is_empty() && !role.is_empty() => (Some(project), role),
         _ => (None, name),
@@ -50,7 +67,7 @@ pub fn split_project(name: &str) -> (Option<&str>, &str) {
 /// The project a qualifier names: a project this machine can reach by name, or by its ticket ID
 /// prefix (`ui` for `bridle-ui`). `None` when neither is known or it cannot be forwarded to.
 fn project_of(outbox: &Outbox, qualifier: &str) -> Option<String> {
-    let project = if outbox.resolve(qualifier).is_ok() {
+    let project = if qualifier == outbox.project() || outbox.resolve(qualifier).is_ok() {
         qualifier.to_string()
     } else {
         discovery::list_registry()
@@ -94,7 +111,8 @@ pub fn link_for(repo: &std::path::Path, project: &str, target: &str) -> Option<S
 }
 
 /// Sends each name `body` mentions one `task_update` message: `{here}: {actor} mentioned you:
-/// ...`. Names resolve in this project, or through the outbox for `project:role` (br-4cgx).
+/// ...`. Names resolve in this project, or through the outbox for `name@project` and
+/// `project:role` (br-4cgx).
 /// `already` (and the author, who is not told of their own mention) are skipped. Returns the
 /// local targets told, so a watcher notice can skip them, and the names that resolve to nobody.
 #[allow(clippy::too_many_arguments)]
@@ -264,9 +282,29 @@ mod tests {
     }
 
     #[test]
+    fn keeps_an_address_whole() {
+        assert_eq!(
+            mentioned("@advisor/finale@notes, @aide@bridle. (@external:aide@meta-notes) @a@b"),
+            [
+                "advisor/finale@notes",
+                "aide@bridle",
+                "external:aide@meta-notes",
+                "a@b"
+            ]
+        );
+        assert_eq!(mentioned("@aide@ then"), ["aide"]);
+        assert!(mentioned("advisor/finale@notes has it").is_empty());
+        assert!(mentioned(r"\@aide@notes").is_empty());
+    }
+
+    #[test]
     fn splits_a_project_qualifier_off_a_name() {
         use super::split_project;
         assert_eq!(split_project("orchestrator"), (None, "orchestrator"));
+        assert_eq!(
+            split_project("advisor/finale@notes"),
+            (Some("notes"), "advisor/finale")
+        );
         assert_eq!(
             split_project("ui:orchestrator"),
             (Some("ui"), "orchestrator")

@@ -510,6 +510,59 @@ async fn mail_for_a_visitor_whose_home_is_this_project_is_refused() {
     assert!(inbox_bodies(&p.b, "external:orchestrator").await.is_empty());
 }
 
+/// br-x6s4: a visitor whose recorded home is this daemon's own project listens here, so its mail
+/// stays, in the inbox it shares with the local principal of its name.
+#[tokio::test]
+async fn mail_for_a_visitor_whose_home_is_this_project_stays_in_the_shared_inbox() {
+    let p = pair().await;
+    let b_project = p.b.running.info.project.clone();
+    let b_peer =
+        p.b.client
+            .create_peer_token(&PeerTokenCreateRequest {
+                machine: "m2".to_string(),
+                replace: false,
+            })
+            .await
+            .expect("peer token")
+            .token;
+    let b_home = machine_home_dir(p._tmp_b.path());
+    std::fs::create_dir_all(&b_home).expect("home");
+    let b_port = p.b.running.url.rsplit(':').next().expect("port");
+    std::fs::write(
+        b_home.join("config.toml"),
+        format!(
+            "[machine]\nname = \"m2\"\n[machines]\nm1 = \"127.0.0.1\"\nm2 = \"127.0.0.1\"\n\
+             [projects]\n{b_project} = {{ machine = \"m1\", port = {b_port} }}\n"
+        ),
+    )
+    .expect("config");
+    store_credential(
+        &b_home.join("credentials.toml"),
+        "peer",
+        &b_project,
+        &b_peer,
+    )
+    .expect("credentials");
+    p.b.client
+        .create_token(&TokenCreateRequest {
+            name: "advisor".to_string(),
+            machine: Some("m1".to_string()),
+            home: Some(b_project),
+        })
+        .await
+        .expect("visitor");
+    let _local = p.b.external_client("advisor").await;
+    let aide = p.b.external_client("aide").await;
+    aide.send(&bridle_api::types::SendRequest {
+        to: Some("external:advisor@m1".to_string()),
+        body: "stays here".to_string(),
+        ..Default::default()
+    })
+    .await
+    .expect("send");
+    assert_eq!(inbox_bodies(&p.b, "external:advisor").await.len(), 1);
+}
+
 /// B holds a visitor `external:orchestrator@m1` whose home is A, and can reach A.
 async fn visiting_orchestrator_on_b(p: &Pair) {
     orchestrator_on_b(p, Some("m1")).await;
@@ -1027,7 +1080,10 @@ async fn a_project_qualified_mention_reaches_the_role_on_that_project() {
     p.a.client
         .note_task(
             &task.id,
-            &format!("@{b}:orchestrator hi, also @{b}:external:orchestrator and @nowhere:aide"),
+            &format!(
+                "@{b}:orchestrator hi, also @orchestrator@{b}, @{b}:external:orchestrator, \
+                 @nowhere:aide and @aide@nosuch"
+            ),
         )
         .await
         .expect("note");
@@ -1042,14 +1098,14 @@ async fn a_project_qualified_mention_reaches_the_role_on_that_project() {
         (!msgs.is_empty()).then_some(msgs)
     })
     .await;
-    // Both spellings are one recipient: one message.
+    // Every spelling is one recipient: one message.
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].from.starts_with("human@"), "{got:?}");
     assert!(got[0].body.contains("mentioned you"), "{got:?}");
     let own = inbox_bodies(&p.a, "me").await;
     assert!(
         own.iter()
-            .any(|(_, b)| b.contains("no such recipient for @nowhere:aide")),
+            .any(|(_, b)| b.contains("no such recipient for @nowhere:aide, @aide@nosuch")),
         "{own:?}"
     );
 }

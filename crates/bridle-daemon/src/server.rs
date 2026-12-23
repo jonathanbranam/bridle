@@ -1168,7 +1168,15 @@ async fn principal_wake(
                 ..Default::default()
             })
             .collect(),
-        r = crate::principal_wake::wait(&state.store, &state.emitter, &target, timeout, take), if !orchestrator => r?,
+        r = crate::principal_wake::wait(
+            &state.store,
+            &state.waiters,
+            &state.emitter,
+            &state.project,
+            &target,
+            timeout,
+            take,
+        ), if !orchestrator => r?,
         reason = state.waiters.stopping() => vec![bridle_api::types::PrincipalWakeReason {
             reason: bridle_api::types::DAEMON_STOPPING_WAKE.to_string(),
             text: Some(reason),
@@ -1278,12 +1286,18 @@ fn add_note(msg: &mut Message, note: String) {
     });
 }
 
+/// Whether nothing is waiting for mail to `to`, counting everyone who shares its inbox.
+async fn no_waiter_for(state: &AppState, to: &str) -> Result<bool, ApiError> {
+    let inbox = crate::principal_wake::shared_inbox(&state.store, &state.project, to).await?;
+    Ok(!inbox.iter().any(|a| state.waiters.is_waiting(a)))
+}
+
 /// Whether `msg`, just sent here, reached a session address with no waiter open.
-fn is_unwaited(state: &AppState, msg: &Message) -> bool {
-    !msg.from.starts_with("system")
+async fn is_unwaited(state: &AppState, msg: &Message) -> Result<bool, ApiError> {
+    Ok(!msg.from.starts_with("system")
         && msg.from != msg.to
         && is_session_address(&msg.to)
-        && !state.waiters.is_waiting(&msg.to)
+        && no_waiter_for(state, &msg.to).await?)
 }
 
 /// One round of the stall watch (br-446k): diagnose, then alert the human and tell senders.
@@ -2282,15 +2296,29 @@ async fn list_messages(
 ) -> Result<Json<Vec<Message>>, ApiError> {
     let to = resolve_to(&state.store, &principal, q.to.as_deref()).await?;
     let from = resolve_from(&state.store, q.from.as_deref()).await?;
-    let mut msgs = state
-        .store
-        .list_messages(crate::store::ListMessages {
+    // A visitor and the local principal of its name read one inbox (br-x6s4).
+    let inboxes = match &to {
+        Some(to) => crate::principal_wake::shared_inbox(&state.store, &state.project, to)
+            .await?
+            .into_iter()
+            .map(Some)
+            .collect(),
+        None => vec![None],
+    };
+    let mut msgs = Vec::new();
+    for to in inboxes {
+        let query = crate::store::ListMessages {
             to,
-            from,
+            from: from.clone(),
             unread: q.unread,
             limit: q.limit,
-        })
-        .await?;
+        };
+        msgs.extend(state.store.list_messages(query).await?);
+    }
+    msgs.sort_by_key(|m| m.created_at);
+    if let Some(limit) = q.limit {
+        msgs.drain(..msgs.len().saturating_sub(limit as usize));
+    }
     if let Some(id) = &q.id {
         msgs.retain(|m| &m.id == id);
     }
@@ -2306,8 +2334,13 @@ async fn list_messages(
         // Reading them here acknowledges what a wait printed earlier.
         let ids: Vec<String> = msgs.iter().map(|m| m.id.clone()).collect();
         state.waiters.forget_unacked(&ids);
+        let mine = mine.unwrap_or_default();
+        let inbox =
+            crate::principal_wake::shared_inbox(&state.store, &state.project, &mine).await?;
+        let yields = crate::principal_wake::yields_to_local(&state.waiters, &inbox, &mine);
         for m in msgs.iter_mut().filter(|m| {
-            Some(&m.to) == mine.as_ref()
+            !yields
+                && inbox.contains(&m.to)
                 && !matches!(m.state, MessageState::Read | MessageState::Dropped)
         }) {
             mark_read_by(
@@ -2541,9 +2574,14 @@ async fn forward_to_home(
     let Some(home) = recorded else {
         return Ok(None);
     };
-    // A home that is this very project would deliver to the local principal of the same name
-    // (the visitor's old home, before it moved): refuse rather than loop the mail back (x8c8).
     if home == state.project {
+        // A visitor that listens here shares the local inbox of its name, so it stays (br-x6s4).
+        let owner = id.split_once('@').map(|(owner, _)| owner);
+        if owner.is_some_and(|o| o != crate::wake::ORCHESTRATOR) {
+            return Ok(None);
+        }
+        // The orchestrator shares no inbox: keeping its mail would hand it to the local one of
+        // the same name (its old home, before it moved), so refuse rather than loop it (x8c8).
         return Err(ApiError::bad_request(format!(
             "{id}'s recorded home is this daemon's own project ('{home}'), so it would loop back \
              to the local {to}: re-pair it with `bridle token pair` against its current home"
@@ -2852,7 +2890,7 @@ async fn send_message(
                 req.reply_to.clone(),
             )
             .await?;
-        if is_unwaited(&state, &msg) {
+        if is_unwaited(&state, &msg).await? {
             unwaited.push(msgs.len());
         }
         let mut msg = msg;
@@ -3300,7 +3338,7 @@ async fn forward(
             if let Some(m) = state.store.get_message(id).await?
                 && is_session_address(&m.to)
                 && !matches!(m.state, MessageState::Read | MessageState::Dropped)
-                && !state.waiters.is_waiting(&m.to)
+                && no_waiter_for(&state, &m.to).await?
             {
                 no_waiter.push(m.to);
             }
@@ -3364,7 +3402,7 @@ async fn forward(
     state.store.forwarded_record(&origin, &message_ids).await?;
     if matches!(req.kind, MessageKind::Note | MessageKind::Question) {
         for msg in unwaited {
-            if is_unwaited(&state, &msg) {
+            if is_unwaited(&state, &msg).await? {
                 no_waiter.push(msg.to);
             }
         }

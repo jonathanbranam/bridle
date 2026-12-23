@@ -10,9 +10,48 @@ use tokio::time::Instant;
 
 use crate::events::Emitter;
 use crate::store::{ListMessages, Store, StoreError};
+use crate::wake::Waiters;
 
 /// How often to look again when no event arrives: covers a lagged or closed bus.
 const RECHECK: Duration = Duration::from_secs(5);
+
+/// The inboxes `target` shares (br-x6s4, docs/design/agent-addressing.md "Mentions and
+/// visitors"): the local principal's first, then those of its visitors that listen on `project`
+/// (no recorded home, or this project). Just `target` when it shares with nobody: an agent, a
+/// visitor whose home is elsewhere, the orchestrator, whose mail follows its waiter instead, or
+/// the human, who reads rather than waits and whose visitors keep their own inbox (3ehu).
+pub(crate) async fn shared_inbox(
+    store: &Store,
+    project: &str,
+    target: &str,
+) -> Result<Vec<String>, StoreError> {
+    let alone = vec![target.to_string()];
+    let local = target.split_once('@').map_or(target, |(local, _)| local);
+    let (owner, named) = match local.split_once('/') {
+        Some((owner, name)) => (owner, format!("/{name}")),
+        None => (local, String::new()),
+    };
+    if owner == crate::wake::ORCHESTRATOR || !owner.starts_with("external:") {
+        return Ok(alone);
+    }
+    let mut inbox = vec![local.to_string()];
+    for machine in store.visitor_machines(owner, project).await? {
+        inbox.push(format!("{owner}{named}@{machine}"));
+    }
+    Ok(if inbox.iter().any(|a| a == target) {
+        inbox
+    } else {
+        alone
+    })
+}
+
+/// Whether `target` is a visitor that must leave its shared inbox to the local session, which is
+/// waiting.
+pub(crate) fn yields_to_local(waiters: &Waiters, inbox: &[String], target: &str) -> bool {
+    inbox.first().is_some_and(|local| {
+        local != target && inbox.iter().any(|a| a == target) && waiters.is_waiting(local)
+    })
+}
 
 /// Why `principal` (a resolved message address) should wake now; empty means it shouldn't.
 /// With `take` (a caller that isn't the human) the unread messages are returned in full but
@@ -20,17 +59,30 @@ const RECHECK: Duration = Duration::from_secs(5);
 /// output is lost loses nothing.
 pub async fn wake_reasons(
     store: &Store,
+    waiters: &Waiters,
+    project: &str,
     principal: &str,
     take: bool,
 ) -> Result<Vec<PrincipalWakeReason>, StoreError> {
     let mut reasons = Vec::new();
-    let unread = store
-        .list_messages(ListMessages {
-            to: Some(principal.to_string()),
+    let inbox = shared_inbox(store, project, principal).await?;
+    if yields_to_local(waiters, &inbox, principal) {
+        return Ok(reasons);
+    }
+    let mut unread = Vec::new();
+    for to in &inbox {
+        let query = ListMessages {
+            to: Some(to.clone()),
             unread: true,
             ..Default::default()
-        })
-        .await?;
+        };
+        unread.extend(store.list_messages(query).await?);
+    }
+    // What the other side of a shared inbox was handed is its to acknowledge. Read after the
+    // check above: a hand-over is recorded before that wait closes.
+    let theirs = waiters.handed_to_others(&inbox, principal);
+    unread.retain(|m| !theirs.contains(&m.id));
+    unread.sort_by_key(|m| m.created_at);
     if !unread.is_empty() {
         reasons.push(PrincipalWakeReason {
             reason: "message".to_string(),
@@ -45,7 +97,9 @@ pub async fn wake_reasons(
 /// Holds until [`wake_reasons`] is non-empty or `timeout` passes (then empty).
 pub async fn wait(
     store: &Store,
+    waiters: &Waiters,
     emitter: &Emitter,
+    project: &str,
     principal: &str,
     timeout: Duration,
     take: bool,
@@ -54,7 +108,7 @@ pub async fn wait(
     // Subscribe before the first look so a message sent in between isn't missed.
     let mut events = emitter.subscribe();
     loop {
-        let reasons = wake_reasons(store, principal, take).await?;
+        let reasons = wake_reasons(store, waiters, project, principal, take).await?;
         if !reasons.is_empty() || Instant::now() >= deadline {
             return Ok(reasons);
         }
@@ -87,6 +141,7 @@ mod tests {
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = tmp.path().join("bridle.db");
         let me = "external:advisor";
+        let waiters = Waiters::new();
         let store = Store::open(&path).await.expect("open store");
         store
             .insert_message(NewMessage {
@@ -104,12 +159,16 @@ mod tests {
             .expect("message");
         drop(store);
         let store = Store::open(&path).await.expect("reopen");
-        let got = wake_reasons(&store, me, true).await.expect("reasons");
+        let got = wake_reasons(&store, &waiters, "p", me, true)
+            .await
+            .expect("reasons");
         assert_eq!(got.len(), 1, "{got:?}");
         assert_eq!(got[0].reason, "message");
         assert_eq!(got[0].messages[0].kind, MessageKind::TaskUpdate);
         // Handing over doesn't read: the same message is offered until it is acknowledged.
-        let again = wake_reasons(&store, me, true).await.expect("again");
+        let again = wake_reasons(&store, &waiters, "p", me, true)
+            .await
+            .expect("again");
         assert_eq!(again[0].message_ids, got[0].message_ids);
         store
             .set_message_state(
@@ -120,7 +179,7 @@ mod tests {
             .await
             .expect("read");
         assert!(
-            wake_reasons(&store, me, true)
+            wake_reasons(&store, &waiters, "p", me, true)
                 .await
                 .expect("acked")
                 .is_empty()

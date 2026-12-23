@@ -782,3 +782,116 @@ async fn a_stage_landing_tells_the_tickets_watchers() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains("stage specs written"), "{lines:?}");
 }
+
+/// A local `advisor` and a visitor `advisor@m1` that listens here, with their clients.
+async fn advisor_and_visitor(daemon: &support::TestDaemon) -> (Client, Client) {
+    let local = daemon.external_client("advisor").await;
+    let token = daemon
+        .client
+        .create_token(&bridle_api::types::TokenCreateRequest {
+            name: "advisor".to_string(),
+            machine: Some("m1".to_string()),
+            home: None,
+        })
+        .await
+        .expect("visitor token")
+        .token;
+    let visitor = Client::new(daemon.running.url.clone(), Some(token));
+    (local, visitor)
+}
+
+async fn waiter(
+    client: &Client,
+    principal: &'static str,
+) -> tokio::task::JoinHandle<PrincipalWakeResponse> {
+    let (waiting, client) = (client.clone(), client.clone());
+    let handle = tokio::spawn(async move {
+        waiting
+            .principal_wake(&session_query_timeout(principal, principal, 8))
+            .await
+            .expect("wake")
+    });
+    support::wait_for("the waiter to open", || async {
+        let query = bridle_api::types::WakeStatusQuery {
+            principal: principal.to_string(),
+            session: None,
+        };
+        let status = client.wake_status(&query).await.expect("status");
+        status.waiting.then_some(())
+    })
+    .await;
+    handle
+}
+
+fn ids(r: &PrincipalWakeResponse) -> Vec<String> {
+    r.reasons
+        .iter()
+        .flat_map(|r| r.message_ids.clone())
+        .collect()
+}
+
+/// br-x6s4: with both listening the local session gets the mail, however it was addressed.
+#[tokio::test]
+async fn a_shared_inbox_goes_to_the_local_session_when_both_listen() {
+    let (daemon, _tmp) = support::start_daemon(None).await;
+    let (local, visitor) = advisor_and_visitor(&daemon).await;
+    for to in ["external:advisor", "external:advisor@m1"] {
+        let theirs = waiter(&visitor, "external:advisor@m1").await;
+        let mine = waiter(&local, "external:advisor").await;
+        let id = send(&daemon.client, to, "for whoever is the advisor").await;
+        assert_eq!(ids(&mine.await.expect("local")), vec![id.clone()], "{to}");
+        let got = theirs.await.expect("visitor");
+        assert!(got.reasons.is_empty(), "{to}: {got:?}");
+        // The next wait acknowledges it, so the second round starts clean.
+        local
+            .principal_wake(&session_query_timeout(
+                "external:advisor",
+                "external:advisor",
+                1,
+            ))
+            .await
+            .expect("ack");
+    }
+}
+
+/// br-x6s4: with neither listening the mail waits, and the first waiter to open receives it.
+#[tokio::test]
+async fn a_shared_inbox_waits_for_whichever_opens_first() {
+    let (daemon, _tmp) = support::start_daemon(None).await;
+    let (local, visitor) = advisor_and_visitor(&daemon).await;
+    let id = send(&daemon.client, "external:advisor", "one").await;
+    let got = visitor
+        .principal_wake(&session_query("external:advisor@m1", "v"))
+        .await
+        .expect("visitor");
+    assert_eq!(ids(&got), vec![id.clone()]);
+    // It is the visitor's to acknowledge now: the local session isn't handed it again.
+    let after = local
+        .principal_wake(&session_query_timeout("external:advisor", "l", 1))
+        .await
+        .expect("local");
+    assert!(after.reasons.is_empty(), "{after:?}");
+    visitor
+        .principal_wake(&session_query_timeout("external:advisor@m1", "v", 1))
+        .await
+        .expect("ack");
+    for client in [&local, &visitor] {
+        let all = client
+            .list_messages(&MessageQuery {
+                to: Some("me".into()),
+                ..Default::default()
+            })
+            .await
+            .expect("inbox --all");
+        assert_eq!(all.len(), 1, "{all:?}");
+        assert_eq!(all[0].state, MessageState::Read);
+    }
+
+    // And the other way round, for mail that names the visitor.
+    let id = send(&daemon.client, "external:advisor@m1", "two").await;
+    let got = local
+        .principal_wake(&session_query("external:advisor", "l"))
+        .await
+        .expect("local");
+    assert_eq!(ids(&got), vec![id]);
+}

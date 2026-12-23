@@ -1,11 +1,11 @@
 # Agent addressing
 
-Status: partly built (br-v6zn design). **Built** (br-yrd3): "Sending" and "Unknown, ambiguous and
+Status: built (br-v6zn design). **Built** (br-yrd3): "Sending" and "Unknown, ambiguous and
 old addresses", with "The rule". **Built** (br-rvqg): "What a message carries", "Receiving" and
 "Replying". **Built** (br-xgrr): "Receipts and notices", and the sender's project on ticket thread
-entries and watchers. **Planned:** mentions and visitors (br-x6s4); it builds to this page and cites
-it. br-jehw (ticket commands with `--project`) is independent. In examples, **today** means the code accepts it now and
-**new** means it must be built.
+entries and watchers. **Built** (br-x6s4): "Mentions and visitors", which completes this page.
+br-jehw (ticket commands with `--project`) is independent. In examples, **today** meant what the
+code accepted when this was designed and **new** what had to be built.
 
 Each section says which ticket builds it, and a build reads "The rule" plus its own sections:
 
@@ -14,7 +14,7 @@ Each section says which ticket builds it, and a build reads "The rule" plus its 
 | Sending; Unknown, ambiguous and old addresses | br-yrd3 |
 | What a message carries; Receiving; Replying | br-rvqg (the wire change) |
 | Receipts and notices | br-xgrr |
-| Mentions and visitors | a new small ticket |
+| Mentions and visitors | br-x6s4 |
 
 br-xgrr needs the sender's project from "What a message carries", and br-yrd3 the address form
 only.
@@ -221,7 +221,7 @@ parses a label: it routes from the stored record.
 
 ## Mentions and visitors
 
-Built by a new small ticket.
+Built by br-x6s4.
 
 **Mentions in comments** are not addresses: `@advisor` means "tell this agent". An address
 written without a leading `@` (`advisor/finale@notes`) mentions nobody, because an `@` right
@@ -238,6 +238,8 @@ address as a local `advisor` on P, so the two share one inbox (new: today they a
 - **Neither listening:** the mail waits in P's inbox for `advisor`. Whichever of the two opens a
   waiter first receives it, and it is then read; both can list it with `bridle inbox --all`.
 - A session that needs its own mail uses a name (`advisor/<name>@P`).
+- As built, neither the orchestrator (its mail follows its waiter) nor `human@<machine>` (read,
+  not waited for; its own inbox) shares.
 
 A visitor launched with another home project has that project's address, not P's.
 

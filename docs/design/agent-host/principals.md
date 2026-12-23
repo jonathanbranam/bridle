@@ -231,8 +231,17 @@ token, like `task ready --project`; the outbox is for a project with no such tok
   moves); a relay from `<host>-home` to the waiter (a second hop and a second queue to get
   stuck, and the home still has to learn where the waiter is).
   A visitor whose recorded home is
-  this daemon's own project is refused with an error (x8c8): forwarding would deliver to the
-  local principal of the same name, a different one.
+  this daemon's own project listens here, so its mail stays here, in the inbox it shares (below).
+  The orchestrator is the exception: it is refused with an error (x8c8), since keeping its mail
+  would hand it to the local orchestrator of the same name.
+- **One inbox per name and project (br-x6s4).** A visitor with no recorded home, or with this
+  daemon's project as its home, and the local principal of the same name (`external:advisor@vesta`
+  and `external:advisor`; named advisors alike) share one inbox
+  ([[docs/design/agent-addressing]], "Mentions and visitors"). A visitor's wait gets nothing
+  while the local one is open. Mail handed to one and not yet acknowledged is not offered to the
+  other. Each lists all of it in `inbox`, but a visitor's listing marks nothing read while the
+  local waiter is open. The orchestrator shares nothing (its mail follows its waiter), nor does
+  `human@<machine>` (the human reads rather than waits; its inbox stays its own, 3ehu).
 - **Exactly once, in order.** Each forward carries its origin (machine, daemon, outbox id); the
   receiver records it in `forwarded_in` and answers a repeat with the same message ids without
   delivering again, so a try whose acknowledgement was lost is safe to repeat. Per destination

@@ -279,6 +279,16 @@ impl Waiters {
         mine.into_iter().map(|(_, id, _)| id).collect()
     }
 
+    /// The ids handed to a wait as any of `targets` other than `target`, not yet acknowledged.
+    pub fn handed_to_others(&self, targets: &[String], target: &str) -> HashSet<String> {
+        let st = self.state.lock().expect("waiters lock");
+        st.unacked
+            .iter()
+            .filter(|(t, _, _)| t != target && targets.contains(t))
+            .map(|(_, id, _)| id.clone())
+            .collect()
+    }
+
     /// Forgets `ids`: they were read some other way (the inbox), nothing is left to acknowledge.
     pub fn forget_unacked(&self, ids: &[String]) {
         self.state
