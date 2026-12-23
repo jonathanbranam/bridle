@@ -1705,6 +1705,23 @@ async fn a_bare_name_known_only_elsewhere_suggests_its_address() {
     assert!(err.contains(want), "{err}");
 }
 
+/// br-d723: another project's aide or unnamed advisor is a different session, not a suggestion.
+#[tokio::test]
+async fn a_per_project_role_known_only_elsewhere_is_not_offered_as_a_stand_in() {
+    let p = pair().await;
+    let orch = p.b.external_client("orchestrator").await;
+    for (id, name) in [("o-1", "aide"), ("o-2", "advisor")] {
+        let from = format!("external:{name}@m1");
+        let mut req = fwd(id, &from, "external:orchestrator", "hi");
+        req.origin_daemon = "notes".to_string();
+        p.peer_client().forward(&req).await.expect("forwarded");
+
+        let err = refusal(&orch, name).await;
+        let want = format!("no {name} listens on beta; an {name} is per project: {name}@notes");
+        assert!(err.contains(&want), "{err}");
+    }
+}
+
 #[tokio::test]
 async fn a_project_that_cannot_be_reached_or_the_orchestrator_off_home_is_refused() {
     let p = pair().await;

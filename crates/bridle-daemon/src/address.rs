@@ -198,9 +198,23 @@ pub(crate) async fn check_local(state: &AppState, to: &str) -> Result<(), ApiErr
         return Ok(());
     }
     let list: Vec<String> = elsewhere.iter().map(|p| format!("{bare}@{p}")).collect();
-    Err(ApiError::not_found(format!(
-        "no {bare} on {}; did you mean {}?",
-        state.project,
-        list.join(" or ")
-    )))
+    Err(ApiError::not_found(if is_per_project(bare) {
+        format!(
+            "no {bare} listens on {}; an {bare} is per project: {}",
+            state.project,
+            list.join(", ")
+        )
+    } else {
+        format!(
+            "no {bare} on {}; did you mean {}?",
+            state.project,
+            list.join(" or ")
+        )
+    }))
+}
+
+/// A role every project has its own session of: another project's is a different session, never
+/// a stand-in (br-d723). Named advisors are one session wherever they listen.
+pub(crate) fn is_per_project(name: &str) -> bool {
+    matches!(name, "aide" | "advisor")
 }

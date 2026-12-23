@@ -1395,26 +1395,34 @@ async fn unread_note(
     }
     let name = bridle_api::address::display(to, None);
     let full = msg.map(|m| m.to).unwrap_or_default();
-    let mut known: std::collections::BTreeSet<String> = state
-        .store
-        .projects_of_sender(&full)
-        .await?
+    let known = state.store.projects_of_sender(&full).await?;
+    let next = not_listening(&name, &state.project, known);
+    Ok(format!("{next} ({id}{more} unread, {minutes} min)."))
+}
+
+/// The unread note's opening when no session of `name` listens on `project`. `known` are the
+/// projects it has written from: naming them for a per-project role would send one project's
+/// business to another's session (br-d723).
+fn not_listening(name: &str, project: &str, known: Vec<String>) -> String {
+    if crate::address::is_per_project(name) {
+        return format!("no {name} is listening on {project}; the mail waits in its inbox there");
+    }
+    let list: Vec<String> = known
         .into_iter()
+        .filter(|p| p != project)
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .map(|p| format!("{name}@{p}"))
         .collect();
-    known.remove(&state.project);
-    let next = if known.is_empty() {
+    let next = if list.is_empty() {
         format!("if it listens elsewhere, send to {name}@<project>, or tell the human if you can't")
     } else {
-        let list: Vec<String> = known.iter().map(|p| format!("{name}@{p}")).collect();
         format!(
             "it has written from elsewhere: send to {}",
             list.join(" or ")
         )
     };
-    Ok(format!(
-        "no {name} is listening on {}; {next} ({id}{more} unread, {minutes} min).",
-        state.project
-    ))
+    format!("no {name} is listening on {project}; {next}")
 }
 
 /// Every recipient the watch looks at: the diagnosis of each live agent and session, and a
@@ -7484,5 +7492,33 @@ mod tests {
             tokio::time::sleep(std::time::Duration::from_millis(50)).await;
         }
         assert!(!alive(), "the child in its own group survived the stop");
+    }
+}
+
+#[cfg(test)]
+mod unread_note_tests {
+    use super::not_listening;
+
+    #[test]
+    fn a_per_project_role_names_no_other_project() {
+        for name in ["aide", "advisor"] {
+            assert_eq!(
+                not_listening(name, "bridle", vec!["notes".to_string()]),
+                format!("no {name} is listening on bridle; the mail waits in its inbox there")
+            );
+        }
+    }
+
+    #[test]
+    fn a_named_advisor_is_pointed_at_where_it_has_written_from() {
+        assert_eq!(
+            not_listening(
+                "advisor/finale",
+                "bridle",
+                vec!["notes".to_string(), "bridle".to_string()]
+            ),
+            "no advisor/finale is listening on bridle; it has written from elsewhere: \
+             send to advisor/finale@notes"
+        );
     }
 }

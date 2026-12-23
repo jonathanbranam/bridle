@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The unread note and refusal for `aide` and the unnamed `advisor` no longer point the sender at another project's session (br-d723).
 - A comment mention written `@name@project` mentions that address on that project, not the same name on this one (br-x6s4)
 - `bridle ticket` commands with `--project` use that project's id prefix, daemon and clone, not the checkout they run in: `comment`/`ask`/`answer`/`show` no longer fail with "the daemon's task prefix differs", and `ready`, `set`, `link`, `resolve` and the rest find the ticket file in the project's registered clone, or say to run them in its checkout (br-jehw).
 

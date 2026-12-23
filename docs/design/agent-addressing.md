@@ -182,7 +182,11 @@ answers that when asked (today).
 - When the project is not known and no session of the name is listening, the note says only
   what is true:
   `no advisor/finale is listening on track-web; if it listens elsewhere, send to advisor/finale@<project>`.
-  It asks for the human only when no project is known to have the session.
+  It asks for the human only when no project is known to have the session. A named session that
+  has written from other projects is pointed at them.
+- `aide` and the unnamed `advisor` are per project: another project's is a different session
+  (br-d723). Their note names no other project and does not ask to resend:
+  `no aide is listening on track-web; the mail waits in its inbox there`.
 - A named advisor's notices go to `advisor/<name>`, not the shared `advisor` inbox (new).
 
 ## Unknown, ambiguous and old addresses
@@ -197,6 +201,9 @@ no project 'nosuch'; `bridle recipients` lists projects
 $ bridle send advisor/finale@track-web "..."     # no such principal there
 no advisor/finale on track-web; did you mean advisor/finale@notes?
 ```
+
+For `aide` and the unnamed `advisor`, which are per project, the refusal offers no stand-in:
+`no aide listens on track-web; an aide is per project: aide@bridle, aide@notes`.
 
 The suggestion appears only when the daemon knows of one. A named advisor that exists but is not
 running still gets its mail held in its own inbox on the named project (hwek, today).
