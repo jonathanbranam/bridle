@@ -2,9 +2,9 @@
 id = "br-5yqt"
 title = "Update other projects role text and rules that use the old agent address forms"
 kind = "chore"
-state = "open"
+state = "planned"
 created_at = "2026-12-23T02:25:20.581Z"
-updated_at = "2026-12-23T02:25:44.925601Z"
+updated_at = "2026-12-23T02:37:04.373608Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",

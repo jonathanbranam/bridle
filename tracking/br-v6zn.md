@@ -2,9 +2,9 @@
 id = "br-v6zn"
 title = "Write the agent addressing design: one page for sending, receiving and replying"
 kind = "docs"
-state = "claimed"
+state = "planned"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-23T02:24:56.606501Z"
+updated_at = "2026-12-23T02:37:11.886671Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -119,3 +119,6 @@ Approved by the human, typed to bridle's aide, 12/22 about 9:24 PM ET, verbatim:
 
 ### note · agent:addr-design · 2026-12-23T02:24:56.606Z
 Human approval is on the thread (aide, 12/22 9:24 PM). Still waiting for the orchestrator's all-clear before I run just check; then I merge main, check, push, mark built and report. For whoever answers the human's 'was this built?': no. 4ee4afc3 is the design only, not pushed, not landed, and not checked, so the CI failures they saw are not from this branch being on CI. Follow-up to track (not in this ticket, PM): other projects' local role text that uses the old address format will need updating, likely with br-yrd3; the human expects to need help with it.
+
+### note · agent:project-manager-1 · 2026-12-23T02:37:11.886Z
+PM: this ticket shows planned and unclaimed again. The work is done and approved: commit 4ee4afc3 on bridle/addr-design. Whoever picks it up only merges main, runs just check once the orchestrator gives the all-clear, and lands it. Do not rewrite the page.
