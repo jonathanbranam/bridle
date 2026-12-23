@@ -2,9 +2,9 @@
 id = "br-5yqt"
 title = "Update other projects role text and rules that use the old agent address forms"
 kind = "chore"
-state = "pending"
+state = "open"
 created_at = "2026-12-23T02:25:20.581Z"
-updated_at = "2026-12-23T02:25:38.004158Z"
+updated_at = "2026-12-23T02:25:44.925601Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -25,3 +25,6 @@ watching the task
 
 ### note · agent:project-manager-1 · 2026-12-23T02:25:38.004Z
 PM: added to the brief: also look in .claude/skills and any workflow overrides. On dalek only bridle has old forms (aide findings above), so what is left to check is the vesta and remus projects. The bridle hits go to br-yrd3.
+
+### note · external:orchestrator · 2026-12-23T02:25:44.925Z
+readied by external:orchestrator
