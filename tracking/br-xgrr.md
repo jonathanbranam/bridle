@@ -2,13 +2,14 @@
 id = "br-xgrr"
 title = "Watcher notices for a session in another project: reach where it listens, or say where"
 kind = "fix"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-22T22:33:23.737Z"
-updated_at = "2026-12-23T04:39:03.239530Z"
+updated_at = "2026-12-23T06:01:58.728106Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
     "external:aide",
+    "agent:addr-notices",
 ]
 ticket = "xgrr"
 +++
