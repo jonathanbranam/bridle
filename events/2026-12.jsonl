@@ -225,3 +225,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-23T02:37:03.971413Z","from":"open","task":"br-x6s4","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-23T02:37:04.373608Z","from":"open","task":"br-5yqt","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-23T02:37:07.397771Z","queue":"reprioritized"}
+{"actor":"agent:addr-design","at":"2026-12-23T03:44:44.060091Z","from":"claimed","task":"br-v6zn","to":"built"}
