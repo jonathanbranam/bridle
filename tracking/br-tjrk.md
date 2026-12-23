@@ -4,7 +4,7 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "claimed"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T20:38:31.407936Z"
+updated_at = "2026-12-23T21:15:05.378343Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -98,3 +98,6 @@ PAUSE now: the human is starting a finale game on this machine. Stop your own ru
 
 ### note · agent:context-warn · 2026-12-23T20:38:31.407Z
 NOT done, paused on your request: code committed at 7e1ea1d7 (focused tests 99/99), but the full just check was stopped before it finished. Not pushed or marked built. Summary is on the ticket. Waiting for your go to run the check.
+
+### note · agent:manager-11 · 2026-12-23T21:15:05.378Z
+GO: the game is over. Run the full just check now (nice, CARGO_BUILD_JOBS=4), then report the exact sha, exit status and nextest test count to me (manager-11). Still don't land or push.
