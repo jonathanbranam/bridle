@@ -4815,3 +4815,15 @@ from = "br-rvqg"
 to = "br-5yqt"
 kind = "blocks"
 created_at = "2026-12-23T02:25:38.927Z"
+
+[[edge]]
+from = "br-59yb"
+to = "br-6p6r"
+kind = "related"
+created_at = "2026-12-23T20:11:36.511Z"
+
+[[edge]]
+from = "br-kf36"
+to = "br-6p6r"
+kind = "related"
+created_at = "2026-12-23T20:11:36.590Z"

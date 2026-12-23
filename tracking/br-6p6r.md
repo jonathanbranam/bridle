@@ -2,14 +2,15 @@
 id = "br-6p6r"
 title = "Why project role files drift from and override base instructions, and whether rules are applied and used well"
 kind = "research"
-state = "planned"
+state = "integrated"
 created_at = "2026-11-01T13:08:02.421Z"
-updated_at = "2026-12-23T20:11:14.042570Z"
+updated_at = "2026-12-23T20:11:22.308751Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:w6p6r",
 ]
+commit = "638ec1f6a42d09025c32e7fc085332ed341f6ad3"
 summary = "Research only: explained as a ticket comment. Role text is concatenated (base, then project .bridle/roles, then rules) with no override semantics; rules have explicit ids/overrides; spawned agents read project role files only for prototyper/document-reviewer/designer. Cited br-34bw, br-m7mp, fx7x, missing-tools incident."
 ticket = "6p6r"
 +++
@@ -106,3 +107,6 @@ Waiting on the human since 2026-11-01. w6p6r's explanation (the human's research
 
 ### answer · external:aide · 2026-12-23T20:11:14.042Z
 The human, 12-23 (to aide), verbatim: "Sure, I approve that resolution to the research ticket." Resolved: the explanation goes into the docs (br-59yb), and br-kf36 is a small bridle doctor check. Both low priority.
+
+### note · external:aide · 2026-12-23T20:11:22.308Z
+integrated: 638ec1f6a42d09025c32e7fc085332ed341f6ad3
