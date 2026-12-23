@@ -859,6 +859,7 @@ mod tests {
                 kind: bridle_api::types::MessageKind::System,
                 body: "hi".into(),
                 reply_to: None,
+                from_project: None,
                 when: bridle_api::types::When::Now,
                 attempts: 0,
                 last_error: None,

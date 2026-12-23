@@ -259,6 +259,7 @@ pub struct OutboxRow {
     pub kind: MessageKind,
     pub body: String,
     pub reply_to: Option<String>,
+    pub from_project: Option<String>,
     pub when: When,
     pub attempts: i64,
     pub last_error: Option<String>,
@@ -274,6 +275,8 @@ pub struct NewMessage {
     pub kind: MessageKind,
     pub body: String,
     pub reply_to: Option<String>,
+    /// The project the sender listens on, when it is known (br-rvqg).
+    pub from_project: Option<String>,
     pub when: When,
     /// The message's initial state (`Pending`, `Held` or `Written`,
     /// depending on whether it was delivered immediately). Timestamps for
@@ -323,9 +326,16 @@ pub struct ListMessages {
 #[derive(Clone)]
 pub struct Store {
     conn: Arc<Mutex<Connection>>,
+    /// This daemon's project, for the addresses of the messages it hands out.
+    project: Arc<std::sync::OnceLock<String>>,
 }
 
 impl Store {
+    /// Set once at start-up; without it (most tests) messages carry no printed addresses.
+    pub fn set_project(&self, project: &str) {
+        let _ = self.project.set(project.to_string());
+    }
+
     /// Opens (creating if needed) the SQLite database at `path` in WAL
     /// mode with foreign keys on, and runs any pending migrations.
     pub async fn open(path: impl Into<PathBuf>) -> Result<Self, StoreError> {
@@ -335,6 +345,7 @@ impl Store {
             .map_err(join_error)??;
         Ok(Store {
             conn: Arc::new(Mutex::new(conn)),
+            project: Arc::default(),
         })
     }
 
@@ -842,17 +853,42 @@ impl Store {
     // ---------- messages ----------
 
     pub async fn insert_message(&self, new: NewMessage) -> Result<Message, StoreError> {
-        self.with_conn(move |c| sync::insert_message(c, &new)).await
+        let project = self.project.clone();
+        self.with_conn(move |c| {
+            let mut m = sync::insert_message(c, &new)?;
+            if let Some(p) = project.get() {
+                sync::address_message(c, p, &mut m)?;
+            }
+            Ok(m)
+        })
+        .await
     }
 
     pub async fn get_message(&self, id: &str) -> Result<Option<Message>, StoreError> {
         let id = id.to_string();
-        self.with_conn(move |c| sync::get_message(c, &id)).await
+        let project = self.project.clone();
+        self.with_conn(move |c| {
+            let mut m = sync::get_message(c, &id)?;
+            if let (Some(m), Some(p)) = (m.as_mut(), project.get()) {
+                sync::address_message(c, p, m)?;
+            }
+            Ok(m)
+        })
+        .await
     }
 
     pub async fn list_messages(&self, query: ListMessages) -> Result<Vec<Message>, StoreError> {
-        self.with_conn(move |c| sync::list_messages(c, &query))
-            .await
+        let project = self.project.clone();
+        self.with_conn(move |c| {
+            let mut msgs = sync::list_messages(c, &query)?;
+            if let Some(p) = project.get() {
+                for m in &mut msgs {
+                    sync::address_message(c, p, m)?;
+                }
+            }
+            Ok(msgs)
+        })
+        .await
     }
 
     pub async fn set_message_state(
@@ -1395,6 +1431,7 @@ impl Store {
 // =====================================================================
 
 mod sync {
+    use bridle_api::address;
     use rusqlite::{OptionalExtension, Row, params, params_from_iter};
     use sha2::{Digest, Sha256};
     use uuid::Uuid;
@@ -1861,6 +1898,12 @@ mod sync {
         );
     "#;
 
+    // The project each sender listens on (br-rvqg). NULL on old rows: unknown.
+    pub(super) const SCHEMA_V32: &str = r#"
+        ALTER TABLE messages ADD COLUMN from_project TEXT;
+        ALTER TABLE outbox ADD COLUMN from_project TEXT;
+    "#;
+
     pub(super) const RATE_LIMIT_HISTORY_DAYS: i64 = 90;
 
     pub(super) const MIGRATIONS: &[&str] = &[
@@ -1868,7 +1911,7 @@ mod sync {
         SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15,
         SCHEMA_V16, SCHEMA_V17, SCHEMA_V18, SCHEMA_V19, SCHEMA_V20, SCHEMA_V21, SCHEMA_V22,
         SCHEMA_V23, SCHEMA_V24, SCHEMA_V25, SCHEMA_V26, SCHEMA_V27, SCHEMA_V28, SCHEMA_V29,
-        SCHEMA_V30, SCHEMA_V31,
+        SCHEMA_V30, SCHEMA_V31, SCHEMA_V32,
     ];
 
     pub(super) fn open(path: &Path) -> Result<Connection, StoreError> {
@@ -2386,8 +2429,8 @@ mod sync {
     pub(super) fn outbox_enqueue(conn: &Connection, row: &OutboxRow) -> Result<String, StoreError> {
         conn.execute(
             "INSERT INTO outbox(project, from_principal, to_principal, kind, body, reply_to,
-                when_mode, state, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'queued', ?8)",
+                when_mode, state, created_at, from_project)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'queued', ?8, ?9)",
             params![
                 row.project,
                 row.from,
@@ -2397,6 +2440,7 @@ mod sync {
                 row.reply_to,
                 when_str(row.when),
                 fmt_dt(Utc::now()),
+                row.from_project,
             ],
         )?;
         let seq = conn.last_insert_rowid();
@@ -2419,6 +2463,7 @@ mod sync {
             when: when_from_str(&when),
             attempts: r.get(8)?,
             last_error: r.get(9)?,
+            from_project: r.get(10)?,
         })
     }
 
@@ -2429,7 +2474,7 @@ mod sync {
         Ok(conn
             .query_row(
                 "SELECT id, project, from_principal, to_principal, kind, body, reply_to,
-                        when_mode, attempts, last_error
+                        when_mode, attempts, last_error, from_project
                  FROM outbox WHERE project = ?1 AND state = 'queued' ORDER BY seq ASC LIMIT 1",
                 params![project],
                 outbox_row_from,
@@ -2522,7 +2567,7 @@ mod sync {
         Ok(conn
             .query_row(
                 "SELECT id, project, from_principal, to_principal, kind, body, reply_to,
-                        when_mode, attempts, last_error
+                        when_mode, attempts, last_error, from_project
                  FROM outbox WHERE id = ?1",
                 params![id],
                 outbox_row_from,
@@ -3256,7 +3301,7 @@ mod sync {
     const MESSAGE_SELECT: &str = "
         SELECT id, from_principal, to_kind, to_id, kind, body, reply_to, when_mode, state,
                created_at, written_at, delivered_at, read_at, answered_by, answered_reply,
-               answered_line, incident_task
+               answered_line, incident_task, from_project
         FROM messages";
 
     fn row_to_message(row: &Row<'_>) -> rusqlite::Result<Message> {
@@ -3284,9 +3329,46 @@ mod sync {
             answered_reply: row.get(14)?,
             answered_line: row.get(15)?,
             incident_task: row.get(16)?,
-            from_project: None,
+            from_project: row.get(17)?,
+            from_address: None,
+            to_address: None,
+            reply_id: None,
             recipient_note: None,
         })
+    }
+
+    /// Fills a message's printed addresses as seen from `project`'s daemon, which holds it. A
+    /// sender with no recorded project gets the forwarding daemon's (old mail), or `project` for
+    /// an agent or bridle itself, which are only ever local; otherwise it stays unknown.
+    pub(super) fn address_message(
+        conn: &Connection,
+        project: &str,
+        m: &mut Message,
+    ) -> Result<(), StoreError> {
+        if m.from_project.is_none() {
+            m.from_project = forwarded_origin(conn, &m.id)?.map(|(_, daemon)| daemon);
+        }
+        let local_only = !m.from.contains('@')
+            && (m.from.starts_with("agent:") || address::bare(&m.from) == "system");
+        if m.from_project.is_none() && local_only {
+            m.from_project = Some(project.to_string());
+        }
+        m.from_address = Some(address::display(&m.from, m.from_project.as_deref()));
+        let agent: Option<String> = conn
+            .query_row(
+                "SELECT name FROM agents WHERE id = ?1",
+                params![m.to],
+                |r| r.get(0),
+            )
+            .optional()?;
+        m.to_address = Some(address::display(
+            agent.as_deref().unwrap_or(&m.to),
+            Some(project),
+        ));
+        let routable = m.from_project.is_some() || address::display(&m.from, None) == "human";
+        m.reply_id = (routable && address::display(&m.from, None) != "system")
+            .then(|| format!("{}@{project}", m.id));
+        Ok(())
     }
 
     pub(super) fn insert_message(
@@ -3296,8 +3378,8 @@ mod sync {
         let now = Utc::now();
         conn.execute(
             "INSERT INTO messages(id, from_principal, to_kind, to_id, kind, body, reply_to,
-                when_mode, state, created_at, written_at, delivered_at, read_at)
-             VALUES ('', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, NULL, NULL, NULL)",
+                when_mode, state, created_at, written_at, delivered_at, read_at, from_project)
+             VALUES ('', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, NULL, NULL, NULL, ?10)",
             params![
                 new.from,
                 new.to_kind.as_str(),
@@ -3308,6 +3390,7 @@ mod sync {
                 when_str(new.when),
                 msg_state_str(new.state),
                 fmt_dt(now),
+                new.from_project,
             ],
         )?;
         let seq = conn.last_insert_rowid();
@@ -3333,7 +3416,10 @@ mod sync {
             answered_reply: None,
             answered_line: None,
             incident_task: None,
-            from_project: None,
+            from_project: new.from_project.clone(),
+            from_address: None,
+            to_address: None,
+            reply_id: None,
             recipient_note: None,
         })
     }
@@ -6007,6 +6093,7 @@ mod tests {
                 kind: MessageKind::Question,
                 body: "are you there?".to_string(),
                 reply_to: None,
+                from_project: None,
                 when: When::Now,
                 state: MessageState::Pending,
             })
@@ -6067,6 +6154,7 @@ mod tests {
                 kind: MessageKind::Note,
                 body: "fyi".to_string(),
                 reply_to: None,
+                from_project: None,
                 when: When::Idle,
                 state: MessageState::Held,
             })
@@ -6805,6 +6893,7 @@ mod tests {
                 kind: MessageKind::Note,
                 body: body.to_string(),
                 reply_to: None,
+                from_project: None,
                 when: When::Now,
                 state: MessageState::Written,
             })
@@ -6865,6 +6954,7 @@ mod tests {
                 kind: MessageKind::Note,
                 body: "done".to_string(),
                 reply_to: None,
+                from_project: None,
                 when: When::Now,
                 state: MessageState::Written,
             })
@@ -7332,6 +7422,7 @@ mod tests {
                 kind: MessageKind::Question,
                 body: "which endpoint?".to_string(),
                 reply_to: None,
+                from_project: None,
                 when: When::Now,
                 state: MessageState::Delivered,
             })

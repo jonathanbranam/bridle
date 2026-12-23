@@ -403,7 +403,12 @@ pub(crate) fn detached_command(
 ) -> std::process::Command {
     let mut cmd = std::process::Command::new(exe);
     cmd.args(child_args);
-    for k in ["BRIDLE_AS", "BRIDLE_PROJECT", "BRIDLE_TOKEN"] {
+    for k in [
+        "BRIDLE_AS",
+        "BRIDLE_PROJECT",
+        "BRIDLE_TOKEN",
+        bridle_api::client::ENV_SENDER_PROJECT,
+    ] {
         cmd.env_remove(k);
     }
     for k in caller_vars.filter(|k| is_claude_env(k)) {

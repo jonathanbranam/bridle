@@ -98,6 +98,7 @@ fn fwd(origin_id: &str, from: &str, to: &str, body: &str) -> ForwardRequest {
         kind: MessageKind::Note,
         when: When::Now,
         reply_to: None,
+        from_project: None,
     }
 }
 
@@ -1142,7 +1143,7 @@ async fn a_reply_that_cannot_be_routed_fails_with_the_fix() {
         .expect_err("unroutable")
         .to_string();
     assert!(err.contains("can't route the reply"), "{err}");
-    assert!(err.contains("bridle send --project"), "{err}");
+    assert!(err.contains("bridle send aide@"), "{err}");
 
     let err = orch
         .send(&reply("answer", "m-nope"))
@@ -1177,10 +1178,7 @@ async fn a_reply_to_a_sessionless_aide_with_no_origin_fails_with_the_command() {
         .await
         .expect_err("no aide session here")
         .to_string();
-    assert!(
-        err.contains("bridle send --project <project> external:aide"),
-        "{err}"
-    );
+    assert!(err.contains("bridle send aide@<project>"), "{err}");
 }
 
 /// br-jpph: the sender is another machine's orchestrator (the case that was reported failing):
@@ -1716,4 +1714,82 @@ async fn a_ticket_question_and_watcher_reach_another_project() {
             .then_some(())
     })
     .await;
+}
+
+/// br-rvqg: a session of another project posting straight to this daemon is named with its
+/// project, and the qualified id routes the reply back there; a forwarded message likewise.
+#[tokio::test]
+async fn a_delivered_message_names_the_senders_project_and_the_reply_reaches_it() {
+    let p = pair().await;
+    p.b.external_client("advisor").await;
+    let sender = p.a.external_client("aide").await;
+    let b_url = p.b.running.url.clone();
+
+    // Direct send: B sees only a token, and the header says where the sender listens.
+    let token =
+        p.b.client
+            .create_token(&TokenCreateRequest {
+                name: "aide".to_string(),
+                machine: None,
+                home: None,
+            })
+            .await
+            .expect("token")
+            .token;
+    let http = reqwest::Client::new();
+    let sent = http
+        .post(format!("{b_url}/v1/messages"))
+        .bearer_auth(&token)
+        .header(bridle_api::client::PROJECT_HEADER, "gamma")
+        .json(&plain("external:advisor", "direct"))
+        .send()
+        .await
+        .expect("send");
+    assert!(sent.status().is_success(), "{}", sent.status());
+    let got = only_message(&p.b, "external:advisor", "direct").await;
+    assert_eq!(got.from_address.as_deref(), Some("aide@gamma"));
+    assert_eq!(got.reply_id, Some(format!("{}@{}", got.id, p.b_project)));
+
+    // With no project stated, no reply command is offered.
+    let other = Client::new(b_url.clone(), Some(token.clone()));
+    other
+        .send(&plain("external:advisor", "old"))
+        .await
+        .expect("send");
+    let old = only_message(&p.b, "external:advisor", "old").await;
+    assert_eq!(old.from_address.as_deref(), Some("aide"));
+    assert_eq!(old.reply_id, None);
+
+    // Through the outbox from A, then answered on B with the qualified id.
+    point_b_at_a(&p).await;
+    sender
+        .send_outbox(&out(&p.b_project, "external:advisor", "from a"))
+        .await
+        .expect("queued");
+    wait_for_bodies(&p.b, "external:advisor", 3).await;
+    let from_a = only_message(&p.b, "external:advisor", "from a").await;
+    let a_project = p.a.running.info.project.clone();
+    assert_eq!(from_a.from_address, Some(format!("aide@{a_project}")));
+    assert_eq!(from_a.from_project.as_deref(), Some(a_project.as_str()));
+    let id = from_a.reply_id.expect("routable");
+    p.b.external_client("orchestrator")
+        .await
+        .send(&reply("answer", &id))
+        .await
+        .expect("routed");
+    let got = wait_for_bodies(&p.a, "external:aide", 1).await;
+    assert_eq!(got[0].1, "answer");
+}
+
+async fn only_message(d: &TestDaemon, to: &str, body: &str) -> bridle_api::types::Message {
+    d.client
+        .list_messages(&MessageQuery {
+            to: Some(to.to_string()),
+            ..Default::default()
+        })
+        .await
+        .expect("messages")
+        .into_iter()
+        .find(|m| m.body == body)
+        .expect("message")
 }

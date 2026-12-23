@@ -22,35 +22,42 @@ The wider message model, with task and role recipients, is in
 Delivery to an agent is always a stdin user message:
 
 ```
-[bridle message m-0042 from human]
+[bridle message m-0042 from aide@track-web]
 <body>
-Reply with: bridle send human --reply-to m-0042 "<answer>"      ← questions only
+Reply with: bridle send --reply-to m-0042@dalek-home "<text>"
 ```
 
-**A reply is routed to the sender (br-eupm).** `bridle send --reply-to m-0042 "<answer>"` with
-no recipient goes to the principal that sent `m-0042`, on the daemon it sent from. The daemon
-looks the message up: a sender on this daemon is addressed by its `from`; a message that came
-through `/v1/forward` has its origin machine and daemon recorded (`forwarded_in`), so the reply
-is queued in the outbox for that daemon and addressed to the sender's bare id (`external:aide`,
-not `external:aide@vesta`). That matters because identities are shared (every project's aide is
-`external:aide`) and an aide listens only on its own project's daemon, so a bare-role send from
-another daemon is never read. An unknown id, or an origin daemon with no peer entry or token,
-fails at once (400/404) with the explicit `bridle send --project <daemon> <to> --reply-to <id>`
-that does work. An explicit recipient still wins. `POST /v1/messages` takes `reply_to` with no
-`to` for the same thing; `--task` is not supported on a reply to another daemon.
+**Who a message is from (br-rvqg, [agent-addressing.md](../agent-addressing.md)).** Every message
+records the project its sender listens on (`messages.from_project`). The CLI states it in the
+`x-bridle-project` header: `$BRIDLE_SENDER_PROJECT` (set for a launched session and a spawned
+agent, never changed by `--project` or `$BRIDLE_PROJECT`), else the checkout's project. The daemon
+overrides it for its own agents (its project) and the orchestrator (the machine's home project);
+the mail bridge defaults to the daemon's. The outbox and `/v1/forward` carry it (`from_project`;
+an older peer omits it and the origin daemon stands in). It is a label, not proof. Messages the
+daemon hands out carry `from_address`, `to_address` and `reply_id` (`m-0042@<holding project>`,
+only when a reply can be routed); delivery, `agent wake`, `inbox` and `message` print them. A
+sender with no recorded project is shown by name, with
+`No reply address: the sender's project is unknown.`
+
+**A reply is routed to the sender (br-eupm, br-rvqg).** `bridle send --reply-to m-0042@P "<text>"`
+goes to daemon P, which holds the message (the caller's own daemon, else with the caller's token
+on P; the CLI sends the bare id on). A bare id is on the caller's own daemon. The daemon sends the
+reply to the sender's name on the recorded `from_project`, through the outbox when that is another
+project, never to the bare role on itself. An unknown id, or a sender project with no peer entry
+or token, fails at once with the command that works (`bridle send <name>@<project> <text>`). A
+message with no recorded project goes to the sender on this daemon, or is refused when it is from
+an aide or advisor nobody runs here (br-fjar). `POST /v1/messages` takes `reply_to` with no `to`
+for the same thing (and refuses another daemon's qualified id); `--task` is not supported on a
+reply to another daemon.
 
 **The id belongs to the daemon where it arrived (br-n8eg).** Every daemon numbers its own
-messages, so `--project P` must not make P look the id up. With a typed `--project P` and
-`--reply-to <id>`, where P is not the caller's own daemon (`--url`, which names a daemon outright,
-is left alone), the CLI reads `<id>` from the caller's inbox on its own daemon. `Message.from_project`
-(set only on a query by `id`) says which project a forwarded sender is on; without it the sender is
-on the own daemon. If that project is P, the reply goes through the own daemon (routed to the
-sender, or to the recipient named, via the outbox). Otherwise it is refused, naming
-`bridle send --reply-to <id> <text>`, and nothing is sent. An id that is not in the caller's own
-inbox is used on P only if P has it in the caller's inbox there (it was read there); else refused.
-Version skew: `from_project` is an added optional field. An older own daemon omits it, so the CLI
-refuses `--project` for forwarded mail too (dropping `--project` routes it correctly from br-eupm
-on); an older CLI ignores the field and still has the bug.
+messages, so `--project P` must not make P look up a bare id. With a typed `--project P` and a
+bare `--reply-to <id>`, where P is not the caller's own daemon (`--url`, which names a daemon
+outright, is left alone), the CLI reads `<id>` from the caller's inbox on its own daemon. If its
+`from_project` (else the own daemon) is P, the reply goes through the own daemon; otherwise it is
+refused and nothing is sent. An id that is not in the caller's own inbox is used on P only if P
+has it in the caller's inbox there; else refused. With a qualified id, a `--project` naming
+another project is refused.
 
 A daemon older than br-eupm answers a bare reply with exactly "`to` is required" (current ones add "or
 `reply_to`"). The CLI treats that as a stale daemon, not a bad request: it fails naming the daemon's

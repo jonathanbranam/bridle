@@ -21,6 +21,37 @@ pub fn bare(name: &str) -> &str {
         .unwrap_or(name)
 }
 
+/// How a principal id is printed: `name@project`, without `external:`, `agent:` or a machine
+/// suffix; the name alone when the project is unknown.
+pub fn display(principal: &str, project: Option<&str>) -> String {
+    let name = bare(principal);
+    let name = split(name).map_or(name, |(name, _)| name);
+    match project {
+        Some(p) => format!("{name}@{p}"),
+        None => name.to_string(),
+    }
+}
+
+/// The line under a delivered message saying how to answer it, or why it can't be. `None` for
+/// `system`, which takes no reply, and for a daemon too old to say.
+pub fn reply_line(msg: &crate::types::Message) -> Option<String> {
+    let from = msg.from_address.as_deref()?;
+    if split(from).map_or(from, |(name, _)| name) == "system" {
+        return None;
+    }
+    Some(match &msg.reply_id {
+        Some(id) => format!("Reply with: bridle send --reply-to {id} \"<text>\""),
+        None => "No reply address: the sender's project is unknown.".to_string(),
+    })
+}
+
+/// Whether `s` can be a project name; the sender's claim is stored and printed, so not anything.
+pub fn valid_project(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+}
+
 /// The refusal for a suffix that names neither a project nor a machine.
 pub fn no_project(suffix: &str) -> String {
     format!("no project '{suffix}'; `bridle recipients` lists projects")
@@ -67,6 +98,8 @@ mod tests {
         assert_eq!(split("aide@"), None);
         assert_eq!(bare("external:advisor/x"), "advisor/x");
         assert_eq!(bare("agent:w1"), "w1");
+        assert_eq!(display("external:aide@vesta", Some("notes")), "aide@notes");
+        assert_eq!(display("agent:w1", None), "w1");
         assert_eq!(
             no_project("nosuch"),
             "no project 'nosuch'; `bridle recipients` lists projects"

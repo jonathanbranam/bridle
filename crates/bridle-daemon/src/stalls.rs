@@ -299,6 +299,9 @@ mod tests {
             answered_line: None,
             incident_task: None,
             from_project: None,
+            from_address: None,
+            to_address: None,
+            reply_id: None,
             recipient_note: None,
         }
     }

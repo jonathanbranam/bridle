@@ -80,6 +80,22 @@ pub struct Client {
 /// Header a named advisor's CLI adds so the daemon signs its messages `external:advisor/<name>`.
 pub const ADVISOR_HEADER: &str = "x-bridle-advisor";
 
+/// The project the caller listens on (docs/design/agent-addressing.md, "What a message
+/// carries"). A label, not proof.
+pub const PROJECT_HEADER: &str = "x-bridle-project";
+
+/// The env var fixing a launched session's or spawned agent's home project. Not
+/// `BRIDLE_PROJECT`, which one command may set to reach another daemon.
+pub const ENV_SENDER_PROJECT: &str = "BRIDLE_SENDER_PROJECT";
+
+static SENDER_PROJECT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Sets what every client made by this process states as its project. Called once by the CLI;
+/// a process-wide value so no construction site can forget it.
+pub fn set_sender_project(project: String) {
+    let _ = SENDER_PROJECT.set(project);
+}
+
 impl Client {
     pub fn new(base_url: impl Into<String>, token: Option<String>) -> Self {
         let mut base_url = base_url.into();
@@ -148,6 +164,9 @@ impl Client {
         }
         if let Some(a) = &self.advisor {
             req = req.header(ADVISOR_HEADER, a);
+        }
+        if let Some(p) = SENDER_PROJECT.get() {
+            req = req.header(PROJECT_HEADER, p);
         }
         Ok(req)
     }

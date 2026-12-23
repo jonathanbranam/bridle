@@ -438,6 +438,44 @@ async fn stale_daemon_reply_error(client: &Client, reply_to: &str) -> CliError {
     ))
 }
 
+/// The daemon holding message `id@project`: the caller's own, or `project`'s with the caller's
+/// token there.
+async fn holding_daemon(cli: &Cli, id: &str, project: &str) -> Result<Client, CliError> {
+    if cli.project_flag && cli.project.as_deref() != Some(project) {
+        return Err(CliError::Usage(format!(
+            "nothing sent: `--reply-to {id}@{project}` already says where to reply; leave out \
+             --project"
+        )));
+    }
+    if let Some((own, own_project)) = own_daemon(cli).await.ok().flatten()
+        && own_project.as_deref() == Some(project)
+    {
+        return Ok(own);
+    }
+    if let Some(there) = direct_client(project) {
+        return Ok(there);
+    }
+    if cli.url.is_some() || ProcessEnv.var("BRIDLE_URL").is_some() {
+        return Err(CliError::Usage(format!(
+            "nothing sent: message {id} is held by '{project}', which this session is not \
+             connected to; reply from a checkout without $BRIDLE_URL or --url"
+        )));
+    }
+    let cwd = std::env::current_dir().context("current directory")?;
+    let there = discovery::resolve_endpoint(None, Some(project), &cwd, &ProcessEnv)
+        .map_err(anyhow::Error::from)?;
+    let token = discovery::resolve_token(
+        cli.token.as_deref(),
+        there.workspace.as_deref(),
+        there.project.as_deref(),
+        there.machine.as_deref(),
+        &ProcessEnv,
+        false,
+    )
+    .map_err(anyhow::Error::from)?;
+    Ok(Client::new(there.url, token).with_advisor(std::env::var("BRIDLE_ADVISOR_NAME").ok()))
+}
+
 pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
     let (to, text) = send_operands(&args.to, &args.text, &args.text_file, &args.reply_to)?;
     let body = require_body(read_text(&text, &args.text_file, "text")?)?;
@@ -446,8 +484,25 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
     if let Some(to) = &to {
         refuse_orchestrator_mail_off_home(cli, to)?;
     }
-    let reply_here = reply_through_own_daemon(cli, args.reply_to.as_deref()).await?;
+    // `m-0042@P` names the daemon that holds the message, so the send goes there and nowhere
+    // else. A bare id means the caller's own daemon.
+    let qualified = args
+        .reply_to
+        .as_deref()
+        .and_then(bridle_api::address::split);
+    let (reply_to, holder) = match qualified {
+        Some((id, project)) => (
+            Some(id.to_string()),
+            Some(holding_daemon(cli, id, project).await?),
+        ),
+        None => (args.reply_to.clone(), None),
+    };
+    let reply_here = match holder {
+        Some(_) => None,
+        None => reply_through_own_daemon(cli, reply_to.as_deref()).await?,
+    };
     let (other, reply_here) = match &to {
+        _ if holder.is_some() => (None, None),
         Some(_) => match reply_here {
             Some(own) => (Some(own), None),
             None => (own_daemon_for_other_project(cli).await?, None),
@@ -475,7 +530,7 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
                     WhenArg::Now => bridle_api::When::Now,
                     WhenArg::Idle => bridle_api::When::Idle,
                 },
-                reply_to: args.reply_to.clone(),
+                reply_to: reply_to.clone(),
             })
             .await?;
         if cli.json {
@@ -508,7 +563,7 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
         .filter(|_| to.is_some())
         // Not client_for: $BRIDLE_URL would send it to the own daemon.
         .and_then(direct_client);
-    let client = match reply_here.map(|(own, _)| own).or(direct) {
+    let client = match holder.or(reply_here.map(|(own, _)| own)).or(direct) {
         Some(c) => c,
         None => client_for(cli).await?,
     };
@@ -524,7 +579,7 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
             WhenArg::Now => bridle_api::When::Now,
             WhenArg::Idle => bridle_api::When::Idle,
         },
-        reply_to: args.reply_to.clone(),
+        reply_to: reply_to.clone(),
         task: args.task.clone(),
     };
     let msgs = match client.send(&req).await {
@@ -599,15 +654,16 @@ pub(super) async fn inbox_list(cli: &Cli, args: &InboxArgs) -> Result<(), CliErr
                 .ok()
                 .and_then(|v| v.as_str().map(str::to_owned))
                 .unwrap_or_default();
+            let from = m.from_address.as_deref().unwrap_or(&m.from);
             match &m.answered_by {
                 Some(by) => {
                     let line = m.answered_line.as_deref().unwrap_or_default();
-                    println!(
-                        "{} [{kind}] from {}: answered by {by}: {line}",
-                        m.id, m.from
-                    );
+                    println!("{} [{kind}] from {from}: answered by {by}: {line}", m.id);
                 }
-                None => println!("{} [{kind}] from {}: {}", m.id, m.from, m.body),
+                None => println!("{} [{kind}] from {from}: {}", m.id, m.body),
+            }
+            if let Some(line) = bridle_api::address::reply_line(m) {
+                println!("    {line}");
             }
         }
         for q in &questions {
@@ -712,6 +768,8 @@ pub(super) async fn messages(cli: &Cli, args: &MessagesArgs) -> Result<(), CliEr
             rows.push(serde_json::json!({
                 "id": m.id,
                 "from": m.from,
+                "from_address": m.from_address,
+                "reply_id": m.reply_id,
                 "to": m.to,
                 "kind": m.kind,
                 "state": m.state,
@@ -729,7 +787,7 @@ pub(super) async fn messages(cli: &Cli, args: &MessagesArgs) -> Result<(), CliEr
         println!(
             "{} from {} sent {} delivered {} read {}",
             m.id,
-            m.from,
+            m.from_address.as_deref().unwrap_or(&m.from),
             stamp(Some(m.created_at)),
             stamp(m.delivered_at),
             stamp(m.read_at)
@@ -749,6 +807,9 @@ pub(super) async fn messages(cli: &Cli, args: &MessagesArgs) -> Result<(), CliEr
         }
         if own {
             println!("    {}", m.body.lines().next().unwrap_or_default());
+            if let Some(line) = bridle_api::address::reply_line(m) {
+                println!("    {line}");
+            }
         }
     }
     if cli.json {
@@ -781,7 +842,10 @@ pub(super) async fn inbox_show(cli: &Cli, args: &InboxShowArgs) -> Result<(), Cl
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_default();
         let local_time = message.created_at.with_timezone(&Local);
-        println!("From: {}", message.from);
+        println!(
+            "From: {}",
+            message.from_address.as_deref().unwrap_or(&message.from)
+        );
         println!("Kind: {}", kind);
         println!("Time: {}", local_time.format("%Y-%m-%d %H:%M:%S %Z"));
         if let Some(reply_to) = &message.reply_to {
@@ -796,10 +860,15 @@ pub(super) async fn inbox_show(cli: &Cli, args: &InboxShowArgs) -> Result<(), Cl
         println!();
         println!("{}", message.body);
         println!();
-        println!(
-            "To reply: bridle send --reply-to {} \"<message>\"",
-            message.id
-        );
+        // A daemon from before br-rvqg says nothing about replying: the bare id still works.
+        match bridle_api::address::reply_line(message) {
+            Some(line) => println!("{line}"),
+            None if message.from_address.is_none() => println!(
+                "Reply with: bridle send --reply-to {} \"<text>\"",
+                message.id
+            ),
+            None => {}
+        }
     }
 
     if args.mark_read {
@@ -1559,17 +1628,25 @@ pub(super) async fn message(cli: &Cli, args: &MessageArgs) -> Result<(), CliErro
         .next()
         .ok_or_else(|| CliError::Other(anyhow::anyhow!("no message {}", show.id)))?;
     if cli.json {
-        return Ok(render::print_json(
-            &serde_json::json!({"id": msg.id, "from": msg.from, "to": msg.to, "state": mail_stage(msg.state)}),
-        )?);
+        return Ok(render::print_json(&serde_json::json!({
+            "id": msg.id,
+            "from": msg.from,
+            "from_address": msg.from_address,
+            "reply_id": msg.reply_id,
+            "to": msg.to,
+            "state": mail_stage(msg.state),
+        }))?);
     }
     println!(
         "{} from {} to {}: {}",
         msg.id,
-        msg.from,
-        msg.to,
+        msg.from_address.as_deref().unwrap_or(&msg.from),
+        msg.to_address.as_deref().unwrap_or(&msg.to),
         mail_stage(msg.state)
     );
+    if let Some(line) = bridle_api::address::reply_line(&msg) {
+        println!("{line}");
+    }
     Ok(())
 }
 

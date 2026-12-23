@@ -561,7 +561,11 @@ pub(super) async fn wake(cli: &Cli, args: &WakeArgs) -> Result<(), CliError> {
                 (Some(task), Some(event)) => println!("{}: {task} {event}", r.reason),
                 _ if !r.messages.is_empty() => {
                     for m in &r.messages {
-                        println!("message {} from {}:\n{}", m.id, m.from, m.body);
+                        let from = m.from_address.as_deref().unwrap_or(&m.from);
+                        println!("message {} from {from}:\n{}", m.id, m.body);
+                        if let Some(line) = bridle_api::address::reply_line(m) {
+                            println!("{line}");
+                        }
                     }
                 }
                 // The orchestrator's reasons: the text, then the raw fact, as wait-for-wake does.

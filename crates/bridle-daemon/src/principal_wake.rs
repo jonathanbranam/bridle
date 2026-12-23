@@ -96,6 +96,7 @@ mod tests {
                 kind: MessageKind::TaskUpdate,
                 body: "t-1 (x): comment by human: hi".into(),
                 reply_to: None,
+                from_project: None,
                 when: When::Now,
                 state: MessageState::Written,
             })

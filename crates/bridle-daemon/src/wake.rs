@@ -476,6 +476,7 @@ impl Wakes {
                     kind: MessageKind::System,
                     body: format!("[{}] {} (as of {at})", w.reason, w.text),
                     reply_to: None,
+                    from_project: None,
                     when: bridle_api::types::When::Now,
                     attempts: 0,
                     last_error: None,
@@ -641,7 +642,12 @@ impl Wakes {
             .await
             .ok()??;
         let (reason, text) = if to == ORCHESTRATOR {
-            ("message", format!("message {} from {}", msg.id, msg.from))
+            let from = msg.from_address.as_deref().unwrap_or(&msg.from);
+            let mut text = format!("message {} from {from}", msg.id);
+            if let Some(line) = bridle_api::address::reply_line(&msg) {
+                text = format!("{text}\n{line}");
+            }
+            ("message", text)
         } else if msg.kind == MessageKind::Question {
             (
                 "question",
@@ -832,6 +838,7 @@ mod tests {
                     kind,
                     body: "hi".into(),
                     reply_to: None,
+                    from_project: None,
                     when: When::Now,
                     state: bridle_api::types::MessageState::Pending,
                 })

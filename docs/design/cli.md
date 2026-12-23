@@ -121,7 +121,7 @@ bridle agent list  [--all] [--all-projects]   --all-projects: every project in t
 bridle agent status  [<name>]   the daemon's diagnosis (br-abnq, [[agent-host/agents]] "Diagnosis"): for an agent (name or id), a session (`aide`, `advisor[/<name>]`, or its Claude Code name) or `orchestrator`: first line `working` | `listening` | `stuck: <why>` | `not running` | `unknown: <why>`, then process, context against the `[sessions]` steps, handover, Claude Code's status and since when, listener, unread and oldest age, last activity and notes (blocked tool call, API error, usage budget, held, draining); with no name one line per running agent, session and orchestrator. Exit 0 for any verdict; unknown name 404; daemon unreachable prints `unknown: daemon unreachable`, exit 3. `--json`: `{reports:[...]}`
 bridle agent show    <agent>
 bridle send    <name>[@<project>] [TEXT | --text-file FILE] [--question] [--when now|idle] [--reply-to ID] [--task ID]
-bridle send    --reply-to ID [TEXT | --text-file FILE]   # no recipient: to the sender of ID, on its daemon; refused for an aide/advisor with no origin and no session here (br-fjar). ID is the caller's own daemon's: a typed --project the sender of ID is not on is refused (br-n8eg, agent-host/messages.md)
+bridle send    --reply-to ID[@<project>] [TEXT | --text-file FILE]   # no recipient: to the sender of ID, on the project it listens on. ID@<project> is the message as <project>'s daemon numbered it (what delivered messages print; works from any checkout); a bare ID is the caller's own daemon's, and a typed --project its sender is not on is refused (br-rvqg, br-n8eg, agent-host/messages.md). Senders are printed as <name>@<project>
 bridle schedule add  [--to <principal>] (--at <time> | --cron "<expr>") [--tz <IANA>] (--message TEXT | --message-file FILE|-)
                      # the daemon sends the message to <principal> (default: me, an agent or external) at the time; --at is RFC 3339 or "YYYY-MM-DD HH:MM" in --tz (default [schedule] timezone, America/New_York);
                      # --cron is 5 fields in --tz (DST: a skipped local time is skipped that day, a repeated one fires once). Prints the id and the next fire time (schedule zone, and UTC). A past --at or a cron that never fires is refused
@@ -916,7 +916,7 @@ bridle ticket comment <id> [TEXT | --text-file FILE] [--notify AGENT]  plain com
   - `bridle inbox show <id> [--mark-read]` (show one message in full) fetches a single
     message to `me` by id (a question a delegate answered shows `Answered by:`; the list shows
     "answered by <who>: <first line>", visible with `--all`), prints the full header (from, kind, time, reply-to), the body,
-    and the reply command (formatted as `bridle send --reply-to <id> "..."`). It
+    and the reply command (`Reply with: bridle send --reply-to <id>@<project> "<text>"`, or why there is none; `inbox`, `agent wake` and `message show`/`list` print the same, and every sender as `name@project`, br-rvqg). It
     leaves the human's message unread (reading isn't handling; an agent's or external
     principal's is marked read, via `id=` and `mark_read=true`); `--mark-read` calls
     `POST /v1/messages/{id}/read` after showing it. In JSON mode, returns the message object; plain text returns the

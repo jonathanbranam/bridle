@@ -1560,6 +1560,7 @@ impl TicketManager {
                 kind: MessageKind::Question,
                 body: body.to_string(),
                 reply_to: None,
+                from_project: None,
                 when: When::Now,
                 // Delivery here means "durably attached to the task", which
                 // already happened synchronously (this message *is* the
@@ -1620,6 +1621,7 @@ impl TicketManager {
                 kind: MessageKind::Answer,
                 body: body.to_string(),
                 reply_to: Some(question_message_id),
+                from_project: None,
                 when: When::Now,
                 state: MessageState::Delivered,
             })
@@ -1685,6 +1687,7 @@ impl TicketManager {
                 kind: MessageKind::Note,
                 body: body.to_string(),
                 reply_to: None,
+                from_project: None,
                 when: When::Now,
                 state: MessageState::Delivered,
             })

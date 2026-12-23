@@ -155,6 +155,7 @@ pub async fn send(
                     kind: MessageKind::TaskUpdate,
                     body: line.clone(),
                     reply_to: None,
+                    from_project: None,
                     when: Default::default(),
                     attempts: 0,
                     last_error: None,

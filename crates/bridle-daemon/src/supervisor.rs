@@ -2213,7 +2213,23 @@ impl AgentManager {
         when: bridle_api::types::When,
         reply_to: Option<String>,
     ) -> Result<Message, SupervisorError> {
-        self.send_linked(from, to, kind, body, when, reply_to, None)
+        self.send_linked(from, None, to, kind, body, when, reply_to, None)
+            .await
+    }
+
+    /// [`Self::send`] for a sender that stated the project it listens on.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send_from(
+        &self,
+        from: PrincipalId,
+        from_project: Option<String>,
+        to: ToTarget,
+        kind: MessageKind,
+        body: String,
+        when: bridle_api::types::When,
+        reply_to: Option<String>,
+    ) -> Result<Message, SupervisorError> {
+        self.send_linked(from, from_project, to, kind, body, when, reply_to, None)
             .await
     }
 
@@ -2222,6 +2238,7 @@ impl AgentManager {
     async fn send_linked(
         &self,
         from: PrincipalId,
+        from_project: Option<String>,
         to: ToTarget,
         kind: MessageKind,
         body: String,
@@ -2244,6 +2261,7 @@ impl AgentManager {
                 kind,
                 body,
                 reply_to,
+                from_project,
                 when,
                 state: MessageState::Pending,
             })
@@ -2358,6 +2376,7 @@ impl AgentManager {
     ) -> Result<(), SupervisorError> {
         self.send_linked(
             system_principal().id,
+            None,
             ToTarget::Agent(agent_id.to_string()),
             MessageKind::Note,
             Self::incident_notice(task, updated),
@@ -3405,6 +3424,10 @@ fn agent_env(
             ws.workspace.to_string_lossy().into_owned(),
         ),
         ("BRIDLE_PROJECT".to_string(), project.to_string()),
+        (
+            bridle_api::client::ENV_SENDER_PROJECT.to_string(),
+            project.to_string(),
+        ),
         // Its own machine dir (k6b3): the live ~/.bridle's orchestrator pid/session files and
         // credentials are out of reach of anything an agent runs. It talks to its daemon by
         // BRIDLE_URL/BRIDLE_TOKEN, not by discovery, so it doesn't need the real one. Not
@@ -3477,43 +3500,12 @@ fn agent_path() -> String {
     }
 }
 
-fn principal_display(id: &str) -> String {
-    if id == "human" {
-        "human".to_string()
-    } else if let Some(name) = id.strip_prefix("agent:") {
-        format!("agent {name}")
-    } else if let Some(name) = id.strip_prefix("external:") {
-        format!("external {name}")
-    } else {
-        id.to_string()
-    }
-}
-
-fn reply_target(id: &str) -> String {
-    if id == "human" {
-        "human".to_string()
-    } else if let Some(name) = id.strip_prefix("agent:") {
-        name.to_string()
-    } else if let Some(name) = id.strip_prefix("external:") {
-        name.to_string()
-    } else {
-        id.to_string()
-    }
-}
-
 fn format_delivery(msg: &Message) -> String {
-    let mut s = format!(
-        "[bridle message {} from {}]\n{}",
-        msg.id,
-        principal_display(&msg.from),
-        msg.body
-    );
-    if msg.kind == MessageKind::Question {
-        s.push_str(&format!(
-            "\nReply with: bridle send {} --reply-to {} \"<answer>\"",
-            reply_target(&msg.from),
-            msg.id
-        ));
+    let from = msg.from_address.as_deref().unwrap_or(&msg.from);
+    let mut s = format!("[bridle message {} from {from}]\n{}", msg.id, msg.body);
+    if let Some(line) = bridle_api::address::reply_line(msg) {
+        s.push('\n');
+        s.push_str(&line);
     }
     s
 }

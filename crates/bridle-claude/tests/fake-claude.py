@@ -282,8 +282,12 @@ def command_line(text):
     message: bridle wraps and prefixes real messages (the `[bridle message
     ...]` envelope, the spawn prompt's "You are ... in ..." fact line), so
     the literal magic word is whatever the last non-empty line is, not
-    necessarily the whole stdin text."""
-    lines = [line for line in text.splitlines() if line.strip()]
+    necessarily the whole stdin text. The envelope's closing reply line is skipped."""
+    lines = [
+        line
+        for line in text.splitlines()
+        if line.strip() and not line.startswith(("Reply with: ", "No reply address:"))
+    ]
     return lines[-1] if lines else text
 
 

@@ -536,6 +536,7 @@ impl Outbox {
             kind: row.kind,
             when: row.when,
             reply_to: row.reply_to.clone(),
+            from_project: row.from_project.clone(),
         };
         match tokio::time::timeout(ATTEMPT_TIMEOUT, (self.transport)(url, token, req)).await {
             Err(_) => Err(transient("timed out".to_string())),
@@ -673,6 +674,7 @@ mod tests {
                     kind: MessageKind::Note,
                     body: "hi".to_string(),
                     reply_to: None,
+                    from_project: None,
                     when: When::Now,
                     attempts: 0,
                     last_error: None,

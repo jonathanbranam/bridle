@@ -369,6 +369,7 @@ async fn orchestrator(home: &Path, project: &str, args: &[String]) -> anyhow::Re
     let env = [
         ("BRIDLE_AS", crate::token_pair::ORCHESTRATOR),
         ("BRIDLE_PROJECT", project),
+        (bridle_api::client::ENV_SENDER_PROJECT, project),
     ];
     let rc = run_claude(&env, args).await?;
     // A killed claude can't restore the pane's terminal modes; left on they make the next
@@ -419,6 +420,7 @@ async fn aide(cli: &Cli, project: &str, args: &[String]) -> anyhow::Result<i32> 
         &[
             ("BRIDLE_AS", crate::token_pair::AIDE),
             ("BRIDLE_PROJECT", project),
+            (bridle_api::client::ENV_SENDER_PROJECT, project),
             ("BRIDLE_SESSION_PID", pid.as_str()),
         ],
         args,
@@ -438,6 +440,7 @@ async fn advisor(
     let mut env = vec![
         ("BRIDLE_AS", crate::token_pair::ADVISOR),
         ("BRIDLE_PROJECT", project),
+        (bridle_api::client::ENV_SENDER_PROJECT, project),
         ("BRIDLE_SESSION_PID", pid.as_str()),
     ];
     if let Some(n) = name {

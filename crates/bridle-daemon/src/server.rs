@@ -618,6 +618,8 @@ async fn auth_middleware(
                     .human_authenticated(std::time::Instant::now());
             }
             let principal = named_advisor(principal, req.headers());
+            let from = sender_project(&state, &principal, req.headers());
+            req.extensions_mut().insert(from);
             req.extensions_mut().insert(principal);
             next.run(req).await
         }
@@ -680,6 +682,40 @@ fn named_advisor(mut principal: Principal, headers: &axum::http::HeaderMap) -> P
         principal.id = format!("{}/{name}{rest}", crate::sessions::ADVISOR);
     }
     principal
+}
+
+/// The project a request's sender listens on (br-rvqg); `None` when unknown.
+#[derive(Debug, Clone)]
+pub(crate) struct SenderProject(pub(crate) Option<String>);
+
+/// Agents and the mail bridge are this daemon's own; the orchestrator is its machine's home
+/// project, where there is one, whatever it says; anyone else is believed, as a label.
+fn sender_project(
+    state: &AppState,
+    principal: &Principal,
+    headers: &axum::http::HeaderMap,
+) -> SenderProject {
+    let claimed = || {
+        headers
+            .get(bridle_api::client::PROJECT_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .filter(|p| bridle_api::address::valid_project(p))
+            .map(str::to_string)
+    };
+    let local = !principal.id.contains('@');
+    SenderProject(match principal.id.as_str() {
+        _ if principal.kind == PrincipalKind::Agent && local => Some(state.project.clone()),
+        // Only a home that exists: a machine with none would make every reply unroutable.
+        crate::wake::ORCHESTRATOR => {
+            let home = state.outbox.bridle_home();
+            bridle_api::machines::machine_home(home)
+                .home
+                .filter(|p| bridle_api::address::Known::load(home).projects.contains(p))
+                .or_else(claimed)
+        }
+        "external:mail" => claimed().or_else(|| Some(state.project.clone())),
+        _ => claimed(),
+    })
 }
 
 fn valid_advisor_name(n: &str) -> bool {
@@ -1394,12 +1430,12 @@ async fn send_stall_note(
         let to = from.strip_suffix(&format!("@{machine}")).unwrap_or(from);
         let from = format!("system@{}", state.outbox.machine_name());
         let note = (MessageKind::Note, body.as_str(), When::Now, None);
-        enqueue_to_home(state, &daemon, &from, to, note).await?;
+        enqueue_to_home(state, &daemon, &from, to, None, note).await?;
         return Ok(());
     }
     for target in resolve_targets(state, from).await? {
         let req = (&MessageKind::Note, body.as_str(), When::Now, &None);
-        if forward_to_home(state, "system", &target, req)
+        if forward_to_home(state, "system", &None, &target, req)
             .await?
             .is_none()
         {
@@ -2017,8 +2053,9 @@ fn require_body(req: &SendRequest) -> Result<(), ApiError> {
 async fn send_to_agent(
     State(state): State<AppState>,
     Extension(principal): Extension<Principal>,
+    Extension(SenderProject(from_project)): Extension<SenderProject>,
     Path(id): Path<String>,
-    Json(req): Json<SendRequest>,
+    Json(mut req): Json<SendRequest>,
 ) -> Result<Json<Message>, ApiError> {
     require_body(&req)?;
     let agent = state
@@ -2026,10 +2063,12 @@ async fn send_to_agent(
         .get_agent(&id)
         .await?
         .ok_or_else(|| ApiError::not_found(format!("no such agent: {id}")))?;
+    req.reply_to = own_reply_id(&state, req.reply_to.take())?;
     let msg = state
         .manager
-        .send(
+        .send_from(
             principal.id,
+            from_project,
             ToTarget::Agent(agent.id),
             req.kind,
             req.body,
@@ -2192,14 +2231,6 @@ async fn list_messages(
         .await?;
     if let Some(id) = &q.id {
         msgs.retain(|m| &m.id == id);
-        // Where a forwarded sender is, so a client can check a reply's `--project` (br-n8eg).
-        for m in &mut msgs {
-            m.from_project = state
-                .store
-                .forwarded_origin(&m.id)
-                .await?
-                .map(|(_, daemon)| daemon);
-        }
     }
     if let Some(secs) = q.since_secs {
         let cutoff =
@@ -2337,6 +2368,24 @@ pub(crate) async fn resolve_name(store: &Store, name: &str) -> Option<Vec<ToTarg
 }
 
 async fn resolve_targets(state: &AppState, to_raw: &str) -> Result<Vec<ToTarget>, ApiError> {
+    if bridle_api::address::bare(to_raw) == "aide" && !state.store.external_exists("aide").await? {
+        let home = state.outbox.bridle_home();
+        let others: Vec<String> = bridle_api::address::Known::load(home)
+            .projects
+            .into_iter()
+            .filter(|p| *p != state.project && !p.ends_with("-home"))
+            .map(|p| format!("aide@{p}"))
+            .collect();
+        let others = match others.as_slice() {
+            [] => String::new(),
+            o => format!(": {}", o.join(", ")),
+        };
+        return Err(ApiError::not_found(format!(
+            "no such recipient: {to_raw}; no aide listens on {}; an aide is per project{others}. \
+             Or send to `human`, or file a ticket with --for-human",
+            state.project
+        )));
+    }
     resolve_targets_in(&state.store, to_raw).await
 }
 
@@ -2347,6 +2396,7 @@ async fn enqueue_to_home(
     home: &str,
     from: &str,
     to: &str,
+    from_project: Option<String>,
     msg: (MessageKind, &str, When, Option<String>),
 ) -> Result<(String, tokio::task::JoinHandle<()>), ApiError> {
     let (kind, body, when, reply_to) = msg;
@@ -2360,6 +2410,7 @@ async fn enqueue_to_home(
             kind,
             body: body.to_string(),
             reply_to,
+            from_project,
             when,
             attempts: 0,
             last_error: None,
@@ -2392,6 +2443,7 @@ async fn forwarded_answer(
 async fn forward_to_home(
     state: &AppState,
     from: &str,
+    from_project: &Option<String>,
     target: &ToTarget,
     req: (&MessageKind, &str, When, &Option<String>),
 ) -> Result<Option<(Message, Vec<String>)>, ApiError> {
@@ -2449,6 +2501,7 @@ async fn forward_to_home(
         &home,
         &from,
         to,
+        from_project.clone(),
         (*kind, body, when, reply_to.clone()),
     )
     .await?;
@@ -2482,6 +2535,9 @@ fn pending_forward(
         answered_line: None,
         incident_task: None,
         from_project: None,
+        from_address: None,
+        to_address: None,
+        reply_id: None,
         recipient_note: Some(format!("forwarded to its home daemon, outbox {oid}")),
     }
 }
@@ -2497,37 +2553,57 @@ async fn reply_route(state: &AppState, id: &str) -> Result<(Option<String>, Stri
              name the recipient: `bridle send <to> --reply-to {id} <text>`"
         ))
     })?;
-    let Some((machine, daemon)) = state.store.forwarded_origin(id).await? else {
-        // A cross-project `send --project` lands as the bare role with no origin, so a reply to
-        // an aide or advisor nobody is running here is almost certainly misdirected (br-fjar).
-        if let Some(role) = original.from.strip_prefix("external:")
+    // `from_project` is the stored one, else the forwarding daemon's (old mail).
+    let project = original.from_project.clone();
+    if project.as_deref().is_none_or(|p| p == state.project) {
+        // A cross-project `send --project` from before the project was recorded lands as the bare
+        // role, so a reply to an aide or advisor nobody is running here is almost certainly
+        // misdirected (br-fjar).
+        if project.is_none()
+            && let Some(role) = original.from.strip_prefix("external:")
             && matches!(role, "aide" | "advisor")
             && !state.sessions.has_identity(role)
         {
             return Err(ApiError::bad_request(format!(
                 "message {id} is from {}, but no {role} session is running on this daemon \
                  ('{}'); if it came from another project's {role}, answer it there: \
-                 `bridle send --project <project> external:{role} <text>` (without --reply-to: \
-                 {id} is this daemon's id)",
+                 `bridle send {role}@<project> <text>`",
                 original.from, state.project
             )));
         }
         return Ok((None, original.from));
-    };
+    }
+    let daemon = project.unwrap_or_default();
     // The sender's label carries its machine; on its own daemon the name is the whole id.
     let to = original
         .from
-        .strip_suffix(&format!("@{machine}"))
-        .unwrap_or(&original.from)
+        .split_once('@')
+        .map_or(original.from.as_str(), |(name, _)| name)
         .to_string();
     if let Err(why) = state.outbox.check_destination(&daemon) {
+        let name = bridle_api::address::bare(&to);
         return Err(ApiError::bad_request(format!(
-            "can't route the reply to {to} on '{daemon}' (where message {id} came from): {why}; \
+            "can't route the reply to {name}@{daemon} (where message {id} came from): {why}; \
              once that is fixed, or to send elsewhere, name the recipient: \
-             `bridle send --project {daemon} {to} --reply-to {id} <text>`"
+             `bridle send {name}@{daemon} <text>`"
         )));
     }
     Ok((Some(daemon), to))
+}
+
+/// A `--reply-to` id as this daemon numbered it: `m-0042@<this project>` loses its suffix, and
+/// another project's is refused, since the same number names a different message there.
+fn own_reply_id(state: &AppState, id: Option<String>) -> Result<Option<String>, ApiError> {
+    let Some(id) = id else { return Ok(None) };
+    match id.split_once('@') {
+        None => Ok(Some(id)),
+        Some((bare, project)) if project == state.project => Ok(Some(bare.to_string())),
+        Some((_, project)) => Err(ApiError::bad_request(format!(
+            "message {id} is held by '{project}', not '{}': run `bridle send --reply-to {id} \
+             <text>` so it goes to that daemon",
+            state.project
+        ))),
+    }
 }
 
 /// Where a send goes when not simply to a recipient on this daemon: a reply with no `to`
@@ -2549,16 +2625,11 @@ async fn send_route(
     }
     if let Some(id) = reply_to
         && let Some(original) = state.store.get_message(id).await?
-        && state.store.forwarded_origin(id).await?.is_some()
+        && original.from_project.is_some_and(|p| p != state.project)
     {
         // `to` is the original's sender: its full label, or for a named advisor (never
         // ambiguous with a role every daemon has) the name without the machine.
-        let named_without_machine = to.contains('/')
-            && original
-                .from
-                .strip_prefix(to)
-                .is_some_and(|rest| rest.starts_with('@'));
-        if (original.from == to && to.contains('@')) || named_without_machine {
+        if original.from == to || original.from.split_once('@').is_some_and(|(n, _)| n == to) {
             return Ok(Some(reply_route(state, id).await?));
         }
     }
@@ -2596,9 +2667,11 @@ async fn refuse_misrouting_advisor(state: &AppState, to: &str) -> Result<(), Api
 async fn send_message(
     State(state): State<AppState>,
     Extension(principal): Extension<Principal>,
-    Json(req): Json<SendRequest>,
+    Extension(SenderProject(from_project)): Extension<SenderProject>,
+    Json(mut req): Json<SendRequest>,
 ) -> Result<Json<Vec<Message>>, ApiError> {
     require_body(&req)?;
+    req.reply_to = own_reply_id(&state, req.reply_to.take())?;
     // `advisor/<name>@<machine>` means the same as with `external:` in front, routing included.
     let to = match req.to.as_deref() {
         Some(to) => Some(canonical_target(&state.store, to).await?),
@@ -2628,7 +2701,15 @@ async fn send_message(
             format!("{}@{}", principal.id, state.outbox.machine_name())
         };
         let msg = (req.kind, req.body.as_str(), req.when, req.reply_to.clone());
-        let (oid, first_try) = enqueue_to_home(&state, project, &from, to, msg.clone()).await?;
+        let (oid, first_try) = enqueue_to_home(
+            &state,
+            project,
+            &from,
+            to,
+            from_project.clone(),
+            msg.clone(),
+        )
+        .await?;
         let pending = pending_forward(oid, from, to.clone(), msg);
         let mut sent = forwarded_answer(&state, first_try, pending).await.0;
         if let Some(note) = use_instead {
@@ -2687,14 +2768,17 @@ async fn send_message(
     let mut unwaited = Vec::new();
     for target in targets {
         let home_req = (&req.kind, body.as_str(), req.when, &req.reply_to);
-        if let Some((msg, _)) = forward_to_home(&state, &principal.id, &target, home_req).await? {
+        if let Some((msg, _)) =
+            forward_to_home(&state, &principal.id, &from_project, &target, home_req).await?
+        {
             msgs.push(msg);
             continue;
         }
         let msg = state
             .manager
-            .send(
+            .send_from(
                 principal.id.clone(),
+                from_project.clone(),
                 target,
                 req.kind,
                 body.clone(),
@@ -2908,6 +2992,7 @@ pub(crate) async fn send_scheduled(
 async fn send_outbox(
     State(state): State<AppState>,
     Extension(principal): Extension<Principal>,
+    Extension(SenderProject(from_project)): Extension<SenderProject>,
     Json(req): Json<OutboxSendRequest>,
 ) -> Result<Json<Queued>, ApiError> {
     if req.body.trim().is_empty() {
@@ -2939,6 +3024,7 @@ async fn send_outbox(
             kind: req.kind,
             body: req.body,
             reply_to: req.reply_to,
+            from_project,
             when: req.when,
             attempts: 0,
             last_error: None,
@@ -3077,6 +3163,7 @@ async fn send_to_remote_watcher(
         home,
         &from,
         to,
+        None,
         (MessageKind::TaskUpdate, line, Default::default(), None),
     )
     .await?;
@@ -3156,6 +3243,13 @@ async fn forward(
             no_waiter,
         }));
     }
+    // An older peer names no sender project: its daemon's is where such mail came from.
+    let from_project = Some(
+        req.from_project
+            .clone()
+            .filter(|p| bridle_api::address::valid_project(p))
+            .unwrap_or_else(|| req.origin_daemon.clone()),
+    );
     // The sender's CLI may not have known this project's name (an agent's can't), and then
     // passes `name@<this project>` along.
     let own = format!("@{}", state.project);
@@ -3178,15 +3272,18 @@ async fn forward(
     let mut unwaited = Vec::new();
     for target in targets {
         let home_req = (&req.kind, body.as_str(), req.when, &req.reply_to);
-        if let Some((msg, theirs)) = forward_to_home(&state, &req.from, &target, home_req).await? {
+        if let Some((msg, theirs)) =
+            forward_to_home(&state, &req.from, &from_project, &target, home_req).await?
+        {
             no_waiter.extend(theirs);
             message_ids.push(msg.id);
             continue;
         }
         let msg = state
             .manager
-            .send(
+            .send_from(
                 req.from.clone(),
+                from_project.clone(),
                 target,
                 req.kind,
                 body.clone(),
@@ -5495,7 +5592,7 @@ async fn ask_task(
             Default::default(),
             None,
         );
-        enqueue_to_home(&state, &project, &from, &to, msg).await?;
+        enqueue_to_home(&state, &project, &from, &to, None, msg).await?;
     }
     Ok(Json(task))
 }

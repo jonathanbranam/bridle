@@ -104,6 +104,7 @@ fn strip_bridle_env(cmd: &mut Command) -> &mut Command {
         .env_remove("BRIDLE_AGENT_ID")
         .env_remove("BRIDLE_AGENT_NAME")
         .env_remove("BRIDLE_PROJECT")
+        .env_remove("BRIDLE_SENDER_PROJECT")
 }
 
 /// Hang guard for every wait in this file: a passing test never waits this
@@ -663,7 +664,7 @@ fn inbox_show_and_read_commands() {
         "expected message body in output: {out}"
     );
     assert!(
-        out.contains("To reply:"),
+        out.contains("Reply with: bridle send --reply-to m-"),
         "expected reply command in output: {out}"
     );
 
@@ -1715,7 +1716,8 @@ fn strip_bridle_env_except_url(cmd: &mut Command) {
         .env_remove("BRIDLE_TOKEN")
         .env_remove("BRIDLE_AGENT_ID")
         .env_remove("BRIDLE_AGENT_NAME")
-        .env_remove("BRIDLE_PROJECT");
+        .env_remove("BRIDLE_PROJECT")
+        .env_remove("BRIDLE_SENDER_PROJECT");
 }
 
 #[test]
@@ -2369,8 +2371,13 @@ fn reply_to_resolves_the_id_where_it_arrived_not_on_the_named_project() {
     let id = original["id"].as_str().expect("id").to_string();
     assert_eq!(id, "m-0001", "the ids must collide");
 
+    // br-rvqg: the sender is named with its project, and the id names the daemon holding it.
+    assert_eq!(original["from_address"], "aide@beta", "{original}");
+    assert_eq!(original["reply_id"], "m-0001@alpha", "{original}");
+
     let orch = |args: &[&str]| run_as(root, &home, "orchestrator", "alpha", args);
     for args in [
+        vec!["send", "--reply-to", "m-0001@alpha", "qualified"],
         vec!["send", "--reply-to", &id, "bare"],
         vec!["--project", "beta", "send", "--reply-to", &id, "named"],
         vec![
@@ -2388,11 +2395,11 @@ fn reply_to_resolves_the_id_where_it_arrived_not_on_the_named_project() {
     }
     let mut got = wait_until("the replies on beta", || {
         let got = inbox_of(root, &home, "aide", "beta");
-        (got.len() >= 3).then_some(got)
+        (got.len() >= 4).then_some(got)
     });
     got.sort_by_key(|m| m["body"].as_str().map(str::to_string));
     let bodies: Vec<_> = got.iter().filter_map(|m| m["body"].as_str()).collect();
-    assert_eq!(bodies, ["bare", "explicit", "named"]);
+    assert_eq!(bodies, ["bare", "explicit", "named", "qualified"]);
 
     // alpha's own message, whose id beta also has: `--project beta` must not pick beta's.
     human(&repo_b, &["send", "human", "decoy two"]);
@@ -2423,7 +2430,7 @@ fn reply_to_resolves_the_id_where_it_arrived_not_on_the_named_project() {
     }
     let (ok, out, _) = orch(&["--project", "beta", "send", "--reply-to", "m-9999", "wrong"]);
     assert!(!ok, "unknown id: {out}");
-    assert_eq!(inbox_of(root, &home, "aide", "beta").len(), 3);
+    assert_eq!(inbox_of(root, &home, "aide", "beta").len(), 4);
     let all = human(&repo_b, &["inbox", "--all", "--json"]);
     assert!(!all.contains("wrong"), "{all}");
 }

@@ -542,6 +542,7 @@ async fn start_inner(
     refuse_if_already_running(&project, &ws)?;
 
     let store = Store::open(ws.db()).await.context("opening the store")?;
+    store.set_project(&project);
     ensure_human_token(&store, &ws).await?;
 
     // Fetch before anything is written, so a clone on a new machine adopts origin's state

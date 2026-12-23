@@ -943,10 +943,20 @@ pub struct Message {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(alias = "incident_ticket")]
     pub incident_task: Option<String>,
-    /// The project the sender is on, for mail forwarded here from another daemon. Set only when
-    /// one message is asked for by id (`MessageQuery::id`); `None` for a sender on this daemon.
+    /// The project the sender listens on; `None` when unknown (an old message or client). A
+    /// label, not proof.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_project: Option<String>,
+    /// The sender and recipient as `name@project` (docs/design/agent-addressing.md); the name
+    /// alone when the project is unknown. `None` from a daemon older than br-rvqg.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_address: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_address: Option<String>,
+    /// `m-0042@<holding project>`, for `bridle send --reply-to`. Set only when the daemon
+    /// holding the message can route a reply.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply_id: Option<String>,
     /// Set only on a send response: the named recipient isn't running, so the message waits in
     /// its inbox for its next session. Not stored.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1194,6 +1204,9 @@ pub struct ForwardRequest {
     pub when: When,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reply_to: Option<String>,
+    /// The project the sender listens on; an older peer omits it (the origin daemon is used).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_project: Option<String>,
 }
 
 /// The acknowledgement: the receiver has the message (as these ids); a repeat gets the same.

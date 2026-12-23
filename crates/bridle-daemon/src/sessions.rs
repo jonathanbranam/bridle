@@ -556,6 +556,7 @@ pub(crate) async fn insert_note(store: &Store, emitter: &Emitter, to: &str, body
             kind: MessageKind::Note,
             body,
             reply_to: None,
+            from_project: None,
             when: When::Now,
             state: MessageState::Written,
         })
