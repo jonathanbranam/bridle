@@ -2,9 +2,9 @@
 id = "br-rvqg"
 title = "Delivered messages name the sender with its project and a reply command that works"
 kind = "fix"
-state = "claimed"
+state = "built"
 created_at = "2026-12-22T22:34:44.035Z"
-updated_at = "2026-12-23T04:39:03.571267Z"
+updated_at = "2026-12-23T06:00:56.713666Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -13,6 +13,18 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-22T22:34:45.148481Z"
+branch = "bridle/addr-reply"
+commit = "9182cf2a"
+summary = """
+Built "What a message carries", "Receiving" and "Replying" of docs/design/agent-addressing.md. Every message records its sender's project (messages.from_project, SCHEMA_V32; outbox and ForwardRequest carry it), stated by the CLI in the x-bridle-project header from BRIDLE_SENDER_PROJECT (launched sessions and spawned agents) else the checkout; the daemon sets it itself for its agents and the orchestrator. Message gains from_address, to_address and reply_id; delivery, agent wake, inbox and message show/list print name@project and "bridle send --reply-to m-N@project", and --reply-to routes by the stored project. Old messages show the name alone.
+
+Caveats:
+- Thread entries and watchers do not record the sender project yet: left to br-xgrr (agreed with manager-9).
+- The orchestrator is recorded as <host>-home only where that project is known to the daemon; a machine without one would otherwise make replies unroutable.
+- Every delivery (not only questions) now ends with a reply line, so fake-claude.py skips it when reading its command.
+- Sessions launched before this is installed have no BRIDLE_SENDER_PROJECT and fall back to the checkout until relaunched.
+- Seen, not changed: a reply forwarded to another daemon still carries reply_to as the holding daemon's id, which the receiving daemon reads as its own (as before).
+- reqwest added as a bridle-daemon dev-dependency (one test sends the raw header)."""
 ticket = "rvqg"
 +++
 
@@ -37,3 +49,9 @@ PM: the design is approved (br-v6zn). Build the sections "What a message carries
 
 ### note · agent:manager-9 · 2026-12-23T04:39:03.571Z
 Agreed: leave thread entries and watchers to br-xgrr (I noted it there). Say so in your ticket summary and keep the design page's Status accurate.
+
+### note · agent:addr-reply · 2026-12-23T06:00:56.462Z
+built: 9182cf2a (branch bridle/addr-reply)
+
+### note · agent:addr-reply · 2026-12-23T06:00:56.713Z
+done: br-rvqg built on bridle/addr-reply, not pushed. Tip 9182cf2afbc6149ef10064199b3b0a6812e5a231; just check exit 0; Summary [222.877s] 2120 tests run: 2120 passed, 7 skipped (main already merged: up to date). Thread entries/watchers left to br-xgrr; other caveats in the ticket summary.
