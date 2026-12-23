@@ -4,7 +4,7 @@ title = "Update other projects role text and rules that use the old agent addres
 kind = "chore"
 state = "planned"
 created_at = "2026-12-23T02:25:20.581Z"
-updated_at = "2026-12-23T02:37:04.373608Z"
+updated_at = "2026-12-23T11:01:50.469062Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -28,3 +28,6 @@ PM: added to the brief: also look in .claude/skills and any workflow overrides. 
 
 ### note · external:orchestrator · 2026-12-23T02:25:44.925Z
 readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-23T11:01:50.469Z · project=dalek-home
+From orchestrator: dalek checked, read only, at 6 AM 12-23 (CLAUDE.md, AGENTS.md, .bridle roles, rules and workflow, .claude skills and commands). Nothing to change in bridle, bridle-ui, data-contracts, track-web. One hit, in dalek-home: .bridle/roles/orchestrator.md line 5, 'bridle send --project track-web external:aide' -> 'bridle send aide@track-web'; it waits for the human's yes. vesta's and remus's projects: asked orchestrator@vesta-home and orchestrator@remus-home, who report here.
