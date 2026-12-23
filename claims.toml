@@ -24,6 +24,11 @@ claimed_by = "human"
 claimed_at = "2026-10-03T11:04:49.804Z"
 
 [[claim]]
+task = "br-tjrk"
+claimed_by = "agent:context-warn"
+claimed_at = "2026-12-23T20:12:07.483018Z"
+
+[[claim]]
 task = "br-gm4w"
 claimed_by = "human"
 claimed_at = "2026-10-21T12:41:50.447Z"

@@ -2,9 +2,9 @@
 id = "br-brjp"
 title = "bridle ci shows which job and test failed, and re-runs a job GitHub cancelled before any step ran"
 kind = "feature"
-state = "open"
+state = "planned"
 created_at = "2026-11-17T22:01:49.708Z"
-updated_at = "2026-12-23T20:01:00.875834Z"
+updated_at = "2026-12-23T20:11:57.160002Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "low"

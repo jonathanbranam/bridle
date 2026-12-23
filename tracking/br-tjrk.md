@@ -2,13 +2,14 @@
 id = "br-tjrk"
 title = "Context warnings: only the session concerned gets them, role text names no numbers, thresholds can be set machine-wide"
 kind = "fix"
-state = "open"
+state = "claimed"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T20:00:35.844121Z"
+updated_at = "2026-12-23T20:12:07.483018Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
     "external:aide",
+    "agent:context-warn",
 ]
 priority = "high"
 priority_at = "2026-12-23T19:53:46.704193Z"
