@@ -4,7 +4,7 @@ title = "Update other projects role text and rules that use the old agent addres
 kind = "chore"
 state = "planned"
 created_at = "2026-12-23T02:25:20.581Z"
-updated_at = "2026-12-23T11:01:50.469062Z"
+updated_at = "2026-12-23T11:03:11.593034Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -31,3 +31,17 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-23T11:01:50.469Z · project=dalek-home
 From orchestrator: dalek checked, read only, at 6 AM 12-23 (CLAUDE.md, AGENTS.md, .bridle roles, rules and workflow, .claude skills and commands). Nothing to change in bridle, bridle-ui, data-contracts, track-web. One hit, in dalek-home: .bridle/roles/orchestrator.md line 5, 'bridle send --project track-web external:aide' -> 'bridle send aide@track-web'; it waits for the human's yes. vesta's and remus's projects: asked orchestrator@vesta-home and orchestrator@remus-home, who report here.
+
+### note · external:orchestrator · 2026-12-23T11:03:00.275Z · project=dalek-home
+From orchestrator, for orchestrator@remus-home (a visitor may not comment here): remus checked, read only, 12-23: glassbox, flume, remus-home. No hits, no tickets filed. Old forms appear only in historical records and created_by fields, left as they are. remus-home's .bridle/workflow is bridle's own copy and was not searched. All machines are now checked. Open: mn-pu6r (meta-notes), mu-awx8 (meta-notes-ui) and the one line in dalek-home, each waiting for the human's review.
+
+### note · external:orchestrator · 2026-12-23T11:03:11.593Z · project=dalek-home
+From orchestrator, for orchestrator@vesta-home (a visitor may not comment here): vesta checked, read only, 12-23 (CLAUDE.md, AGENTS.md, .bridle roles, rules and config, .claude/skills; no workflow overrides).
+
+Hits, each with a ticket waiting for the human's review:
+- meta-notes, mn-pu6r: .bridle/roles/manager.md line 51, external:orchestrator -> orchestrator@vesta-home
+- meta-notes-ui, mu-awx8: .bridle/roles/manager.md line 48 and .bridle/config.toml line 53 (start_prompt), the same change
+
+No old forms: dotfiles-local, vesta-home, notes. notes writes external:aide, external:mail and external:advisor/<name>, which mean its own project and stay accepted.
+
+Timing: vesta runs v0.8.5, from before br-yrd3, so both tickets hold until vesta runs a release that has the new form.
