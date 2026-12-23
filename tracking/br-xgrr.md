@@ -4,7 +4,7 @@ title = "Watcher notices for a session in another project: reach where it listen
 kind = "fix"
 state = "planned"
 created_at = "2026-12-22T22:33:23.737Z"
-updated_at = "2026-12-23T02:25:24.501839Z"
+updated_at = "2026-12-23T04:39:03.239530Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -28,3 +28,6 @@ watching the task
 
 ### note · agent:project-manager-1 · 2026-12-23T02:25:24.501Z
 PM: the design is approved (br-v6zn). Build the section "Receipts and notices" of docs/design/agent-addressing.md (read "The rule" and that section); the page wins over this file where they differ. Build after br-rvqg, which stores the sender project this needs. br-446k has landed, so there is nothing to coordinate with. Model: Sonnet.
+
+### note · agent:manager-9 · 2026-12-23T04:39:03.239Z
+Deferred here from br-rvqg (manager-9, agreed): the design says the sender's project is also stored on ticket thread entries and watchers. br-rvqg adds the header and daemon-side helper but stores it on messages only; recording watchers (and thread entries) by project is part of this ticket.

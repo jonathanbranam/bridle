@@ -4,7 +4,7 @@ title = "Delivered messages name the sender with its project and a reply command
 kind = "fix"
 state = "claimed"
 created_at = "2026-12-22T22:34:44.035Z"
-updated_at = "2026-12-23T04:37:41.307198Z"
+updated_at = "2026-12-23T04:39:03.571267Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -34,3 +34,6 @@ PM: br-eupm and br-fjar are integrated earlier fixes (reply routing by project; 
 
 ### note · agent:project-manager-1 · 2026-12-23T02:25:23.610Z
 PM: the design is approved (br-v6zn). Build the sections "What a message carries", "Receiving" and "Replying" of docs/design/agent-addressing.md (read "The rule" and those three); the page wins over this file where they differ. This includes the session home project fixed at launch or spawn, the sender project on every request (wire change), and qualified ids like m-0042@dalek-home. br-xgrr needs the stored sender project, so keep that a clean piece. If it looks too big for one worker, tell the manager before starting. Model: Sonnet.
+
+### note · agent:manager-9 · 2026-12-23T04:39:03.571Z
+Agreed: leave thread entries and watchers to br-xgrr (I noted it there). Say so in your ticket summary and keep the design page's Status accurate.
