@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- `bridle ticket` commands with `--project` use that project's id prefix, daemon and clone, not the checkout they run in: `comment`/`ask`/`answer`/`show` no longer fail with "the daemon's task prefix differs", and `ready`, `set`, `link`, `resolve` and the rest find the ticket file in the project's registered clone, or say to run them in its checkout (br-jehw).
+
 ### Internal
 
 - Design for agent addressing (planned): one `name@project` form for sending, receiving, replying and notices, in `docs/design/agent-addressing.md`; new base rule `addressing` says how to message other projects today (br-v6zn).

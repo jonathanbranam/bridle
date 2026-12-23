@@ -36,6 +36,15 @@ this from `discovery::resolve_endpoint` (after `--url` and `$BRIDLE_URL`, except
 `advisor`, `prime`, `ticket`, `launchd`, `systemd`) call `project::resolve` (`crates/bridle/src/project.rs`).
 A command that acts on no project (or only on the cwd's repo) says so.
 
+The `ticket` commands also take their id prefix and ticket files from the named project, never
+from the cwd's checkout (br-jehw). From another project's checkout, `--project X` (or
+`$BRIDLE_PROJECT`; under `$BRIDLE_URL`/`--url` only a typed flag) uses X's daemon prefix and, for
+commands that read or write ticket files (`ready`, `resolve`, `set`, `link`, `check`, `next`, the
+stage commands, `show`'s file text), the clone X's daemon registered on this machine. With no such
+clone (X is on another machine or has no registry entry), `comment`, `ask`, `answer` and `show`
+(thread only) still work, and the others fail saying to run them in X's checkout. `ticket new` is
+the exception: it refuses another project's `--project` (br-mggk).
+
 The rule is bridle's first spec, `design/specs/project-resolution.md`. Its executable scenarios
 (`crates/bridle/tests/project_resolution_test.rs`) read every command and subcommand from
 `--help` and run each from a temp workspace, with the flag, with the environment variable and

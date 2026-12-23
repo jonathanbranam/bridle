@@ -2481,3 +2481,106 @@ fn a_missing_waiter_shows_in_the_send_and_in_the_stop_hook() {
     waiter.wait().expect("the stopped wake exits");
     assert!(hook().is_empty());
 }
+
+/// br-jehw: `--project` from another project's checkout takes that project's prefix, daemon and
+/// clone, never the cwd's.
+#[test]
+fn ticket_commands_with_project_act_on_that_projects_clone() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let home = tmp.path().join("home");
+    // Project `other`: a real daemon with prefix `tw`.
+    let workspace = tmp.path().join("ws-other");
+    let other = workspace.join("other");
+    init_repo(&other);
+    std::fs::create_dir_all(other.join(".bridle")).expect("mkdir");
+    std::fs::write(
+        other.join(".bridle/config.toml"),
+        "[tasks]\nprefix = \"tw\"\n",
+    )
+    .expect("config");
+    for (key, value) in [("user.email", "test@example.com"), ("user.name", "Test")] {
+        let status = Command::new("git")
+            .args(["config", key, value])
+            .current_dir(&other)
+            .status()
+            .expect("git config");
+        assert!(status.success());
+    }
+    let mut serve_cmd = Command::new(bridle_bin());
+    serve_cmd
+        .args(["serve", "--listen", "127.0.0.1:0", "--repo"])
+        .arg(&other)
+        .arg("--workspace")
+        .arg(&workspace)
+        .env("BRIDLE_CLAUDE_BIN", fake_claude_path())
+        .env("BRIDLE_HOME", &home)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit());
+    strip_bridle_env(&mut serve_cmd);
+    let child = serve_cmd.spawn().expect("spawn bridle serve");
+    let mut guard = DaemonGuard(child);
+    wait_for_daemon(&mut guard.0, &workspace.join(".bridle/daemon.json"));
+
+    // The checkout the commands run in: project `here`, prefix `br`, no daemon needed.
+    let here_ws = tmp.path().join("ws-here");
+    let here = here_ws.join("clone");
+    init_repo(&here);
+    std::fs::create_dir_all(here.join(".bridle")).expect("mkdir");
+    std::fs::write(
+        here.join(".bridle/config.toml"),
+        "[tasks]\nprefix = \"br\"\n",
+    )
+    .expect("config");
+    std::fs::create_dir_all(here_ws.join(".bridle")).expect("mkdir");
+    std::fs::write(
+        here_ws.join(".bridle/daemon.json"),
+        format!(
+            r#"{{"project":"here","workspace":"{}","repo":"{}","url":"http://127.0.0.1:1","pid":1,"started_at":"2026-01-01T00:00:00Z","version":""}}"#,
+            here_ws.display(),
+            here.display()
+        ),
+    )
+    .expect("daemon.json");
+
+    // The token `other`'s daemon gave its human, presented from outside its workspace.
+    let token = std::fs::read_to_string(workspace.join(".bridle/tokens/human"))
+        .expect("human token")
+        .trim()
+        .to_string();
+    let from_here = |args: &[&str]| {
+        let mut full = vec!["--project", "other", "--token", &token];
+        full.extend_from_slice(args);
+        let (ok, out, err) = run_cli(&here, &home, &full);
+        assert!(ok, "{args:?} failed: {err}");
+        out
+    };
+
+    let (ok, out, err) = run_cli(
+        &other,
+        &home,
+        &["ticket", "new", "-k", "chore", "a thing", "--body", "do it"],
+    );
+    assert!(ok, "ticket new failed: {err}");
+    let rel = out.trim().to_string();
+    let id = rel
+        .trim_end_matches(".md")
+        .rsplit('-')
+        .next()
+        .expect("id")
+        .to_string();
+    let id = format!("tw-{id}");
+
+    from_here(&["ticket", "comment", &id, "from next door"]);
+    from_here(&["ticket", "ask", &id, "which one?"]);
+    let shown = from_here(&["ticket", "show", &id]);
+    assert!(
+        shown.contains("do it"),
+        "file from the target clone: {shown}"
+    );
+    assert!(shown.contains("from next door"), "{shown}");
+    assert!(shown.contains("which one?"), "{shown}");
+    from_here(&["ticket", "answer", &id, "that one"]);
+    assert_eq!(from_here(&["ticket", "ready", &id]).trim(), id);
+    assert!(!here.join("docs").exists(), "nothing written in the cwd");
+}

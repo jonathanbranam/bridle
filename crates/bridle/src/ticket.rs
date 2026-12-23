@@ -39,24 +39,48 @@ pub async fn run(cli: &Cli, args: &TicketArgs) -> Result<(), CliError> {
     if let TicketAction::Submit(a) = &args.action {
         return submit(cli, a).await;
     }
-    let repo = repo_root()?;
+    let here = repo_root();
+    // `new` writes into the cwd's clone only; it refuses another project's `--project` (br-mggk).
+    if let TicketAction::New(a) = &args.action {
+        return new(cli, &here?, a).await;
+    }
+    let want = named_project(cli);
+    let clone = match want {
+        Some(want) => project_clone(want, here.as_deref().ok()),
+        None => Some(here?),
+    };
+    // Thread commands need only the daemon and its prefix, so they work with no clone.
     match &args.action {
-        TicketAction::New(a) => new(cli, &repo, a).await,
+        TicketAction::Comment(a) => return comment_cmd(cli, &thread_dir(clone)?, a).await,
+        TicketAction::Ask(a) => return ask_cmd(cli, &thread_dir(clone)?, a).await,
+        TicketAction::Answer(a) => return answer_cmd(cli, &thread_dir(clone)?, a).await,
+        TicketAction::Show(a) => return show_cmd(cli, clone.as_deref(), a).await,
+        _ => {}
+    }
+    let repo = clone.ok_or_else(|| {
+        let want = want.unwrap_or_default();
+        anyhow!(
+            "this command reads {want}'s ticket files and this machine has no clone of {want} \
+             registered; run it in {want}'s checkout"
+        )
+    })?;
+    match &args.action {
         TicketAction::Ready(a) => ready_cmd(cli, &repo, a).await,
         TicketAction::Resolve(a) => resolve_cmd(cli, &repo, a).await,
         TicketAction::Set(a) => set_cmd(cli, &repo, a).await,
         TicketAction::Link(a) => link_cmd(cli, &repo, a).await,
         TicketAction::Check(a) => check_cmd(cli, &repo, a).await,
-        TicketAction::Comment(a) => comment_cmd(cli, &repo, a).await,
-        TicketAction::Ask(a) => ask_cmd(cli, &repo, a).await,
-        TicketAction::Answer(a) => answer_cmd(cli, &repo, a).await,
-        TicketAction::Show(a) => show_cmd(cli, &repo, a).await,
         TicketAction::Next(a) => next_cmd(cli, &repo, a).await,
         TicketAction::StageDone(a) => crate::stage_cmds::stage_done(cli, &repo, a).await,
         TicketAction::Approve(a) => crate::stage_cmds::approve(cli, &repo, a).await,
         TicketAction::Changes(a) => crate::stage_cmds::changes(cli, &repo, a).await,
         TicketAction::Restage(a) => crate::stage_cmds::restage(cli, &repo, a).await,
-        TicketAction::Submit(_) => unreachable!("handled above"),
+        TicketAction::New(_)
+        | TicketAction::Submit(_)
+        | TicketAction::Comment(_)
+        | TicketAction::Ask(_)
+        | TicketAction::Answer(_)
+        | TicketAction::Show(_) => unreachable!("handled above"),
         TicketAction::Row(_) => unreachable!("normalized to the task handlers"),
     }
 }
@@ -70,6 +94,47 @@ pub fn repo_root() -> anyhow::Result<PathBuf> {
         bail!("not in a git repository");
     }
     Ok(PathBuf::from(String::from_utf8_lossy(&out.stdout).trim()))
+}
+
+/// The project `--project` (or `$BRIDLE_PROJECT`) names, when it is also the one whose daemon
+/// the command reaches: under `$BRIDLE_URL` or `--url` only a typed flag counts (br-5akm).
+fn named_project(cli: &Cli) -> Option<&str> {
+    let by_url = cli.url.is_some() || std::env::var_os("BRIDLE_URL").is_some();
+    cli.project
+        .as_deref()
+        .filter(|_| cli.project_flag || !by_url)
+}
+
+/// The clone whose ticket files and config `--project want` means (br-jehw): `here` when it is
+/// `want`'s, else the one `want`'s daemon registered on this machine. `None` when `here` is
+/// another project's and no local clone is known.
+fn project_clone(want: &str, here: Option<&Path>) -> Option<PathBuf> {
+    let here_project = here.and_then(crate::project::from_cwd);
+    if here_project.as_deref() == Some(want) {
+        return here.map(Path::to_path_buf);
+    }
+    // A project the machine config puts elsewhere may still have a stale local entry.
+    let remote = bridle_api::machines::MachineMap::load(&bridle_api::discovery::bridle_home())
+        .is_ok_and(|m| matches!(m.remote(want), Ok(Some(_))));
+    let registered = bridle_api::discovery::list_registry()
+        .into_iter()
+        .find(|d| !remote && d.project == want)
+        .map(|d| PathBuf::from(d.repo))
+        .filter(|r| r.is_dir());
+    // A `here` in no workspace may be a clone of `want` itself.
+    registered.or_else(|| {
+        here.filter(|_| here_project.is_none())
+            .map(Path::to_path_buf)
+    })
+}
+
+/// A directory for the thread commands, which only take the prefix from it: the clone, else the
+/// cwd (whose config [`own_prefix`] ignores when it is another project's).
+fn thread_dir(clone: Option<PathBuf>) -> anyhow::Result<PathBuf> {
+    match clone {
+        Some(c) => Ok(c),
+        None => std::env::current_dir().context("current directory"),
+    }
 }
 
 pub fn tickets_root(repo: &Path) -> PathBuf {
@@ -415,16 +480,20 @@ async fn answer_cmd(cli: &Cli, repo: &Path, args: &TicketAnswerArgs) -> Result<(
     .await
 }
 
-async fn show_cmd(cli: &Cli, repo: &Path, args: &TicketShowArgs) -> Result<(), CliError> {
+async fn show_cmd(cli: &Cli, clone: Option<&Path>, args: &TicketShowArgs) -> Result<(), CliError> {
+    let repo = &thread_dir(clone.map(Path::to_path_buf))?;
     let rows = thread_rows(cli, repo, &args.id).await?;
     if cli.json {
         return Ok(crate::render::print_json(&rows)?);
     }
     let tail = projects(cli, repo).await?.local(&args.id)?.to_string();
-    let root = tickets_root(repo);
-    if let Ok(path) =
-        find_by_id(&root.join("open"), &tail).or_else(|_| find_by_id(&root.join("resolved"), &tail))
-    {
+    let file = clone.and_then(|c| {
+        let root = tickets_root(c);
+        find_by_id(&root.join("open"), &tail)
+            .or_else(|_| find_by_id(&root.join("resolved"), &tail))
+            .ok()
+    });
+    if let Some(path) = file {
         let text = std::fs::read_to_string(&path)
             .with_context(|| format!("reading {}", path.display()))?;
         println!("{}", text.trim_end());
@@ -646,9 +715,24 @@ pub(crate) async fn own_prefix(cli: &Cli, repo: &Path) -> Result<String, CliErro
         Ok(c) => c.status().await.ok().and_then(|s| s.daemon.task_prefix),
         Err(_) => None,
     };
-    let config = bridle_daemon::config::Config::load(repo)
-        .map_err(|e| anyhow!("reading {}/.bridle/config.toml: {e}", repo.display()))?
-        .task_prefix;
+    // Another project's config says nothing about the named one (br-jehw).
+    let foreign = named_project(cli)
+        .filter(|want| crate::project::from_cwd(repo).is_some_and(|here| here != *want));
+    let config = match foreign {
+        Some(_) => None,
+        None => {
+            bridle_daemon::config::Config::load(repo)
+                .map_err(|e| anyhow!("reading {}/.bridle/config.toml: {e}", repo.display()))?
+                .task_prefix
+        }
+    };
+    if let (Some(want), None) = (foreign, &daemon) {
+        client?;
+        return Err(anyhow!(
+            "no task prefix: project {want}'s daemon does not report one; is it running and current?"
+        )
+        .into());
+    }
     if daemon.is_none() && config.is_none() {
         // Outside a workspace with no --project, this is the error that names --project (s-f742).
         client.map_err(|e| {

@@ -458,11 +458,21 @@ fn world() -> World {
     .unwrap();
     // Project y is only in the registry, owned by this (live) process.
     fs::create_dir_all(root.join("home/daemons")).unwrap();
+    // `ticket ready --project y` reads y's ticket from the clone y's daemon registered.
+    let y_clone = root.join("ws-y/clone");
+    write_ticket(&y_clone);
+    fs::create_dir_all(y_clone.join(".bridle")).unwrap();
     fs::write(
-        root.join("home/daemons/y.json"),
-        info_json("y", &root.join("ws-y"), &y.url, std::process::id()),
+        y_clone.join(".bridle/config.toml"),
+        "[tasks]\nprefix = \"tw\"\n",
     )
     .unwrap();
+    git_init(&y_clone);
+    let y_info = info_json("y", &root.join("ws-y"), &y.url, std::process::id()).replace(
+        r#""repo":"""#,
+        &format!(r#""repo":"{}""#, y_clone.display()),
+    );
+    fs::write(root.join("home/daemons/y.json"), y_info).unwrap();
     let outside = root.join("fresh-repo");
     fs::create_dir_all(&outside).unwrap();
     write_ticket(&outside);
