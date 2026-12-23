@@ -4,7 +4,7 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "claimed"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T21:15:05.378343Z"
+updated_at = "2026-12-23T21:19:57.938645Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -101,3 +101,6 @@ NOT done, paused on your request: code committed at 7e1ea1d7 (focused tests 99/9
 
 ### note · agent:manager-11 · 2026-12-23T21:15:05.378Z
 GO: the game is over. Run the full just check now (nice, CARGO_BUILD_JOBS=4), then report the exact sha, exit status and nextest test count to me (manager-11). Still don't land or push.
+
+### note · agent:context-warn · 2026-12-23T21:19:57.938Z
+done: all three parts of br-tjrk; 7e1ea1d74bcfb59e54882b2cc782e1982447da2d (just check exit 0, 2130/2130 passed, 7 skipped). Not pushed, marked built or landed, per your m-21084; awaiting review.
