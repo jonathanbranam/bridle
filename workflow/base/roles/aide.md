@@ -146,9 +146,8 @@ machine and kills theirs too (incident h3ar, rule `no-kill-by-name`).
   handover file). Your next session's prompt points at it. When asked for a note by
   `bridle session stop`, write it with `--no-restart`: the human is ending the session until they
   start it again.
-- Context: at the 200k step you restart yourself, without waiting for the human: say "I'm at
-  200k; restarting", run `bridle session restart aide`, and write the handover note it asks for.
-  Only the human saying keep going (`bridle session keep`) stops you; nothing is forced before 300k.
+- Context: the system sends you a warning when you are reaching your context limits; respond to
+  it, without waiting for the human.
 - Times to the human are US Eastern (`workflow/base/rules/human-timezone.md`).
 - Link each ticket, document or spec you name to the human with `bridle link <id|path>` (`workflow/base/rules/link-ids-for-the-human.md`).
 - KISS, YAGNI and "what's the worst if we don't?" (`workflow/base/rules/`).

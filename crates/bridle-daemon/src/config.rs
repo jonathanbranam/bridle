@@ -1909,20 +1909,36 @@ impl Config {
     /// machine's `~/.bridle/config.toml`.
     pub fn load_with_home(repo: &Path, home_override: Option<&Path>) -> Result<Self, ConfigError> {
         let machine_budget = Self::load_machine_budget(home_override)?;
+        let machine = Self::load_machine_overrides(home_override)?;
+        // The machine's context thresholds are the base the project's own keys override (tjrk).
+        let mut base = Config {
+            budget: machine_budget,
+            ..Config::default()
+        };
+        if let Some(o) = &machine.orchestrator {
+            base.orchestrator = base.orchestrator.merge(RawOrchestrator {
+                note_tokens: o.note_tokens,
+                plan_tokens: o.plan_tokens,
+                handover_tokens: o.handover_tokens,
+                ..Default::default()
+            })?;
+        }
+        if let Some(r) = &machine.sessions {
+            base.sessions = base.sessions.merge(RawSessions {
+                warn: r.warn.clone(),
+                ..Default::default()
+            })?;
+        }
         let path = repo.join(".bridle").join("config.toml");
         let mut config = match std::fs::read_to_string(&path) {
-            Ok(text) => Self::parse_with_budget(&text, machine_budget, &path)?,
+            Ok(text) => Self::parse_with_base(&text, base, &path)?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                let mut config = Config {
-                    budget: machine_budget,
-                    ..Config::default()
-                };
+                let mut config = base;
                 apply_branches(&mut config);
                 config
             }
             Err(source) => return Err(ConfigError::Read { path, source }),
         };
-        let machine = Self::load_machine_overrides(home_override)?;
         if let Some(w) = machine.workflow {
             config.workflow = Some(w);
         }
@@ -2071,24 +2087,18 @@ impl Config {
     /// restriction applies). Split out from [`Config::load`] so tests don't
     /// need real files.
     pub fn parse(text: &str) -> Result<Self, ConfigError> {
-        Self::parse_with_budget(text, BudgetConfig::default(), Path::new("config.toml"))
+        Self::parse_with_base(text, Config::default(), Path::new("config.toml"))
     }
 
-    fn parse_with_budget(
-        text: &str,
-        machine_budget: BudgetConfig,
-        path: &Path,
-    ) -> Result<Self, ConfigError> {
+    /// `base` is the defaults with the machine-wide values already applied.
+    fn parse_with_base(text: &str, base: Config, path: &Path) -> Result<Self, ConfigError> {
         let raw: RawConfig = bridle_api::config_warn::parse(text, &path.display().to_string())
             .map_err(|source| ConfigError::Parse {
                 path: path.to_path_buf(),
                 source: Box::new(source),
             })?;
 
-        let mut config = Config {
-            budget: machine_budget,
-            ..Config::default()
-        };
+        let mut config = base;
 
         if let Some(d) = raw.daemon {
             if let Some(listen) = d.listen {
@@ -4659,6 +4669,44 @@ mod tests {
                 "{bad:?} should be rejected"
             );
         }
+    }
+
+    #[test]
+    fn machine_context_thresholds_apply_where_the_project_sets_none() {
+        let home = tempfile::tempdir().expect("home");
+        let repo = tempfile::tempdir().expect("repo");
+        std::fs::write(
+            home.path().join("config.toml"),
+            "[sessions]\nwarn = [1, 2, 3, 4]\n\
+             [orchestrator]\nnote_tokens = 10\nplan_tokens = 20\nhandover_tokens = 30\n",
+        )
+        .expect("write");
+        let load = || Config::load_with_home(repo.path(), Some(home.path())).expect("load");
+        let tokens = |c: &Config| {
+            let o = &c.orchestrator;
+            [o.note_tokens, o.plan_tokens, o.handover_tokens]
+        };
+        // No project file.
+        let cfg = load();
+        assert_eq!(cfg.sessions.warn, [1, 2, 3, 4]);
+        assert_eq!(tokens(&cfg), [10, 20, 30]);
+
+        std::fs::create_dir_all(repo.path().join(".bridle")).expect("mkdir");
+        let project = repo.path().join(".bridle/config.toml");
+        std::fs::write(&project, "[orchestrator]\nenabled = true\n").expect("write");
+        let cfg = load();
+        assert_eq!(cfg.sessions.warn, [1, 2, 3, 4]);
+        assert_eq!(tokens(&cfg), [10, 20, 30]);
+
+        // The project wins, key by key.
+        std::fs::write(
+            &project,
+            "[sessions]\nwarn = [5, 6, 7, 8]\n[orchestrator]\nplan_tokens = 25\n",
+        )
+        .expect("write");
+        let cfg = load();
+        assert_eq!(cfg.sessions.warn, [5, 6, 7, 8]);
+        assert_eq!(tokens(&cfg), [10, 25, 30]);
     }
 
     #[test]

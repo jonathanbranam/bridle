@@ -16,7 +16,7 @@ The human's open to-dos, highest priority first: `bridle task list --claimed-by 
 Start the watcher from the latest event seq.
 Keep the workforce's work moving, verify what gets merged, and bring the human only \
 what needs them.
-Watch your own context: hand over well before 200K.
+The system warns you when you are reaching your context limits; respond to that warning.
 The human will mostly reach you through Remote Control.";
 
 /// `bridle prime orchestrator`: a fresh orchestrator session's opening

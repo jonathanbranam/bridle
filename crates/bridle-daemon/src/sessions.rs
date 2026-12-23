@@ -7,8 +7,8 @@
 //! (gtzx).
 //!
 //! The steps are `[sessions] warn` (150k, 200k, 250k, 300k): warn, hand over and restart yourself,
-//! the normal ceiling, the hard limit. Reaching a step emits `session.context` and messages the session and
-//! the human (through `external:aide`), once until the reading drops (/compact, /clear); a
+//! the normal ceiling, the hard limit. Reaching a step emits `session.context` and messages that
+//! session only, once until the reading drops (/compact, /clear); a
 //! reading that jumps several steps announces only the highest. The human's override
 //! ([`Sessions::keep`]) is recorded and the next step asks again; the hard limit has none: it
 //! runs `bridle session restart` (a handover first, a fresh start if the note never comes).
@@ -27,7 +27,7 @@ use crate::config::{SessionSteps, SessionsConfig};
 use crate::events::Emitter;
 use crate::store::{NewMessage, RecipientKind, Store};
 
-/// The principal the human's warnings go to.
+/// The principal the human's notes (a forced restart's outcome) go to.
 pub(crate) const AIDE: &str = "external:aide";
 
 /// The shared advisor principal: where mail for a remote-machine named advisor goes.
@@ -375,8 +375,8 @@ impl Sessions {
         Ok(())
     }
 
-    /// The message to the session and to the human for a step reached; the hard limit then
-    /// restarts the session.
+    /// The warning for a step reached, to that session and nobody else (tjrk: a copy for the
+    /// human cost tokens in every session that read it); the hard limit then restarts it.
     async fn warn(&self, r: &Reached) {
         let k = r.tokens / 1000;
         let steps = self.steps(&r.identity);
@@ -388,63 +388,31 @@ impl Sessions {
         } else {
             ""
         };
-        let (session, human) = match r.step {
-            0 => (
-                format!(
-                    "Your context is {k}k tokens. Nothing to do yet; the human has been told (once, by the aide), and \
-                     you'll be told again at {}k.",
-                    next.unwrap_or(hard)
-                ),
-                format!(
-                    "{id} is at {k}k tokens of context. `bridle session restart {id} --fresh` \
-                     restarts it clean; `--handover` asks for a note first."
-                ),
+        let body = match r.step {
+            0 => format!(
+                "Your context is {k}k tokens. Nothing to do yet; you'll be told again at {}k.",
+                next.unwrap_or(hard)
             ),
-            1 => (
-                format!(
-                    "Your context is {k}k tokens. You have the authority to restart yourself: run \
-                     `bridle session restart {id}`. The human is told through the aide; don't \
-                     announce it again. It asks you for a handover note (what you were doing, open threads, \
-                     what the next session needs): write it with {write} and the restart follows. \
-                     If the human is mid-conversation and says keep going, carry on; they can \
-                     override with `bridle session keep`.{kept}"
-                ),
-                format!(
-                    "{id} is at {k}k tokens and will hand over and restart itself. Carry on \
-                     instead with `bridle session keep {id}`; restart fresh with `bridle session \
-                     restart {id} --fresh` (no handover).{kept}"
-                ),
+            1 => format!(
+                "Your context is {k}k tokens. You have the authority to restart yourself: run \
+                 `bridle session restart {id}`. It asks you for a handover note (what you were \
+                 doing, open threads, what the next session needs): write it with {write} and the \
+                 restart follows. If the human is mid-conversation and says keep going, carry on; \
+                 they can override with `bridle session keep`.{kept}"
             ),
-            2 => (
-                format!(
-                    "Your context is {k}k tokens: the normal ceiling, and you should have \
-                     restarted already. Run `bridle session restart {id}` (the human is told through \
-                     the aide; don't announce it again) and write the handover note it asks for ({write}), unless the \
-                     human says otherwise. At {hard}k the restart is forced.{kept}"
-                ),
-                format!(
-                    "{id} is at {k}k tokens, the normal ceiling: it will hand over and restart \
-                     itself. Override with `bridle session keep {id}` (forced at {hard}k), or \
-                     restart fresh with `bridle session restart {id} --fresh`.{kept}"
-                ),
+            2 => format!(
+                "Your context is {k}k tokens: the normal ceiling, and you should have restarted \
+                 already. Run `bridle session restart {id}` and write the handover note it asks \
+                 for ({write}), unless the human says otherwise. At {hard}k the restart is \
+                 forced.{kept}"
             ),
-            _ => (
-                format!(
-                    "Your context is {k}k tokens: the hard limit. Write your handover note with \
-                     {write} now; the session is restarted when it is recorded, and in any case \
-                     within minutes. No override."
-                ),
-                format!("{id} is at {k}k tokens, the hard limit: it is being restarted."),
+            _ => format!(
+                "Your context is {k}k tokens: the hard limit. Write your handover note with \
+                 {write} now; the session is restarted when it is recorded, and in any case \
+                 within minutes. No override."
             ),
         };
-        // One notice per channel: the session acts on its own, and the aide (the human's channel)
-        // relays this once. The session is told not to announce it again.
-        if id == "aide" {
-            self.tell(AIDE, format!("{session} {human}")).await;
-        } else {
-            self.tell(&format!("external:{id}"), session).await;
-            self.tell(AIDE, format!("{human} (Relay once.)")).await;
-        }
+        self.tell(&format!("external:{id}"), body).await;
         if r.step == 3 {
             self.force_restart(r);
         }
@@ -725,7 +693,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn each_step_fires_once_warns_both_and_resets_on_a_lower_reading() {
+    async fn each_step_fires_once_warns_the_session_and_resets_on_a_lower_reading() {
         let (s, dir, store) = fixture().await;
         register_self(&s);
         let count = || events(&store, event_kind::SESSION_CONTEXT);
@@ -740,28 +708,73 @@ mod tests {
         assert_eq!(s.list()[0].tokens, Some(300));
         assert!(s.list()[0].last_activity.is_some());
         let to_session = notes_to(&store, "external:advisor/alice").await;
-        let to_human = notes_to(&store, AIDE).await;
-        assert_eq!((to_session.len(), to_human.len()), (1, 1));
+        assert_eq!(to_session.len(), 1);
+        assert!(notes_to(&store, AIDE).await.is_empty());
         assert!(to_session[0].contains("normal ceiling"), "{to_session:?}");
         assert!(
             to_session[0].contains("bridle handover write --file -")
                 && !to_session[0].contains(".md"),
             "{to_session:?}"
         );
-        assert!(to_human[0].contains("bridle session keep advisor/alice"));
-        // One notice per channel: the session is not told to announce it to the human too.
-        assert!(
-            to_session[0].contains("don't announce") && !to_session[0].contains("I'm at"),
-            "{to_session:?}"
-        );
-        assert!(to_human[0].ends_with("(Relay once.)"), "{to_human:?}");
         // The next step asks again; /compact resets.
         write_context(&dir, "sess-1", 10);
         s.tick().await;
         write_context(&dir, "sess-1", 100);
         s.tick().await;
         assert_eq!(count().await, 2);
-        assert!(notes_to(&store, AIDE).await[1].contains("restart"));
+        let to_session = notes_to(&store, "external:advisor/alice").await;
+        assert!(
+            to_session[1].contains("Nothing to do yet"),
+            "{to_session:?}"
+        );
+        assert!(notes_to(&store, AIDE).await.is_empty());
+    }
+
+    /// tjrk: what each listener would be woken with, not just which rows were written.
+    #[tokio::test]
+    async fn a_warning_wakes_only_the_session_it_is_about() {
+        let (s, dir, store) = fixture().await;
+        let waiters = crate::wake::Waiters::new();
+        let listeners = [
+            "external:advisor/alice",
+            "external:advisor/bob",
+            "external:advisor",
+            "external:aide",
+            "external:orchestrator",
+        ];
+        let mut children = Vec::new();
+        for (n, identity) in ["advisor/alice", "advisor/bob", "aide"].iter().enumerate() {
+            let child = std::process::Command::new("sleep")
+                .arg("60")
+                .spawn()
+                .expect("sleep");
+            let pid = i32::try_from(child.id()).expect("pid");
+            let start = crate::containment::start_time(pid).expect("start time");
+            let mut req = reg(pid, &start, Some(&format!("sess-{n}")));
+            req.identity = identity.to_string();
+            s.register(req, Utc::now());
+            children.push(child);
+        }
+        let mut expected = [0usize; 5];
+        for (session, listener) in [(0, 0), (1, 1), (2, 3)] {
+            for tokens in [100, 200, 300] {
+                write_context(&dir, &format!("sess-{session}"), tokens);
+                s.tick().await;
+                expected[listener] += 1;
+                for (to, want) in listeners.iter().zip(expected) {
+                    let woken =
+                        crate::principal_wake::wake_reasons(&store, &waiters, "bridle", to, true)
+                            .await
+                            .expect("wake");
+                    let got: usize = woken.iter().map(|r| r.messages.len()).sum();
+                    assert_eq!(got, want, "{to} after session {session} at {tokens}");
+                }
+            }
+        }
+        for mut c in children {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
     }
 
     #[tokio::test]
@@ -810,7 +823,7 @@ mod tests {
         let to_session = notes_to(&store, "external:advisor/alice").await;
         assert!(to_session[0].contains("hard limit"), "{to_session:?}");
         for _ in 0..300 {
-            if notes_to(&store, AIDE).await.len() == 2 {
+            if !notes_to(&store, AIDE).await.is_empty() {
                 break;
             }
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
@@ -824,7 +837,7 @@ mod tests {
             ]
         );
         assert!(
-            notes_to(&store, AIDE).await[1].contains("restarted"),
+            notes_to(&store, AIDE).await[0].contains("restarted"),
             "{:?}",
             notes_to(&store, AIDE).await
         );

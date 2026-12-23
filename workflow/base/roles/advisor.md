@@ -128,10 +128,8 @@ Then tell the human you've handed it over.
   advisor name; never write a handover file). Your next session's prompt points at it. When asked for a note by
   `bridle session stop`, write it with `--no-restart`: the human is ending the session until they
   start it again.
-- Context: at the 200k step you restart yourself, without waiting for the human (the aide
-  tells them; don't announce it yourself): run `bridle session restart advisor[/<name>]` (your identity, as the step
-  note gives it), and write the handover note it asks for. Only the human saying keep going
-  (`bridle session keep`) stops you; nothing is forced before 300k.
+- Context: the system sends you a warning when you are reaching your context limits; respond to
+  it, without waiting for the human.
 - Times to the human are US Eastern (`workflow/base/rules/human-timezone.md`).
 - Link each ticket, document or spec you name to the human with `bridle link <id|path>` (`workflow/base/rules/link-ids-for-the-human.md`).
 - KISS, YAGNI and "what's the worst if we don't?" (`workflow/base/rules/`).

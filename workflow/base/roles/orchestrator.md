@@ -204,17 +204,16 @@ To wake at a given time, wait at the maximum timeout and run `bridle schedule ad
 ## Context
 
 Agents are ephemeral; the branch, worktree and bridle's records carry the
-work. Keep every context well under 200K tokens (the human, 2026-09-27:
-reasoning breaks down around 250-300K, and large windows cost more). That
-includes yours: hand over well before ~200K (below). Watch the
-manager's and workers' size too, until bridle governs it itself (the context
+work. Keep every context small: reasoning degrades and cost rises as it grows. The system
+warns you when you are reaching your context limits; respond to that warning (below). Watch
+the manager's and workers' size too, until bridle governs it itself (the context
 governor in the queue).
 
 ## Handing over
 
 Handing over needs nothing from the human (the human, 2026-10-01: "You should hand over when
-context is nearing full without confirmation"). When your context nears full (a `context` wake
-at or above ~170K, or sooner at a natural break), don't ask:
+context is nearing full without confirmation"). When the system warns you (a `context` wake
+asking you to plan a handover or hand over now), or sooner at a natural break, don't ask:
 
 1. Write the note: `bridle handover write --file -` with what only you know (in-flight
    threads, what to watch, open items). Don't restate what `bridle status`,

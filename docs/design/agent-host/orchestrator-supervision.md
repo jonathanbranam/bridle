@@ -105,6 +105,7 @@ orchestrator in the home is unaffected. Mail to a project on another machine is 
 still routes through the outbox to that machine's home.
 
 An `[orchestrator]` table in the project's `.bridle/config.toml` (`roles-and-config.md`, "Other keys").
+The three token keys may also be set in the machine `config.toml`; a project value wins (tjrk).
 Absent or `enabled = false`: the supervisor doesn't run (today's behaviour). There is **no pane
 key**.
 
@@ -332,17 +333,18 @@ reported by `bridle daemon doctor`. No entry, nothing happens. The orchestrator 
 
 **Context steps for every interactive session (jttf).** Not the orchestrator's thresholds: the
 human's, `[sessions] warn = ["150k", "200k", "250k", "300k"]` (four increasing counts; per role
-in `[sessions.advisor]` and `[sessions.aide]`). Reaching a step sends a `system` note to the
-session and one to the human, through `external:aide`, and asks again at every step; a reading
-that jumps steps announces only the highest. One notice per channel (nkgf): the session acts on
-its own and is told not to announce it; the aide's note ends "Relay once".
+in `[sessions.advisor]` and `[sessions.aide]`). `warn` may also be set in the machine
+`config.toml`; a project value wins. Reaching a step sends a `system` note to that session and to
+nobody else (tjrk: no copy for the human, and role text names no numbers), and asks again at every
+step; a reading that jumps steps announces only the highest. Sessions that share one inbox (an
+unnamed advisor or an aide and its visitors from other machines) still see each other's note.
 
-| Step | Context | Session is told | Human is told |
-|---|---|---|---|
-| 0 | 150k | its size | the size, and the restart commands |
-| 1 | 200k | restart yourself (no announcement: the human hears it once, through the aide): run `bridle session restart <identity>`, write the handover note it asks for (`bridle handover write --file -`); the human may say keep going | `bridle session keep` to carry on, `restart --fresh` for no handover |
-| 2 | 250k | the normal ceiling, past due: restart yourself as at 200k | the same |
-| 3 | 300k | the hard limit: write the note now | it is being restarted |
+| Step | Context | The session is told |
+|---|---|---|
+| 0 | 150k | its size |
+| 1 | 200k | restart yourself: run `bridle session restart <identity>`, write the handover note it asks for (`bridle handover write --file -`); the human may say keep going (`bridle session keep`) |
+| 2 | 250k | the normal ceiling, past due: restart yourself as at 200k |
+| 3 | 300k | the hard limit: write the note now |
 
 `bridle session keep <identifier>` (`POST /v1/sessions/keep`) is the override: recorded as
 `session.override`, told to the session, and the next step says so and asks again. It is refused
@@ -354,8 +356,7 @@ projects get them at the next launch with no per-project change, unless a projec
 (`session restart --fresh`) at any point. At step 3 the daemon runs `bridle session restart
 <identity>` itself (a handover first, up to the command's 10 minute wait; `--fresh` if the note
 never comes) in the repo, and tells aide the outcome, including "run this in a terminal" when
-the session has no pane. A registered `aide` session is the human's channel, so its own
-warnings are one note. Rejected: percentage thresholds (the window size isn't known per session),
+the session has no pane. Rejected: percentage thresholds (the window size isn't known per session),
 and relaunching from the daemon without the CLI (the pane logic lives in the command).
 
 **Restart on request (jttf).** `bridle session restart <identifier> [--handover|--fresh]`, run by
