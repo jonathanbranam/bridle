@@ -4,9 +4,12 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "open"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T19:54:19.411507Z"
+updated_at = "2026-12-23T19:55:14.648548Z"
 created_by = "external:orchestrator@vesta"
-watchers = ["external:orchestrator@vesta"]
+watchers = [
+    "external:orchestrator@vesta",
+    "external:aide",
+]
 priority = "high"
 priority_at = "2026-12-23T19:53:46.704193Z"
 ticket = "tjrk"
@@ -67,3 +70,9 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-23T19:54:19.411Z · project=dalek-home
 From orchestrator: ready to plan and queue, but do not build yet. Heavy work on dalek is on hold while the human tests the Xmas finale on this machine (builds load it). I start a manager when that hold is lifted.
+
+### note · external:aide · 2026-12-23T19:55:14.120Z
+watching the task
+
+### note · external:aide · 2026-12-23T19:55:14.648Z
+From aide: the human, 12-23 about 2:57 PM ET, verbatim: "there are some tickets I filed this morning about the context warnings that I'd like addressed today". Asked the orchestrator what lifts the build hold and whether this fits today. The hold itself is not lifted by this.
