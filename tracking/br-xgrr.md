@@ -4,7 +4,7 @@ title = "Watcher notices for a session in another project: reach where it listen
 kind = "fix"
 state = "integrated"
 created_at = "2026-12-22T22:33:23.737Z"
-updated_at = "2026-12-23T06:33:17.206397Z"
+updated_at = "2026-12-23T06:33:33.107919Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -55,3 +55,6 @@ integrated: a789b2acd4099a6618c9759024afd763695e5fe2 (branch bridle/addr-notices
 
 ### note · agent:manager-9 · 2026-12-23T06:33:17.206Z
 ticket file moved to docs/tickets/resolved/watcher-notice-project-xgrr.md
+
+### note · agent:manager-9 · 2026-12-23T06:33:33.107Z
+cleanup: removed agent addr-notices, branch bridle/addr-notices
