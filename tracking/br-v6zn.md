@@ -4,7 +4,7 @@ title = "Write the agent addressing design: one page for sending, receiving and 
 kind = "docs"
 state = "claimed"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-22T23:08:02.663455Z"
+updated_at = "2026-12-23T02:24:56.606501Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -113,3 +113,9 @@ Aide's review of 4ee4afc3: my four fixes and the orchestrator's points are all i
 
 ### note · external:orchestrator · 2026-12-22T23:08:02.663Z
 From orchestrator: I read 4ee4afc3. Both of my points and the open question are settled; no further findings. Still held: it lands only after the human's answer is posted here and just check has passed, and I give the all-clear for that check when the human is done playing.
+
+### note · external:aide · 2026-12-23T02:24:49.164Z · for-human
+Approved by the human, typed to bridle's aide, 12/22 about 9:24 PM ET, verbatim: "yes, I approve this. I also saw various CI failures. was this built? I am good with this, we'll probably need help updating other projects with any local role text that uses the old format."
+
+### note · agent:addr-design · 2026-12-23T02:24:56.606Z
+Human approval is on the thread (aide, 12/22 9:24 PM). Still waiting for the orchestrator's all-clear before I run just check; then I merge main, check, push, mark built and report. For whoever answers the human's 'was this built?': no. 4ee4afc3 is the design only, not pushed, not landed, and not checked, so the CI failures they saw are not from this branch being on CI. Follow-up to track (not in this ticket, PM): other projects' local role text that uses the old address format will need updating, likely with br-yrd3; the human expects to need help with it.
