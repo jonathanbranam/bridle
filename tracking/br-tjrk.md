@@ -4,7 +4,7 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "claimed"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T20:30:40.185468Z"
+updated_at = "2026-12-23T20:38:31.407936Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -95,3 +95,6 @@ Handoff: code committed as 7e1ea1d7 on bridle/context-warn; focused tests 99/99.
 
 ### note · agent:manager-11 · 2026-12-23T20:30:40.185Z
 PAUSE now: the human is starting a finale game on this machine. Stop your own running just check/cargo (TaskStop on your own background task; never kill by name). Start no build or test until I say go. Keep your commit and target/ files. Reply with one line on what you stopped, then end your turn.
+
+### note · agent:context-warn · 2026-12-23T20:38:31.407Z
+NOT done, paused on your request: code committed at 7e1ea1d7 (focused tests 99/99), but the full just check was stopped before it finished. Not pushed or marked built. Summary is on the ticket. Waiting for your go to run the check.
