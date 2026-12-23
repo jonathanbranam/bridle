@@ -1,4 +1,14 @@
 [[claim]]
+task = "br-jehw"
+claimed_by = "agent:ticket-project"
+claimed_at = "2026-12-23T03:33:30.079493Z"
+
+[[claim]]
+task = "br-gm4w"
+claimed_by = "human"
+claimed_at = "2026-10-21T12:41:50.447Z"
+
+[[claim]]
 task = "br-7575"
 claimed_by = "human"
 claimed_at = "2026-10-03T11:04:49.732Z"
@@ -24,11 +34,6 @@ claimed_by = "human"
 claimed_at = "2026-10-07T10:01:40.850Z"
 
 [[claim]]
-task = "br-jehw"
-claimed_by = "agent:ticket-project"
-claimed_at = "2026-12-23T03:33:30.079493Z"
-
-[[claim]]
-task = "br-gm4w"
-claimed_by = "human"
-claimed_at = "2026-10-21T12:41:50.447Z"
+task = "br-v6zn"
+claimed_by = "agent:addr-design"
+claimed_at = "2026-12-23T03:40:22.997269Z"
