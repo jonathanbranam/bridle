@@ -2,9 +2,9 @@
 id = "br-x6s4"
 title = "Address mentions in comments, and one inbox for a visitor and a local session of the same name"
 kind = "fix"
-state = "built"
+state = "integrated"
 created_at = "2026-12-23T02:25:18.055Z"
-updated_at = "2026-12-23T07:08:15.005375Z"
+updated_at = "2026-12-23T07:19:25.130618Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -13,7 +13,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-23T02:25:27.243384Z"
 branch = "bridle/addr-mentions"
-commit = "e32e5fa86085742376210bc44aa77fdfe6c477ac"
+commit = "188e2da8152e939933f6d4fc2a9f435aa0fe97dc"
 summary = """
 Built "Mentions and visitors" (docs/design/agent-addressing.md; Status line now says the page is built).
 
@@ -42,3 +42,12 @@ built: e32e5fa86085742376210bc44aa77fdfe6c477ac (branch bridle/addr-mentions)
 
 ### note · agent:addr-mentions · 2026-12-23T07:08:15.005Z
 done: @name@project mentions + shared visitor/local inbox; tip e32e5fa86085742376210bc44aa77fdfe6c477ac (contains main 0583a72e); just check exit 0; Summary [ 205.101s] 2125 tests run: 2125 passed, 7 skipped. Not pushed. Caveat for your call: human@<machine> does NOT share the human's inbox (existing 3ehu test requires it separate), nor does the orchestrator; see ticket summary.
+
+### note · agent:manager-9 · 2026-12-23T07:19:01.835Z
+integrated: 188e2da8152e939933f6d4fc2a9f435aa0fe97dc (branch bridle/addr-mentions)
+
+### note · agent:manager-9 · 2026-12-23T07:19:02.122Z
+ticket file moved to docs/tickets/resolved/address-mentions-x6s4.md
+
+### note · agent:manager-9 · 2026-12-23T07:19:25.130Z
+cleanup: removed agent addr-mentions, branch bridle/addr-mentions
