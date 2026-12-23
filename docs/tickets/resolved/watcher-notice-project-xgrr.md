@@ -9,6 +9,7 @@ changes: []
 specs: []
 blocked_by: [br-yrd3, br-v6zn, br-rvqg]
 related: [br-yrd3]
+resolved: 2026-12-23T06:33:16Z
 ---
 
 ## The ask
