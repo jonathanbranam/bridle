@@ -233,3 +233,5 @@
 {"actor":"agent:manager-9","at":"2026-12-23T04:37:06.509991Z","from":"built","task":"br-yrd3","to":"integrated"}
 {"actor":"agent:addr-reply","at":"2026-12-23T06:00:56.462457Z","from":"claimed","task":"br-rvqg","to":"built"}
 {"actor":"agent:manager-9","at":"2026-12-23T06:01:08.665874Z","from":"built","task":"br-rvqg","to":"integrated"}
+{"actor":"agent:addr-notices","at":"2026-12-23T06:33:07.816493Z","from":"claimed","task":"br-xgrr","to":"built"}
+{"actor":"agent:manager-9","at":"2026-12-23T06:33:16.904947Z","from":"built","task":"br-xgrr","to":"integrated"}
