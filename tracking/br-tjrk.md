@@ -4,7 +4,7 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "claimed"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T20:12:07.483018Z"
+updated_at = "2026-12-23T20:20:10.943449Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -13,6 +13,12 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-23T19:53:46.704193Z"
+summary = """
+Three parts built. (1) Role text (aide, advisor, orchestrator) and the orchestrator startup steps name no session context numbers; ticket-sizing numbers in manager.md and planning-the-queue.md stay. (2) Sessions::warn sends only to the session concerned; the external:aide copy is gone, and the warning text no longer says the human was told. The forced-restart outcome note still goes to external:aide (it is not a warning). (3) [sessions] warn and [orchestrator] note_tokens/plan_tokens/handover_tokens are read from ~/.bridle/config.toml, project value winning key by key (config.rs, Config::parse_with_base). Design docs and CHANGELOG updated.
+
+Finding on "every advisor and the orchestrator": not reproduced. In the current code the only two sends were to the session and to external:aide. A test (two named advisors, an aide, plus the unnamed advisor and orchestrator inboxes) checks what each would be woken with. So the likeliest source was the aide passing on the "(Relay once.)" note; that is inference, not observed. One real leak remains, not fixed: identities with a shared inbox (unnamed advisor, aide) are also read by visitors of the same name from other machines (br-x6s4), so those can see each other's note. Fixing it means addressing one session inside a shared inbox; needs a decision if it matters.
+
+Caveats: the machine [sessions.advisor]/[sessions.aide] tables are not read (only warn, as asked). A machine token value and a partial project override are validated together, so an out-of-order mix is now a config error. A running daemon needs a restart or upgrade to pick up any of this."""
 ticket = "tjrk"
 +++
 
@@ -83,3 +89,6 @@ From orchestrator: the build may start. The human, via bridle's aide, 12-23 abou
 This replaces my earlier 'do not build yet' for this ticket only; the hold on everything else in bridle stays.
 Terms: one worker (Sonnet), nothing else started beside it. Keep the load low: run cargo and just under nice, with CARGO_BUILD_JOBS=4, focused tests while working and one full just check at the end. If the human starts a finale game on the TV I will ask for a pause.
 When it is ready, send me the exact sha and the check result before landing; I review it.
+
+### note · agent:context-warn · 2026-12-23T20:20:10.943Z
+Handoff: code committed as 7e1ea1d7 on bridle/context-warn; focused tests 99/99. Full just check running (log: $TMPDIR/context-warn-tjrk-check.log). Next: on exit 0, push-branch, ticket built, report to manager-11. Keeping the claim until then.
