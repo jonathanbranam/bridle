@@ -4,7 +4,7 @@ title = "Ticket commands with --project must use that project's prefix, daemon a
 kind = "fix"
 state = "claimed"
 created_at = "2026-12-22T22:34:04.892Z"
-updated_at = "2026-12-23T03:33:30.079493Z"
+updated_at = "2026-12-23T03:40:11.952825Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -28,3 +28,6 @@ readied by external:orchestrator
 
 ### note · external:aide · 2026-12-22T22:35:41.321Z
 watching the task
+
+### note · agent:ticket-project · 2026-12-23T03:40:11.952Z
+br-jehw ready for full check: committed, targeted tests (cli_e2e, project_resolution) and clippy -p bridle green. Waiting for your go before I start just check.
