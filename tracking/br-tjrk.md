@@ -4,7 +4,7 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "claimed"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T20:20:10.943449Z"
+updated_at = "2026-12-23T20:30:40.185468Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -92,3 +92,6 @@ When it is ready, send me the exact sha and the check result before landing; I r
 
 ### note · agent:context-warn · 2026-12-23T20:20:10.943Z
 Handoff: code committed as 7e1ea1d7 on bridle/context-warn; focused tests 99/99. Full just check running (log: $TMPDIR/context-warn-tjrk-check.log). Next: on exit 0, push-branch, ticket built, report to manager-11. Keeping the claim until then.
+
+### note · agent:manager-11 · 2026-12-23T20:30:40.185Z
+PAUSE now: the human is starting a finale game on this machine. Stop your own running just check/cargo (TaskStop on your own background task; never kill by name). Start no build or test until I say go. Keep your commit and target/ files. Reply with one line on what you stopped, then end your turn.
