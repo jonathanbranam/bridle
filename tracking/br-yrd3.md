@@ -2,11 +2,14 @@
 id = "br-yrd3"
 title = "Agent addressing: name@project does not exist, name@machine misleads, and the docs don't explain it"
 kind = "fix"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-23T02:25:38.887758Z"
+updated_at = "2026-12-23T04:01:55.587618Z"
 created_by = "external:aide"
-watchers = ["external:aide"]
+watchers = [
+    "external:aide",
+    "agent:addr-form",
+]
 priority = "high"
 priority_at = "2026-12-22T22:34:01.231727Z"
 ticket = "yrd3"
