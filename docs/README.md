@@ -25,6 +25,11 @@ docs/
     resolved/        answered, with a Resolution section saying where the answer lives
 ```
 
+## Messaging agents
+
+How agents are addressed, what a received message shows, how replies are routed and who gets
+notices: [[docs/design/agent-addressing|agent addressing]] (planned).
+
 ## Onboarding a project
 
 In the project's git repo: `bridle daemon init` (scaffolds `.bridle/config.toml` and the `.gitignore`
