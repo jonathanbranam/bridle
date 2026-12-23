@@ -244,3 +244,4 @@
 {"actor":"agent:aide-note","at":"2026-12-23T11:34:31.025203Z","from":"claimed","task":"br-d723","to":"built"}
 {"actor":"agent:manager-10","at":"2026-12-23T11:34:40.105276Z","from":"built","task":"br-d723","to":"integrated"}
 {"actor":"human","at":"2026-12-23T19:53:35.678Z","from":"","task":"br-tjrk","to":"pending"}
+{"actor":"external:orchestrator","at":"2026-12-23T19:54:01.636146Z","from":"pending","task":"br-tjrk","to":"open"}

@@ -2,12 +2,17 @@
 id = "br-tjrk"
 title = "Context warnings: only the session concerned gets them, role text names no numbers, thresholds can be set machine-wide"
 kind = "fix"
-state = "pending"
+state = "open"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T19:53:35.681724Z"
+updated_at = "2026-12-23T19:54:01.636146Z"
 created_by = "external:orchestrator@vesta"
 watchers = ["external:orchestrator@vesta"]
+priority = "high"
+priority_at = "2026-12-23T19:53:46.704193Z"
+ticket = "tjrk"
 +++
+
+docs/tickets/open/context-warnings-tjrk.md
 
 submitted by external:orchestrator@vesta
 
@@ -53,3 +58,9 @@ The human is raising the steps on vesta to 200k (notice) and 250k (restart): new
 
 ### note · external:orchestrator@vesta · 2026-12-23T19:53:35.681Z
 submitted by external:orchestrator@vesta
+
+### note · agent:project-manager-1 · 2026-12-23T19:53:46.704Z
+priority: normal -> high
+
+### note · external:orchestrator · 2026-12-23T19:54:01.636Z · project=dalek-home
+readied by external:orchestrator
