@@ -260,7 +260,8 @@ pub(super) async fn task_show(cli: &Cli, args: &RowShowArgs) -> Result<(), CliEr
         println!("created     {}", task.created_at.to_rfc3339());
         println!("created by  {}", task.created_by);
         if !task.watchers.is_empty() {
-            println!("watchers    {}", task.watchers.join(", "));
+            let watchers: Vec<String> = task.watchers.iter().map(|w| watcher_name(w)).collect();
+            println!("watchers    {}", watchers.join(", "));
         }
         println!("updated     {}", task.updated_at.to_rfc3339());
         if let Some(until) = task.settle_until {
@@ -1073,6 +1074,17 @@ pub(super) async fn queue_show(cli: &Cli) -> Result<(), CliError> {
         }
     }
     Ok(())
+}
+
+/// A watcher as `name@project` (`remote:` ones) or its bare name.
+fn watcher_name(watcher: &str) -> String {
+    match watcher.strip_prefix("remote:") {
+        Some(rest) => match bridle_api::address::split(rest) {
+            Some((name, project)) => bridle_api::address::display(name, Some(project)),
+            None => rest.to_string(),
+        },
+        None => bridle_api::address::display(watcher, None),
+    }
 }
 
 #[cfg(test)]

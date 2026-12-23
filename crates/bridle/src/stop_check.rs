@@ -212,6 +212,7 @@ mod tests {
         ThreadEntry {
             kind: ThreadEntryKind::Note,
             from: from.to_string(),
+            from_project: None,
             body: "fyi".to_string(),
             at,
             for_human: false,

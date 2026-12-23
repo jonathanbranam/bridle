@@ -43,6 +43,7 @@ use tokio::sync::watch;
 use crate::events::Emitter;
 use crate::orchestrator::{Incidents, RealIncidents};
 use crate::paths::Workspace;
+use crate::sender::REMOTE_WATCHER;
 use crate::stalls;
 use crate::store::{ListMessages, Principal, Store, StoreError};
 use crate::supervisor::{AgentManager, SupervisorError, ToTarget};
@@ -619,9 +620,17 @@ async fn auth_middleware(
             }
             let principal = named_advisor(principal, req.headers());
             let from = sender_project(&state, &principal, req.headers());
+            let sender = crate::sender::Sender {
+                principal: principal.id.clone(),
+                project: from.0.clone(),
+                here: state.project.clone(),
+                forwardable: from.0.as_deref().is_some_and(|p| {
+                    p != state.project && state.outbox.check_destination(p).is_ok()
+                }),
+            };
             req.extensions_mut().insert(from);
             req.extensions_mut().insert(principal);
-            next.run(req).await
+            crate::sender::SENDER.scope(sender, next.run(req)).await
         }
         Ok(None) => {
             note_rejected_role(&state, token).await;
@@ -1257,7 +1266,8 @@ fn is_session_address(to: &str) -> bool {
     })
 }
 
-fn no_waiter_note(to: &str) -> String {
+fn no_waiter_note(to: &str, project: &str) -> String {
+    let to = bridle_api::address::display(to, Some(project));
     format!("no waiter open for {to}: not read yet")
 }
 
@@ -1327,17 +1337,7 @@ async fn stall_round(state: &AppState) -> Result<(), ApiError> {
                 minutes,
                 reason,
             } => {
-                // A forwarded sender knows the message by its own outbox id.
-                let theirs = state.store.forwarded_origin_id(&id).await?;
-                let more = match more {
-                    0 => String::new(),
-                    n => format!(" and {n} more"),
-                };
-                let body = format!(
-                    "{to} on '{}' has not read {}{more} ({minutes} min): {reason}. No need to resend.",
-                    state.project,
-                    theirs.as_deref().unwrap_or(&id),
-                );
+                let body = unread_note(state, &to, &id, more, minutes, reason).await?;
                 if let Err(e) = send_stall_note(state, &id, &from, body).await {
                     tracing::warn!(message = %id, error = e.message, "unread note not sent");
                 }
@@ -1345,6 +1345,62 @@ async fn stall_round(state: &AppState) -> Result<(), ApiError> {
         }
     }
     Ok(())
+}
+
+/// What a sender is told of its unread message. `reason` is `None` when no session of the
+/// recipient is listening here.
+async fn unread_note(
+    state: &AppState,
+    to: &str,
+    id: &str,
+    more: usize,
+    minutes: i64,
+    reason: Option<String>,
+) -> Result<String, ApiError> {
+    let msg = state.store.get_message(id).await?;
+    let elsewhere = msg
+        .as_ref()
+        .and_then(|m| m.from_project.as_deref())
+        .is_some_and(|p| p != state.project);
+    // A forwarded sender knows the message by its own outbox id; one that posted here straight
+    // from another project needs to be told whose number it is.
+    let id = match state.store.forwarded_origin_id(id).await? {
+        Some(theirs) => theirs,
+        None if elsewhere => format!("{id}@{}", state.project),
+        None => id.to_string(),
+    };
+    let more = match more {
+        0 => String::new(),
+        n => format!(" and {n} more"),
+    };
+    let address = bridle_api::address::display(to, Some(&state.project));
+    if let Some(reason) = reason {
+        return Ok(format!(
+            "{address} has not read {id}{more} ({minutes} min): {reason}. No need to resend."
+        ));
+    }
+    let name = bridle_api::address::display(to, None);
+    let full = msg.map(|m| m.to).unwrap_or_default();
+    let mut known: std::collections::BTreeSet<String> = state
+        .store
+        .projects_of_sender(&full)
+        .await?
+        .into_iter()
+        .collect();
+    known.remove(&state.project);
+    let next = if known.is_empty() {
+        format!("if it listens elsewhere, send to {name}@<project>, or tell the human if you can't")
+    } else {
+        let list: Vec<String> = known.iter().map(|p| format!("{name}@{p}")).collect();
+        format!(
+            "it has written from elsewhere: send to {}",
+            list.join(" or ")
+        )
+    };
+    Ok(format!(
+        "no {name} is listening on {}; {next} ({id}{more} unread, {minutes} min).",
+        state.project
+    ))
 }
 
 /// Every recipient the watch looks at: the diagnosis of each live agent and session, and a
@@ -1416,21 +1472,27 @@ async fn stall_sources(state: &AppState, mail: &[Message]) -> Result<Vec<stalls:
     Ok(seen)
 }
 
-/// Tells `from`, wherever it lives, about its message `id` held here.
+/// Tells `from`, on the project it listens on, about its message `id` held here.
 async fn send_stall_note(
     state: &AppState,
     id: &str,
     from: &str,
     body: String,
 ) -> Result<(), ApiError> {
-    if let Some((machine, daemon)) = state.store.forwarded_origin(id).await?
-        && daemon != state.project
-        && state.outbox.check_destination(&daemon).is_ok()
+    let sender_project = state
+        .store
+        .get_message(id)
+        .await?
+        .and_then(|m| m.from_project);
+    if let Some(project) = sender_project
+        && project != state.project
+        && state.outbox.check_destination(&project).is_ok()
     {
-        let to = from.strip_suffix(&format!("@{machine}")).unwrap_or(from);
-        let from = format!("system@{}", state.outbox.machine_name());
+        let to = bridle_api::address::split(from).map_or(from, |(name, _)| name);
+        let system = format!("system@{}", state.outbox.machine_name());
         let note = (MessageKind::Note, body.as_str(), When::Now, None);
-        enqueue_to_home(state, &daemon, &from, to, None, note).await?;
+        let here = Some(state.project.clone());
+        enqueue_to_home(state, &project, &system, to, here, note).await?;
         return Ok(());
     }
     for target in resolve_targets(state, from).await? {
@@ -2426,13 +2488,14 @@ async fn enqueue_to_home(
 /// the sender learns at once that the recipient there has no waiter.
 async fn forwarded_answer(
     state: &AppState,
+    project: &str,
     first_try: tokio::task::JoinHandle<()>,
     mut msg: Message,
 ) -> (Message, Vec<String>) {
     let _ = tokio::time::timeout(crate::outbox::FIRST_TRY_WAIT, first_try).await;
     let no_waiter = state.outbox.take_no_waiter(&msg.id);
     for to in &no_waiter {
-        add_note(&mut msg, no_waiter_note(to));
+        add_note(&mut msg, no_waiter_note(to, project));
     }
     (msg, no_waiter)
 }
@@ -2506,7 +2569,7 @@ async fn forward_to_home(
     )
     .await?;
     let msg = pending_forward(oid, from, id.clone(), (*kind, body, when, reply_to.clone()));
-    Ok(Some(forwarded_answer(state, first_try, msg).await))
+    Ok(Some(forwarded_answer(state, &home, first_try, msg).await))
 }
 
 /// The answer for a message sitting in the outbox for its home daemon.
@@ -2710,8 +2773,11 @@ async fn send_message(
             msg.clone(),
         )
         .await?;
-        let pending = pending_forward(oid, from, to.clone(), msg);
-        let mut sent = forwarded_answer(&state, first_try, pending).await.0;
+        let mut pending = pending_forward(oid, from, to.clone(), msg);
+        pending.to_address = Some(bridle_api::address::display(to, Some(project)));
+        let mut sent = forwarded_answer(&state, project, first_try, pending)
+            .await
+            .0;
         if let Some(note) = use_instead {
             add_note(&mut sent, note);
         }
@@ -2789,6 +2855,10 @@ async fn send_message(
         if is_unwaited(&state, &msg) {
             unwaited.push(msgs.len());
         }
+        let mut msg = msg;
+        if let Some(stored) = state.store.get_message(&msg.id).await? {
+            msg.to_address = stored.to_address;
+        }
         msgs.push(msg);
     }
     // The note may have landed just before this request: the session never read it, and the
@@ -2824,7 +2894,7 @@ async fn send_message(
     }
     for i in unwaited {
         let to = msgs[i].to.clone();
-        add_note(&mut msgs[i], no_waiter_note(&to));
+        add_note(&mut msgs[i], no_waiter_note(&to, &state.project));
     }
     if let Some(note) = use_instead {
         for m in &mut msgs {
@@ -3136,9 +3206,6 @@ async fn peer_watch(
     Ok(Json(task))
 }
 
-/// Prefix of a watcher that lives on another daemon: `remote:<principal>@<home project>`.
-const REMOTE_WATCHER: &str = "remote:";
-
 /// Queues a `task_update` for a remote watcher in this daemon's outbox: delivery, retry, order
 /// and dedup are the outbox's. Returns whether `watcher` was one.
 async fn send_to_remote_watcher(
@@ -3163,7 +3230,7 @@ async fn send_to_remote_watcher(
         home,
         &from,
         to,
-        None,
+        crate::sender::project(actor),
         (MessageKind::TaskUpdate, line, Default::default(), None),
     )
     .await?;
@@ -4168,11 +4235,21 @@ async fn drop_task(
     {
         let note = format!(
             "Your submission {} ({}) was declined by {}: {}",
-            task.id, task.title, principal.id, req.reason
+            task.id,
+            task.title,
+            crate::sender::address(&principal.id),
+            req.reason
         );
         // A forwarded submission's submitter lives on another daemon: the outbox takes it home.
-        let remote = format!("{REMOTE_WATCHER}{submitter}");
-        if task.created_by == remote {
+        // A foreign session that filed it here is a `remote:` watcher too (br-xgrr).
+        let filed = format!("{REMOTE_WATCHER}{submitter}");
+        let remote = task
+            .watchers
+            .iter()
+            .find(|w| **w == filed || w.starts_with(&format!("{filed}@")))
+            .cloned()
+            .unwrap_or_else(|| filed.clone());
+        if task.created_by == filed || remote != filed {
             if let Err(e) = send_to_remote_watcher(&state, &principal.id, &remote, &note).await {
                 tracing::warn!(task = %task.id, "drop reason not queued: {}", e.message);
             }
@@ -4185,7 +4262,10 @@ async fn drop_task(
             .manager
             .note_to_human(format!(
                 "To-do {} withdrawn by {}: {}. It's off your list. Reason: {}",
-                task.id, principal.id, task.title, req.reason
+                task.id,
+                crate::sender::address(&principal.id),
+                task.title,
+                req.reason
             ))
             .await;
     }
@@ -4207,7 +4287,7 @@ async fn set_priority(
         let change = format!(
             "priority {from} -> {} by {}",
             task.priority.as_str(),
-            principal.id
+            crate::sender::address(&principal.id)
         );
         emit_task_change(
             &state,
@@ -4231,7 +4311,11 @@ async fn set_kind(
 ) -> Result<Json<Ticket>, ApiError> {
     let (task, from) = state.tasks.set_kind(&id, req.kind, &principal.id).await?;
     if from != task.kind {
-        let change = format!("kind {from} -> {} by {}", task.kind, principal.id);
+        let change = format!(
+            "kind {from} -> {} by {}",
+            task.kind,
+            crate::sender::address(&principal.id)
+        );
         emit_task_change(
             &state,
             event_kind::TASK_KIND,
@@ -5350,7 +5434,7 @@ async fn emit_task_change(
     let line = format!("{} ({}): {change}", task.id, task.title);
     for watcher in crate::tasks::notified_of(task)
         .into_iter()
-        .filter(|w| *w != actor)
+        .filter(|w| *w != actor && *w != crate::sender::watcher_id(&actor))
     {
         match send_to_remote_watcher(state, &actor, &watcher, &line).await {
             Ok(true) => continue,
@@ -5363,19 +5447,10 @@ async fn emit_task_change(
         match target_for_principal(state, &watcher).await {
             Ok(Some(target)) if told.contains(&target) => {}
             Ok(Some(target)) => {
-                if let Err(e) = state
-                    .manager
-                    .send(
-                        actor.clone(),
-                        target,
-                        MessageKind::TaskUpdate,
-                        line.clone(),
-                        Default::default(),
-                        None,
-                    )
-                    .await
+                if let Err(e) =
+                    send_notice(state, &actor, target, MessageKind::TaskUpdate, &line).await
                 {
-                    tracing::warn!(task = %task.id, %watcher, "task update not sent: {e}");
+                    tracing::warn!(task = %task.id, %watcher, "task update not sent: {}", e.message);
                 }
             }
             Ok(None) => {}
@@ -5393,8 +5468,12 @@ async fn emit_state_change(
     from: Option<bridle_api::types::TicketState>,
 ) {
     let change = match from {
-        Some(f) => format!("{f} -> {} by {actor}", task.state),
-        None => format!("now {} by {actor}", task.state),
+        Some(f) => format!(
+            "{f} -> {} by {}",
+            task.state,
+            crate::sender::address(&actor)
+        ),
+        None => format!("now {} by {}", task.state, crate::sender::address(&actor)),
     };
     emit_task_change(
         state,
@@ -5416,7 +5495,11 @@ async fn emit_comment(
     body: &str,
     told: &[ToTarget],
 ) {
-    let change = format!("comment by {actor}: {}", excerpt(body));
+    let change = format!(
+        "comment by {}: {}",
+        crate::sender::address(&actor),
+        excerpt(body)
+    );
     let mut told = told.to_vec();
     told.extend(send_mentions(state, &actor, task, body, &told).await);
     let told = &told[..];
@@ -5486,18 +5569,39 @@ async fn send_task_pointer(
     let first = body.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
     let pointer = format!("{task_id}: {what}\n{first}");
     for target in targets {
-        state
-            .manager
-            .send(
-                from.clone(),
-                target,
-                kind,
-                pointer.clone(),
-                Default::default(),
-                None,
-            )
-            .await?;
+        send_notice(state, from, target, kind, &pointer).await?;
     }
+    Ok(())
+}
+
+/// One notice from `actor` to a recipient on this daemon, forwarded to the project it listens
+/// on where that is another one (a visitor, the orchestrator).
+async fn send_notice(
+    state: &AppState,
+    actor: &str,
+    target: ToTarget,
+    kind: MessageKind,
+    body: &str,
+) -> Result<(), ApiError> {
+    let from_project = crate::sender::project(actor);
+    let req = (&kind, body, When::default(), &None);
+    match forward_to_home(state, actor, &from_project, &target, req).await {
+        Ok(Some(_)) => return Ok(()),
+        Ok(None) => {}
+        Err(e) => tracing::warn!(error = e.message, "notice not forwarded: keeping it here"),
+    }
+    state
+        .manager
+        .send_from(
+            actor.to_string(),
+            from_project,
+            target,
+            kind,
+            body.to_string(),
+            When::default(),
+            None,
+        )
+        .await?;
     Ok(())
 }
 
@@ -5564,7 +5668,11 @@ async fn ask_task(
         principal.id.clone(),
         &task,
         serde_json::json!({"text": req.body}),
-        format!("question asked by {}: {}", principal.id, excerpt(&req.body)),
+        format!(
+            "question asked by {}: {}",
+            crate::sender::address(&principal.id),
+            excerpt(&req.body)
+        ),
         &targets,
     )
     .await;
@@ -5592,7 +5700,8 @@ async fn ask_task(
             Default::default(),
             None,
         );
-        enqueue_to_home(&state, &project, &from, &to, None, msg).await?;
+        let from_project = crate::sender::project(&principal.id);
+        enqueue_to_home(&state, &project, &from, &to, from_project, msg).await?;
     }
     Ok(Json(task))
 }
@@ -5608,10 +5717,17 @@ async fn answer_task(
             .iter()
             .rev()
             .find(|e| e.kind == ThreadEntryKind::Question)
-            .map(|e| e.from.clone())
+            .map(|e| (e.from.clone(), e.from_project.clone()))
     });
-    let asker_target = match asker.filter(|a| *a != principal.id) {
-        Some(asker) => target_for_principal(&state, &asker).await?,
+    let asker = asker.filter(|(a, p)| *a != principal.id || *p != crate::sender::foreign(a));
+    // An asker on another project is answered there; as a watcher it gets the change line.
+    let mut remote_asker = None;
+    let asker_target = match asker {
+        Some((asker, Some(project))) if state.outbox.check_destination(&project).is_ok() => {
+            remote_asker = Some((asker, project));
+            None
+        }
+        Some((asker, _)) => target_for_principal(&state, &asker).await?,
         None => None,
     };
     let task = state
@@ -5627,7 +5743,7 @@ async fn answer_task(
         serde_json::json!({"text": req.body}),
         format!(
             "question answered by {}: {}",
-            principal.id,
+            crate::sender::address(&principal.id),
             excerpt(&req.body)
         ),
         &asker_target,
@@ -5644,6 +5760,14 @@ async fn answer_task(
             &req.body,
         )
         .await?;
+    }
+    if let Some((asker, project)) = remote_asker {
+        let watcher = format!("{REMOTE_WATCHER}{asker}@{project}");
+        if !task.watchers.contains(&watcher) {
+            let first = req.body.lines().find(|l| !l.trim().is_empty());
+            let line = format!("{}: question answered\n{}", task.id, first.unwrap_or(""));
+            send_to_remote_watcher(&state, &principal.id, &watcher, &line).await?;
+        }
     }
     Ok(Json(task))
 }

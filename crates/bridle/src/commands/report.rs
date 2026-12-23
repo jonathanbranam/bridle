@@ -294,6 +294,7 @@ mod tests {
         t.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
             from: "x".into(),
+            from_project: None,
             body: body.into(),
             at: when,
             for_human: false,

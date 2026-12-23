@@ -2554,6 +2554,9 @@ impl std::str::FromStr for ThreadEntryKind {
 pub struct ThreadEntry {
     pub kind: ThreadEntryKind,
     pub from: PrincipalId,
+    /// The project `from` listens on when it isn't the ticket's (br-xgrr): a label, not proof.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_project: Option<String>,
     pub body: String,
     pub at: DateTime<Utc>,
     /// Relayed for the human by `from` (an advisor, aide or orchestrator): `from` stays the real

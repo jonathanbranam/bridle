@@ -1023,7 +1023,7 @@ async fn named_advisor_addressing_and_delivery_fallbacks() {
         Some(
             format!(
                 "research isn't running; waiting in its inbox on {}; no waiter open for \
-                 external:advisor/research: not read yet",
+                 advisor/research@repo: not read yet",
                 daemon.running.info.project
             )
             .as_str()

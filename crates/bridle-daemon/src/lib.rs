@@ -48,6 +48,7 @@ mod restart_at;
 pub mod rollback;
 pub mod rules;
 mod schedule;
+mod sender;
 mod server;
 pub mod sessions;
 pub mod signing;

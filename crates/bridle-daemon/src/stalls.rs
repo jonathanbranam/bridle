@@ -75,13 +75,14 @@ pub(crate) enum Action {
     /// A question to the human.
     Alert(String),
     /// To `from`, about its oldest unread message `id` (and `more` others).
+    /// `to` is the recipient\'s name; `reason` is `None` when no session of it listens here.
     Note {
         from: String,
         to: String,
         id: String,
         more: usize,
         minutes: i64,
-        reason: String,
+        reason: Option<String>,
     },
 }
 
@@ -196,26 +197,26 @@ impl Watch {
                 let reason = match (stall.alerted, found) {
                     // The human got the alert already.
                     (Some(_), _) if m.from == "human" => continue,
-                    (Some(at), _) if age >= limits.unread => format!(
+                    (Some(at), _) if age >= limits.unread => Some(format!(
                         "stuck: {}; the human was told at {}",
                         stall.why,
                         clock(at, tz)
-                    ),
+                    )),
                     (Some(_), _) | (None, Some(_)) => continue,
                     (None, None) if s.verdict == Verdict::NotRunning && age >= limits.unread => {
-                        "no session of it is listening there; it waits in the inbox, so tell the human if it can't".into()
+                        None
                     }
                     (None, None) if age < limits.unread_working => continue,
                     (None, None) => match s.verdict {
-                        Verdict::Working => "it is mid-turn, not stuck".into(),
-                        Verdict::Listening => "it is idle, not stuck".into(),
-                        _ => format!("its state is unknown ({why})"),
+                        Verdict::Working => Some("it is mid-turn, not stuck".into()),
+                        Verdict::Listening => Some("it is idle, not stuck".into()),
+                        _ => Some(format!("its state is unknown ({why})")),
                     },
                 };
                 stall.noted.insert(m.from.clone());
                 out.push(Action::Note {
                     from: m.from.clone(),
-                    to: s.target.clone(),
+                    to: s.name.clone(),
                     id: m.id.clone(),
                     more: unread.iter().filter(|o| o.from == m.from).count() - 1,
                     minutes: age.num_minutes(),
@@ -338,7 +339,12 @@ mod tests {
             .filter_map(|(m, a)| match a {
                 Action::Note {
                     from, more, reason, ..
-                } => Some((*m, from.as_str(), *more, reason.as_str())),
+                } => Some((
+                    *m,
+                    from.as_str(),
+                    *more,
+                    reason.as_deref().unwrap_or("not listening"),
+                )),
                 Action::Alert(_) => None,
             })
             .collect()

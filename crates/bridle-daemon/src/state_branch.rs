@@ -1527,14 +1527,22 @@ fn owns_thread_file(task: &Ticket) -> bool {
 /// Ends the header of an entry relayed for the human (br-ggbx): `... \u{b7} <rfc3339> \u{b7} for-human`.
 const FOR_HUMAN_MARK: &str = " \u{b7} for-human";
 
+/// The header part naming the project the author listens on, when not this one (br-xgrr).
+const FROM_PROJECT_MARK: &str = "project=";
+
 /// The `## Thread` section, empty text for no entries.
 fn render_thread(thread: &[ThreadEntry]) -> String {
     let mut out = String::new();
     if !thread.is_empty() {
         out.push_str("\n## Thread\n");
         for e in thread {
+            let project = e
+                .from_project
+                .as_ref()
+                .map(|p| format!(" \u{b7} {FROM_PROJECT_MARK}{p}"))
+                .unwrap_or_default();
             out.push_str(&format!(
-                "\n### {} \u{b7} {} \u{b7} {}{}\n{}\n",
+                "\n### {} \u{b7} {} \u{b7} {}{project}{}\n{}\n",
                 e.kind.as_str(),
                 e.from,
                 e.at.to_rfc3339_opts(SecondsFormat::Millis, true),
@@ -1699,10 +1707,15 @@ fn line_of(text: &str, part: &str) -> usize {
 /// Whether `line` is an entry header exactly as [`render_thread`] writes it:
 /// `### <kind> \u{b7} <from> \u{b7} <rfc3339>`. Any other line, `##`/`###` headings included, is
 /// comment text: a body is free markdown.
-fn parse_entry_header(line: &str) -> Option<(ThreadEntryKind, &str, DateTime<Utc>, bool)> {
+fn parse_entry_header(line: &str) -> Option<EntryHeader<'_>> {
     let mut parts = line.strip_prefix("### ")?.split(" \u{b7} ");
     let (kind_s, from, at_s) = (parts.next()?, parts.next()?, parts.next()?);
-    let for_human = match parts.next() {
+    let mut next = parts.next();
+    let from_project = next.and_then(|p| p.strip_prefix(FROM_PROJECT_MARK));
+    if from_project.is_some() {
+        next = parts.next();
+    }
+    let for_human = match next {
         None => false,
         Some("for-human") => true,
         Some(_) => return None,
@@ -1712,7 +1725,21 @@ fn parse_entry_header(line: &str) -> Option<(ThreadEntryKind, &str, DateTime<Utc
     }
     let kind = kind_s.parse().ok()?;
     let at = DateTime::parse_from_rfc3339(at_s).ok()?.with_timezone(&Utc);
-    Some((kind, from, at, for_human))
+    Some(EntryHeader {
+        kind,
+        from,
+        at,
+        from_project,
+        for_human,
+    })
+}
+
+struct EntryHeader<'a> {
+    kind: ThreadEntryKind,
+    from: &'a str,
+    at: DateTime<Utc>,
+    from_project: Option<&'a str>,
+    for_human: bool,
 }
 
 /// `line_base` is the 1-based file line of the text's first line, for error messages.
@@ -1726,11 +1753,19 @@ fn parse_thread(thread_str: &str, line_base: usize) -> Result<Vec<ThreadEntry>, 
         body.clear();
     };
     for (i, line) in thread_str.lines().enumerate() {
-        if let Some((kind, from, at, for_human)) = parse_entry_header(line) {
+        if let Some(EntryHeader {
+            kind,
+            from,
+            at,
+            from_project,
+            for_human,
+        }) = parse_entry_header(line)
+        {
             finish(&mut thread, &mut body);
             thread.push(ThreadEntry {
                 kind,
                 from: from.to_string(),
+                from_project: from_project.map(str::to_string),
                 body: String::new(),
                 at,
                 for_human,
@@ -1868,6 +1903,7 @@ mod tests {
         let entry = |from: &str, for_human| ThreadEntry {
             kind: ThreadEntryKind::Note,
             from: from.to_string(),
+            from_project: None,
             body: "approve option 1".to_string(),
             at,
             for_human,
@@ -1986,6 +2022,7 @@ mod tests {
             ThreadEntry {
                 kind: ThreadEntryKind::Note,
                 from: "agent-1".to_string(),
+                from_project: None,
                 body: body.to_string(),
                 at: task.created_at,
                 for_human: false,
@@ -1993,6 +2030,7 @@ mod tests {
             ThreadEntry {
                 kind: ThreadEntryKind::Note,
                 from: "agent-2".to_string(),
+                from_project: None,
                 body: "after".to_string(),
                 at: task.created_at,
                 for_human: false,
@@ -2066,6 +2104,7 @@ mod tests {
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
             from: "human".to_string(),
+            from_project: None,
             body: "dropped: budget cut".to_string(),
             at: Utc::now(),
             for_human: false,
@@ -2073,6 +2112,7 @@ mod tests {
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
             from: "agent:w1".to_string(),
+            from_project: None,
             body: "multi-line\nnote body".to_string(),
             at: Utc::now(),
             for_human: false,
@@ -2206,6 +2246,7 @@ mod tests {
         let entry = |kind, body: &str| ThreadEntry {
             kind,
             from: "human".to_string(),
+            from_project: None,
             body: body.to_string(),
             at: Utc::now(),
             for_human: false,

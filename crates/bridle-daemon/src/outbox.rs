@@ -14,6 +14,7 @@ use futures::future::BoxFuture;
 use tokio::time::Instant;
 
 use bridle_api::Client;
+use bridle_api::address;
 use bridle_api::client::ClientError;
 use bridle_api::discovery;
 use bridle_api::machines::MachineMap;
@@ -424,10 +425,13 @@ impl Outbox {
             (self.notify)(
                 "external:aide".to_string(),
                 format!(
-                    "For the human: {}'s message to {} on '{}' has been undelivered for over {}                      min: {why}. It is still being retried (outbox {}).",
-                    row.from,
-                    row.to,
-                    row.project,
+                    "For the human: {}'s message to {} has been undelivered for over {} \
+                     min: {why}. It is still being retried (outbox {}).",
+                    address::display(
+                        &row.from,
+                        row.from_project.as_deref().or(Some(&self.project)),
+                    ),
+                    address::display(&row.to, Some(&row.project)),
                     self.report_after.as_secs() / 60,
                     row.id
                 ),
@@ -499,10 +503,9 @@ impl Outbox {
             self.tell_sender(
                 &row,
                 format!(
-                    "Your message to {} on '{}' has been queued for {} min and is not delivered \
+                    "Your message to {} has been queued for {} min and is not delivered \
                      yet: {why}. It is still being retried (outbox {}).",
-                    row.to,
-                    row.project,
+                    address::display(&row.to, Some(&row.project)),
                     self.stuck_after.as_secs() / 60,
                     row.id
                 ),

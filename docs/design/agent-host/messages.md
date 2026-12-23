@@ -123,21 +123,33 @@ The aide, advisors and the orchestrator hear mail only while a `bridle agent wak
 session that ends a turn without one goes deaf (br-sz22).
 
 - **The send says so.** `bridle send` to one of them with no waiter open prints `no waiter open for
-  X: not read yet`. It works across daemons: the daemon that holds the message answers the forward
+  name@project: not read yet`. It works across daemons: the daemon that holds the message answers the forward
   with `no_waiter`, and the sender's daemon waits up to 3 s for that first try.
 - **The stall watch** (br-446k, [[orchestrator-supervision]] section 5) tells the sender of mail
   that stays unread, from `system`, and why. A sender gets **one note per stall**, however many
-  messages they sent, naming the oldest (the outbox `o-NNNN` for a forwarded one) and how many
-  more. It is sent by the daemon holding the message:
+  messages they sent, naming the oldest (the outbox `o-NNNN` for a forwarded one, `m-NNNN@project`
+  for one posted straight from another project) and how many more. It is sent by the daemon holding
+  the message, **to the sender on the sender's project** (br-xgrr):
   - recipient stuck: once the message is 5 minutes old and the human has been told, with the reason
     and when they were told (a `human` sender gets no note: they have the alert);
-  - no session of it listening there (not running, or not registered on that daemon): at 5 minutes;
+  - no session of it listening there (not running, or not registered on that daemon): at 5 minutes,
+    `no advisor/finale is listening on track-web; ...`, naming the other projects it has written
+    from, else `send to advisor/finale@<project>, or tell the human if you can't`;
   - recipient working, idle or in an unknown state: at 15 minutes, saying so;
   - a waiter stopped with `--stop`, or a held orchestrator: nothing.
   Mail to a running spawned agent is covered the same way. Mail from `system`, and mail older than
-  15 minutes when the watch first ran, is not. A named advisor sends as `external:advisor`, so its
-  note goes to the shared inbox.
+  15 minutes when the watch first ran, is not. A named advisor's note goes to its own
+  `advisor/<name>` inbox.
 - **The recipient is reminded** by the `bridle hook waiter-check` Stop hook ([[docs/design/cli|cli.md]]).
+
+## Ticket notices across projects
+
+br-xgrr, [[docs/design/agent-addressing]] "Receipts and notices". An aide or advisor that acts on a
+ticket with its token here but listens on another project (`x-bridle-project`) is recorded as a
+watcher `remote:<who>@<project>` when this daemon can forward there, so its ticket updates are
+queued for that project. Other watchers on this daemon are sent their update through the same
+forwarding as a send (a visitor's home, the orchestrator's waiter). Question and answer pointers
+follow the same rule. Notices name the actor as `name@project`.
 
 ## System notices
 

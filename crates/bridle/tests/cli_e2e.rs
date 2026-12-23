@@ -2446,7 +2446,7 @@ fn a_missing_waiter_shows_in_the_send_and_in_the_stop_hook() {
 
     let (ok, out, err) = run_cli(&repo, &home, &["send", "external:advisor", "hi"]);
     assert!(ok, "send failed: {err}");
-    assert!(out.contains("no waiter open for external:advisor"), "{out}");
+    assert!(out.contains("no waiter open for advisor@"), "{out}");
 
     let as_session = |args: &[&str]| {
         let mut cmd = Command::new(bridle_bin());

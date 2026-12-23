@@ -2877,6 +2877,7 @@ mod relayed_comment_tests {
         ThreadEntry {
             kind: ThreadEntryKind::Note,
             from: from.to_string(),
+            from_project: None,
             body: "x".to_string(),
             at: chrono::Utc::now(),
             for_human,

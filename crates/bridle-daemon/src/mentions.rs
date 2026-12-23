@@ -110,7 +110,8 @@ pub async fn send(
     already: &[ToTarget],
 ) -> (Vec<ToTarget>, Vec<String>) {
     let link = link.map(|l| format!(" {l}")).unwrap_or_default();
-    let line = format!("{here}{link}: {actor} mentioned you: {}", excerpt(body));
+    let by = crate::sender::address(actor);
+    let line = format!("{here}{link}: {by} mentioned you: {}", excerpt(body));
     let mut told: Vec<ToTarget> = Vec::new();
     let mut unknown: Vec<String> = Vec::new();
     // `ui:orchestrator` and `ui:external:orchestrator` are one recipient.

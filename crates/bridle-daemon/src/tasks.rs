@@ -583,6 +583,7 @@ impl TicketManager {
         let now = Utc::now();
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(by),
             from: by.clone(),
             body: format!("{HOT_FIX_PREFIX}{by}: {}", reason.trim()),
             at: now,
@@ -676,7 +677,7 @@ impl TicketManager {
             watchers: if created_by == UNKNOWN_CREATOR {
                 Vec::new()
             } else {
-                vec![created_by.to_string()]
+                vec![crate::sender::watcher_id(created_by)]
             },
             claimed_by: None,
             claimed_at: None,
@@ -727,6 +728,7 @@ impl TicketManager {
         self.state.enqueue_task(&task)?;
         parent_task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(by),
             from: by.clone(),
             body: format!("split off {child}: {}", task.title),
             at: now,
@@ -757,6 +759,7 @@ impl TicketManager {
         task.priority_at = Some(task.updated_at);
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: format!("priority: {from} -> {priority}"),
             at: task.updated_at,
@@ -792,6 +795,7 @@ impl TicketManager {
         task.updated_at = Utc::now();
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: format!("kind: {from} -> {kind}"),
             at: task.updated_at,
@@ -815,6 +819,7 @@ impl TicketManager {
         task.priority_at = Some(Utc::now());
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: format!("created for the human, priority {priority}"),
             at: Utc::now(),
@@ -923,6 +928,7 @@ impl TicketManager {
         if actor == HUMAN && (title.is_some() || body.is_some()) {
             task.thread.push(ThreadEntry {
                 kind: ThreadEntryKind::Note,
+                from_project: crate::sender::foreign(actor),
                 from: actor.clone(),
                 body: "edited the title or body".to_string(),
                 at: Utc::now(),
@@ -966,6 +972,7 @@ impl TicketManager {
         self.transition(&mut task, TicketState::Open, actor).await?;
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: format!("{SETTLE_READY_PREFIX}{actor}"),
             at: task.updated_at,
@@ -992,6 +999,7 @@ impl TicketManager {
         }
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: reason.to_string(),
             at: Utc::now(),
@@ -1069,6 +1077,7 @@ impl TicketManager {
         clear_held(&mut task);
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: format!("dropped: {reason}"),
             at: task.updated_at,
@@ -1136,6 +1145,7 @@ impl TicketManager {
         task.branch = branch.map(str::to_string);
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: match (commit.is_empty(), branch) {
                 (true, _) => "done".to_string(),
@@ -1259,6 +1269,7 @@ impl TicketManager {
         task.held_at = Some(task.updated_at);
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: match until {
                 Some(u) => format!("held: {} (until {u})", reason.trim()),
@@ -1287,6 +1298,7 @@ impl TicketManager {
         clear_held(&mut task);
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: "unheld".to_string(),
             at: task.updated_at,
@@ -1341,6 +1353,7 @@ impl TicketManager {
         task.commit = Some(commit.to_string());
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: format!("built: {commit} (branch {branch})"),
             at: task.updated_at,
@@ -1379,6 +1392,7 @@ impl TicketManager {
         task.commit = None;
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(actor),
             from: actor.clone(),
             body: format!("sent back: {}", reason.trim()),
             at: task.updated_at,
@@ -1560,7 +1574,7 @@ impl TicketManager {
                 kind: MessageKind::Question,
                 body: body.to_string(),
                 reply_to: None,
-                from_project: None,
+                from_project: crate::sender::project(from),
                 when: When::Now,
                 // Delivery here means "durably attached to the task", which
                 // already happened synchronously (this message *is* the
@@ -1578,6 +1592,7 @@ impl TicketManager {
             .insert(id.to_string(), message.id.clone());
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Question,
+            from_project: crate::sender::foreign(from),
             from: from.clone(),
             body: body.to_string(),
             at: message.created_at,
@@ -1621,7 +1636,7 @@ impl TicketManager {
                 kind: MessageKind::Answer,
                 body: body.to_string(),
                 reply_to: Some(question_message_id),
-                from_project: None,
+                from_project: crate::sender::project(from),
                 when: When::Now,
                 state: MessageState::Delivered,
             })
@@ -1633,6 +1648,7 @@ impl TicketManager {
             .remove(id);
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Answer,
+            from_project: crate::sender::foreign(from),
             from: from.clone(),
             body: body.to_string(),
             at: message.created_at,
@@ -1687,13 +1703,14 @@ impl TicketManager {
                 kind: MessageKind::Note,
                 body: body.to_string(),
                 reply_to: None,
-                from_project: None,
+                from_project: crate::sender::project(from),
                 when: When::Now,
                 state: MessageState::Delivered,
             })
             .await?;
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(from),
             from: from.clone(),
             body: body.to_string(),
             at: message.created_at,
@@ -1718,11 +1735,13 @@ impl TicketManager {
         let mut task = self
             .get_task(id)
             .ok_or_else(|| TicketError::NotFound(format!("no such task: {id}")))?;
+        let listed = crate::sender::watcher_id(who);
         let changed = if watch {
-            add_watcher(&mut task.watchers, who)
+            add_watcher(&mut task.watchers, &listed)
         } else {
             let before = task.watchers.len();
-            task.watchers.retain(|w| w != who);
+            // The plain form too: recorded before the project was (br-xgrr).
+            task.watchers.retain(|w| *w != listed && w != who);
             task.watchers.len() != before
         };
         if !changed {
@@ -1731,6 +1750,7 @@ impl TicketManager {
         let now = Utc::now();
         task.thread.push(ThreadEntry {
             kind: ThreadEntryKind::Note,
+            from_project: crate::sender::foreign(who),
             from: who.clone(),
             body: format!(
                 "{} the task",
@@ -1759,7 +1779,8 @@ impl TicketManager {
         let mut task = self
             .get_task(id)
             .ok_or_else(|| TicketError::NotFound(format!("no such task: {id}")))?;
-        task.watchers.retain(|w| w != old);
+        let listed = crate::sender::watcher_id(old);
+        task.watchers.retain(|w| w != old && *w != listed);
         add_watcher(&mut task.watchers, new);
         self.state.enqueue_task(&task)?;
         Ok(self.put(task))
@@ -1844,7 +1865,7 @@ impl TicketManager {
         task.updated_at = now;
         task.claimed_by = Some(by.clone());
         task.claimed_at = Some(now);
-        add_watcher(&mut task.watchers, by);
+        add_watcher(&mut task.watchers, &crate::sender::watcher_id(by));
         self.state.enqueue_task(&task)?;
         Ok(self.put(task))
     }

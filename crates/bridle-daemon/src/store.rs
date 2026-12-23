@@ -636,6 +636,18 @@ impl Store {
             .await
     }
 
+    /// Every project `id`, on any machine, is known to have written from.
+    pub async fn projects_of_sender(&self, id: &str) -> Result<Vec<String>, StoreError> {
+        let id = id.to_string();
+        self.with_conn(move |c| {
+            let mut projects = sync::forwarded_projects_of(c, &id, true)?;
+            projects.extend(sync::forwarded_projects_of(c, &id, false)?);
+            projects.extend(sync::stated_projects_of(c, &id)?);
+            Ok(projects)
+        })
+        .await
+    }
+
     /// Whether any message here is from or to the principal `id`.
     pub async fn has_mail(&self, id: &str) -> Result<bool, StoreError> {
         let id = id.to_string();
@@ -2743,6 +2755,19 @@ mod sync {
              WHERE {matches}"
         ))?;
         let rows = stmt.query_map(params![label], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    pub(super) fn stated_projects_of(
+        conn: &Connection,
+        id: &str,
+    ) -> Result<Vec<String>, StoreError> {
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT from_project FROM messages
+             WHERE from_project IS NOT NULL
+               AND (from_principal = ?1 OR substr(from_principal, 1, length(?1) + 1) = ?1 || '@')",
+        )?;
+        let rows = stmt.query_map(params![id], |r| r.get::<_, String>(0))?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 

@@ -8,8 +8,9 @@ use std::time::Duration;
 use bridle_api::Client;
 use bridle_api::discovery::store_credential;
 use bridle_api::types::{
-    Message, MessageKind, MessageQuery, OutboxSendRequest, PeerTokenCreateRequest,
-    PrincipalWakeQuery, SendRequest, StopWakeRequest, WakeStatusQuery, When,
+    Message, MessageKind, MessageQuery, NewTicketRequest, OutboxSendRequest,
+    PeerTokenCreateRequest, PrincipalWakeQuery, SendRequest, StopWakeRequest, TicketKind,
+    TokenCreateRequest, WakeStatusQuery, When,
 };
 use bridle_daemon::Overrides;
 use support::{TestDaemon, machine_home_dir, start_daemon_named, wait_for};
@@ -97,7 +98,7 @@ async fn the_send_says_so_and_the_sender_is_told_once_of_the_unread_one_only() {
 
     let read = send(&sender, "external:aide", "read me").await;
     let note = read.recipient_note.expect("no waiter note");
-    assert!(note.contains("no waiter open for external:aide"), "{note}");
+    assert!(note.contains("no waiter open for aide@alpha"), "{note}");
     aide.list_messages(&MessageQuery {
         to: Some("me".to_string()),
         mark_read: true,
@@ -248,4 +249,124 @@ async fn a_send_to_another_daemon_hears_of_the_missing_waiter_there() {
     })
     .await;
     assert!(got[0].contains(&queued.id), "{got:?}");
+}
+
+/// Two daemons, `alpha` on m1 and `beta` on m2, each able to forward to the other.
+async fn two_daemons() -> (TestDaemon, TestDaemon, tempfile::TempDir, tempfile::TempDir) {
+    let (a, tmp_a) = start_daemon_named(Some("alpha"), None, Some(NO_MANAGER)).await;
+    let (b, tmp_b) = start_daemon_named(Some("beta"), Some(overrides()), Some(NO_MANAGER)).await;
+    for (from_tmp, to, me, other) in [(&tmp_a, &b, "m1", "m2"), (&tmp_b, &a, "m2", "m1")] {
+        let project = &to.running.info.project;
+        let token = to
+            .client
+            .create_peer_token(&PeerTokenCreateRequest {
+                machine: me.to_string(),
+                replace: false,
+            })
+            .await
+            .expect("peer token")
+            .token;
+        let home = machine_home_dir(from_tmp.path());
+        std::fs::create_dir_all(&home).expect("home");
+        let port = to.running.url.rsplit(':').next().expect("port");
+        std::fs::write(
+            home.join("config.toml"),
+            format!(
+                "[machine]\nname = \"{me}\"\n[machines]\nm1 = \"127.0.0.1\"\nm2 = \"127.0.0.1\"\n\
+                 [projects]\n{project} = {{ machine = \"{other}\", port = {port} }}\n"
+            ),
+        )
+        .expect("config");
+        store_credential(&home.join("credentials.toml"), "peer", project, &token)
+            .expect("credentials");
+    }
+    (a, b, tmp_a, tmp_b)
+}
+
+/// br-xgrr: a session of alpha working on beta's daemon is recorded as a watcher on alpha, told
+/// there, and so is the unread note about its mail; nothing says it isn't listening.
+#[tokio::test]
+async fn a_watcher_and_sender_from_another_project_are_told_there() {
+    let (a, b, _tmp_a, _tmp_b) = two_daemons().await;
+    a.external_client("advisor").await;
+    b.external_client("aide").await;
+    let token = b
+        .client
+        .create_token(&TokenCreateRequest {
+            name: "advisor".to_string(),
+            machine: None,
+            home: None,
+        })
+        .await
+        .expect("token")
+        .token;
+    // What the advisor `finale`, launched in alpha, sends to beta's daemon.
+    let post = |path: String, body: serde_json::Value| {
+        let request = reqwest::Client::new()
+            .post(format!("{}{path}", b.running.url))
+            .bearer_auth(&token)
+            .header(bridle_api::client::PROJECT_HEADER, "alpha")
+            .header(bridle_api::client::ADVISOR_HEADER, "finale")
+            .json(&body);
+        async move {
+            let response = request.send().await.expect("request");
+            assert!(response.status().is_success(), "{}", response.status());
+        }
+    };
+    let task = b
+        .client
+        .new_task(&NewTicketRequest {
+            watcher: None,
+            ticket: None,
+            parent: None,
+            for_human: false,
+            priority: None,
+            components: Vec::new(),
+            title: "watched from alpha".to_string(),
+            kind: TicketKind::Feature,
+            body: "b".to_string(),
+            size: None,
+        })
+        .await
+        .expect("task");
+
+    post(
+        format!("/v1/tickets/{}/watch", task.id),
+        serde_json::json!({}),
+    )
+    .await;
+    let watched = b.client.get_task(&task.id).await.expect("task");
+    let listed = "remote:external:advisor/finale@alpha".to_string();
+    assert!(watched.watchers.contains(&listed), "{watched:?}");
+    let entry = watched.thread.last().expect("entry");
+    assert_eq!(entry.from_project.as_deref(), Some("alpha"));
+
+    b.client.note_task(&task.id, "news").await.expect("note");
+    let got = wait_for("the update on alpha", || async {
+        let got = a
+            .client
+            .list_messages(&MessageQuery {
+                to: Some("external:advisor/finale".to_string()),
+                ..Default::default()
+            })
+            .await
+            .expect("messages");
+        (!got.is_empty()).then_some(got)
+    })
+    .await;
+    assert!(got[0].body.contains("news"), "{got:?}");
+
+    // Its mail to beta's aide, which has no waiter: the note goes to alpha, not beta.
+    post(
+        "/v1/messages".to_string(),
+        serde_json::json!({"to": "external:aide", "body": "hi", "kind": "note", "when": "now"}),
+    )
+    .await;
+    let note = wait_for("the unread note on alpha", || async {
+        notes(&a, "external:advisor/finale").await.pop()
+    })
+    .await;
+    assert!(note.contains("no aide is listening on beta"), "{note}");
+    assert!(note.contains("@beta unread"), "{note}");
+    assert!(notes(&b, "external:advisor/finale").await.is_empty());
 }

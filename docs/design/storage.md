@@ -350,6 +350,9 @@ events/2026-09.jsonl      append-only transitions, for history and rebuild
 - **A task's `size`** (`S`, `M` or `L`) lives only in the frontmatter, as an optional
   `size = "S"` line: omitted when unset, and a file written before the field existed
   loads with none. Like `components`, a rebuild round-trips it.
+- **The author's project** (br-xgrr): a thread entry written by someone listening on another project
+  has a `project=<name>` part in its header, before `for-human`; none means this project or unknown.
+  A watcher on another project is `remote:<principal>@<project>`.
 - **A task's `watchers`** (principals following it) are a `watchers = [...]` frontmatter line, in
   the task file only (no SQLite column), written even when empty. A file without the line predates
   watchers: `TicketManager::open` gives it the creator (unless `unknown`) and the current claimer, and

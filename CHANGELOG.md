@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Ticket updates reach an aide or advisor on the project it listens on; the unread note goes to the sender's own project and no longer says a session is not listening when it may be elsewhere; send output and notices print `name@project`; ticket thread entries and watchers record the sender's project (br-xgrr)
 - Delivered messages (delivery, `agent wake`, `inbox`, `message show`/`list`) name the sender as `name@project` and give a reply command that works from any checkout, `bridle send --reply-to m-0042@<project>`; every message records its sender's project and `--reply-to` routes by it (br-rvqg)
 - One address form, `<name>@<project>` (e.g. `advisor/finale@notes`), in `send`, `agent status`, `message list --for`, `ticket ask --to` and `--watcher`; `--project` still works and means the same. A plain send no longer goes to whichever project last wrote under an old `name@machine` label: that form is delivered only when it means one session, else refused with the choices. Unknown addresses are refused with the form that works (br-yrd3).
 

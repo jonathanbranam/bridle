@@ -536,7 +536,8 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
         if cli.json {
             render::print_json(&queued)?;
         } else {
-            let place = format!("{} for {} -> {}", queued.id, queued.project, queued.to);
+            let at = |to: &str| bridle_api::address::display(to, Some(&queued.project));
+            let place = format!("{} -> {}", queued.id, at(&queued.to));
             match (queued.state.as_str(), queued.last_error.as_deref()) {
                 ("delivered", _) => println!("delivered {place}"),
                 ("failed", _) => {}
@@ -544,7 +545,7 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
                 _ => println!("queued {place}"),
             }
             for to in &queued.no_waiter {
-                println!("no waiter open for {to}: not read yet");
+                println!("no waiter open for {}: not read yet", at(to));
             }
         }
         // Refused for good: say so with a failing exit, so the sender cannot miss it.
@@ -598,7 +599,8 @@ pub(super) async fn send(cli: &Cli, args: &SendArgs) -> Result<(), CliError> {
         render::print_json(&msgs)?;
     } else {
         for msg in &msgs {
-            println!("sent {} -> {}", msg.id, msg.to);
+            let to = msg.to_address.as_deref().unwrap_or(&msg.to);
+            println!("sent {} -> {to}", msg.id);
             if let Some(note) = &msg.recipient_note {
                 println!("{note}");
             }
