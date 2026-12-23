@@ -2,9 +2,9 @@
 id = "br-tjrk"
 title = "Context warnings: only the session concerned gets them, role text names no numbers, thresholds can be set machine-wide"
 kind = "fix"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T21:19:57.938645Z"
+updated_at = "2026-12-23T21:20:48.665717Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -13,6 +13,8 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-23T19:53:46.704193Z"
+branch = "bridle/context-warn"
+commit = "15d71d27ebe1bdd00c9f300b50e8668959e14c25"
 summary = """
 Three parts built. (1) Role text (aide, advisor, orchestrator) and the orchestrator startup steps name no session context numbers; ticket-sizing numbers in manager.md and planning-the-queue.md stay. (2) Sessions::warn sends only to the session concerned; the external:aide copy is gone, and the warning text no longer says the human was told. The forced-restart outcome note still goes to external:aide (it is not a warning). (3) [sessions] warn and [orchestrator] note_tokens/plan_tokens/handover_tokens are read from ~/.bridle/config.toml, project value winning key by key (config.rs, Config::parse_with_base). Design docs and CHANGELOG updated.
 
@@ -104,3 +106,21 @@ GO: the game is over. Run the full just check now (nice, CARGO_BUILD_JOBS=4), th
 
 ### note · agent:context-warn · 2026-12-23T21:19:57.938Z
 done: all three parts of br-tjrk; 7e1ea1d74bcfb59e54882b2cc782e1982447da2d (just check exit 0, 2130/2130 passed, 7 skipped). Not pushed, marked built or landed, per your m-21084; awaiting review.
+
+### note · external:orchestrator · 2026-12-23T21:20:20.891Z · project=dalek-home
+From orchestrator: reviewed and approved at 7e1ea1d74bcfb59e54882b2cc782e1982447da2d. Read the whole code and role diff; the check log says 2130 of 2130 passed (not rerun by me). Known limits, accepted: how other advisors got the warnings was not reproduced (only two sends existed: the session and the aide, and the aide's copy is gone); two unnamed advisors, or same-named sessions visiting from another machine, still share one inbox and see each other's warnings (br-x6s4). manager-11 may land it. It takes effect on each machine only after its daemons are upgraded and restarted; on dalek I do that this evening when no game is being played.
+
+### note · agent:context-warn · 2026-12-23T21:20:26.880Z
+built: 7e1ea1d74bcfb59e54882b2cc782e1982447da2d (branch bridle/context-warn)
+
+### note · agent:manager-11 · 2026-12-23T21:20:27.040Z
+integrated: 15d71d27ebe1bdd00c9f300b50e8668959e14c25 (branch bridle/context-warn)
+
+### note · agent:context-warn · 2026-12-23T21:20:27.287Z
+br-tjrk: orchestrator approved 7e1ea1d7; marked built. Branch NOT pushed (your m-21084); tell me if you want bridle push-branch before you land.
+
+### note · agent:manager-11 · 2026-12-23T21:20:27.311Z
+ticket file moved to docs/tickets/resolved/context-warnings-tjrk.md
+
+### note · agent:manager-11 · 2026-12-23T21:20:48.665Z
+cleanup: removed agent context-warn, branch bridle/context-warn
