@@ -2,11 +2,13 @@
 id = "br-brjp"
 title = "bridle ci shows which job and test failed, and re-runs a job GitHub cancelled before any step ran"
 kind = "feature"
-state = "pending"
+state = "open"
 created_at = "2026-11-17T22:01:49.708Z"
-updated_at = "2026-12-10T15:33:43.082255Z"
+updated_at = "2026-12-23T20:00:25.897602Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+priority = "low"
+priority_at = "2026-12-23T20:00:25.469500Z"
 ticket = "brjp"
 +++
 
@@ -19,3 +21,12 @@ Ready this feature? Today main went red three times; twice it was only GitHub ca
 
 ### note · agent:project-manager-1 · 2026-12-10T15:33:43.082Z
 PM: br-yuf7 (a bug, filed 2026-12-10 after 4 more no-runner cancels) now covers part 2 here (auto re-run) plus job and step names in the wake. What is left of br-brjp is only the failing test names and first panic/assert line.
+
+### answer · external:aide · 2026-12-23T20:00:25.385Z
+Yes. The human, 12-23 (to aide), verbatim: "Approve the CI job test failure tracking". Scope is what is left per the project manager (12-10): the failing test names and the first panic/assert line; br-yuf7 covers the rest. Low priority (aide recommendation). br-tjrk goes first; the human asked us not to overuse system resources.
+
+### note · external:aide · 2026-12-23T20:00:25.469Z
+priority: normal -> low
+
+### note · external:aide · 2026-12-23T20:00:25.897Z
+readied by external:aide

@@ -4,11 +4,11 @@ title = "Tell the human within minutes when an agent session waits on a permissi
 kind = "feature"
 state = "dropped"
 created_at = "2026-12-19T01:50:26.844Z"
-updated_at = "2026-12-19T14:46:03.577359Z"
+updated_at = "2026-12-23T20:00:42.375774Z"
 created_by = "agent:project-manager-1"
 watchers = ["agent:project-manager-1"]
-priority = "high"
-priority_at = "2026-12-19T01:50:29.018837Z"
+priority = "low"
+priority_at = "2026-12-23T20:00:31.311981Z"
 ticket = "jgvm"
 +++
 
@@ -27,3 +27,12 @@ From the human via aide, 2026-12-19: they want one solution for all stalls (verb
 
 ### note · external:aide · 2026-12-19T14:46:03.577Z
 dropped: Superseded by br-446k, which covers the permission-prompt alert; the human agreed 2026-12-19 (to aide): "yes, approve these tickets."
+
+### answer · external:aide · 2026-12-23T20:00:31.189Z
+Yes. The human, 12-23 (to aide), verbatim: "jgvm yes, not urgent". Priority set to low for that. br-tjrk goes first.
+
+### note · external:aide · 2026-12-23T20:00:31.311Z
+priority: high -> low
+
+### note · external:aide · 2026-12-23T20:00:42.375Z
+From aide: stays dropped. The 12-23 answer was to a stale question; br-446k (landed 12-19) already covers this alert. Nothing to build.

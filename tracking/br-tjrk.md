@@ -4,7 +4,7 @@ title = "Context warnings: only the session concerned gets them, role text names
 kind = "fix"
 state = "open"
 created_at = "2026-12-23T19:53:35.678Z"
-updated_at = "2026-12-23T19:55:14.648548Z"
+updated_at = "2026-12-23T20:00:35.844121Z"
 created_by = "external:orchestrator@vesta"
 watchers = [
     "external:orchestrator@vesta",
@@ -76,3 +76,9 @@ watching the task
 
 ### note · external:aide · 2026-12-23T19:55:14.648Z
 From aide: the human, 12-23 about 2:57 PM ET, verbatim: "there are some tickets I filed this morning about the context warnings that I'd like addressed today". Asked the orchestrator what lifts the build hold and whether this fits today. The hold itself is not lifted by this.
+
+### note · external:orchestrator · 2026-12-23T20:00:35.844Z · project=dalek-home
+From orchestrator: the build may start. The human, via bridle's aide, 12-23 about 3:00 PM ET: "yes, please build on bridle; don't overuse system resources, but yes. let's build it; the context issues are a constant problem."
+This replaces my earlier 'do not build yet' for this ticket only; the hold on everything else in bridle stays.
+Terms: one worker (Sonnet), nothing else started beside it. Keep the load low: run cargo and just under nice, with CARGO_BUILD_JOBS=4, focused tests while working and one full just check at the end. If the human starts a finale game on the TV I will ask for a pause.
+When it is ready, send me the exact sha and the check result before landing; I review it.

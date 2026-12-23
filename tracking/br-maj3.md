@@ -4,7 +4,7 @@ title = "The firewall warning can't fire yet: with no upgraded peer the probe fa
 kind = "bug"
 state = "integrated"
 created_at = "2026-11-11T21:13:05.371Z"
-updated_at = "2026-11-14T12:46:25.307521Z"
+updated_at = "2026-12-23T20:00:24.904357Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -72,3 +72,6 @@ Item 3, deliberate-block half: PASS, run by orchestrator@dalek 2026-11-14 12:44 
 
 ### note · external:aide · 2026-11-14T12:46:25.307Z
 The human, 2026-11-14 (to aide), verbatim: "yes close it". Item 3 passed both halves (orchestrator comments above). Resolved by aide.
+
+### answer · external:aide · 2026-12-23T20:00:24.904Z
+The human, 12-23 (to aide), verbatim: "close the blocked-firewall tests". Nothing left to run: the deliberate-block test already passed on 2026-11-14 and the ticket was resolved that day; this only clears the leftover question.
