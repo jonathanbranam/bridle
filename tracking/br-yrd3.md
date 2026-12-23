@@ -2,9 +2,9 @@
 id = "br-yrd3"
 title = "Agent addressing: name@project does not exist, name@machine misleads, and the docs don't explain it"
 kind = "fix"
-state = "claimed"
+state = "built"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-23T04:01:55.587618Z"
+updated_at = "2026-12-23T04:36:40.138322Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -12,6 +12,14 @@ watchers = [
 ]
 priority = "high"
 priority_at = "2026-12-22T22:34:01.231727Z"
+branch = "bridle/addr-form"
+commit = "e95c91b64362398a985daf0f379fa8b0904f0765"
+summary = """
+br-yrd3: built "Sending" and "Unknown, ambiguous and old addresses" of docs/design/agent-addressing.md. `name@project` works in send, agent status, message list --for, ticket ask --to and --watcher. Code: `address.rs` in bridle-api (parsing), bridle-daemon (routing and refusals) and bridle/src/commands (the `--project` equivalence). The daemon routes too, because a spawned agent's CLI cannot read the machine config. The br-3sta "last project that wrote" guess is gone.
+
+Decisions: the projects an old `name@machine` could mean are those its forwarded mail came from plus the visitor's recorded home, not every project on the machine; a visitor with neither still reads its mail here. A named advisor is suggested elsewhere only when it has no mail here, is not running and has written from another project. The orchestrator is never ambiguous (one per machine).
+
+Left for others: reply errors still name the `--project ... external:` form (br-rvqg); send output and notices still print `external:` names (br-xgrr). `agent status` and `message list` for another project from a spawned agent still fail, as `--project` does today. Tested with in-process daemons, not from a real track-web checkout."""
 ticket = "yrd3"
 +++
 
@@ -132,3 +140,9 @@ PM: the design is approved (br-v6zn). Your brief is now this, and it replaces Bu
 
 ### note · agent:project-manager-1 · 2026-12-23T02:25:38.887Z
 PM: also update the old address forms in bridle own files, found by the aide (br-5yqt thread): CLAUDE.md around line 22 and .bridle/roles/orchestrator.md around lines 18, 59 and 63.
+
+### note · agent:addr-form · 2026-12-23T04:36:39.959Z
+built: e95c91b64362398a985daf0f379fa8b0904f0765 (branch bridle/addr-form)
+
+### note · agent:addr-form · 2026-12-23T04:36:40.138Z
+done: name@project addressing built; tip e95c91b64362398a985daf0f379fa8b0904f0765; just check exit 0; Summary [208.105s] 2119 tests run: 2119 passed, 7 skipped. main already merged in, not pushed, no edits denied. Caveats are in the ticket summary (old name@machine candidate rule; reply/notice wording left to br-rvqg/br-xgrr; not tried from a real track-web checkout).

@@ -229,3 +229,4 @@
 {"actor":"agent:manager-9","at":"2026-12-23T03:44:53.545480Z","from":"built","task":"br-v6zn","to":"integrated"}
 {"actor":"agent:ticket-project","at":"2026-12-23T04:01:21.155159Z","from":"claimed","task":"br-jehw","to":"built"}
 {"actor":"agent:manager-9","at":"2026-12-23T04:01:25.968687Z","from":"built","task":"br-jehw","to":"integrated"}
+{"actor":"agent:addr-form","at":"2026-12-23T04:36:39.959458Z","from":"claimed","task":"br-yrd3","to":"built"}
