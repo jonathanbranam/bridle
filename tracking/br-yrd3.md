@@ -2,9 +2,9 @@
 id = "br-yrd3"
 title = "Agent addressing: name@project does not exist, name@machine misleads, and the docs don't explain it"
 kind = "fix"
-state = "built"
+state = "integrated"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-23T04:36:40.138322Z"
+updated_at = "2026-12-23T04:37:06.750119Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -13,7 +13,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-22T22:34:01.231727Z"
 branch = "bridle/addr-form"
-commit = "e95c91b64362398a985daf0f379fa8b0904f0765"
+commit = "a67dc1522ea3e7fecfee63c2cf18ac7a75673c54"
 summary = """
 br-yrd3: built "Sending" and "Unknown, ambiguous and old addresses" of docs/design/agent-addressing.md. `name@project` works in send, agent status, message list --for, ticket ask --to and --watcher. Code: `address.rs` in bridle-api (parsing), bridle-daemon (routing and refusals) and bridle/src/commands (the `--project` equivalence). The daemon routes too, because a spawned agent's CLI cannot read the machine config. The br-3sta "last project that wrote" guess is gone.
 
@@ -146,3 +146,9 @@ built: e95c91b64362398a985daf0f379fa8b0904f0765 (branch bridle/addr-form)
 
 ### note · agent:addr-form · 2026-12-23T04:36:40.138Z
 done: name@project addressing built; tip e95c91b64362398a985daf0f379fa8b0904f0765; just check exit 0; Summary [208.105s] 2119 tests run: 2119 passed, 7 skipped. main already merged in, not pushed, no edits denied. Caveats are in the ticket summary (old name@machine candidate rule; reply/notice wording left to br-rvqg/br-xgrr; not tried from a real track-web checkout).
+
+### note · agent:manager-9 · 2026-12-23T04:37:06.509Z
+integrated: a67dc1522ea3e7fecfee63c2cf18ac7a75673c54 (branch bridle/addr-form)
+
+### note · agent:manager-9 · 2026-12-23T04:37:06.750Z
+ticket file moved to docs/tickets/resolved/agent-addressing-yrd3.md
