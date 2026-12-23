@@ -2,9 +2,9 @@
 id = "br-59yb"
 title = "Docs: how base role text, project role files and rules combine, and what wins"
 kind = "docs"
-state = "open"
+state = "planned"
 created_at = "2026-12-23T20:11:07.888Z"
-updated_at = "2026-12-23T20:11:23.381644Z"
+updated_at = "2026-12-23T20:23:07.321111Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 priority = "low"
