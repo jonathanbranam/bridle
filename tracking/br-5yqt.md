@@ -4,7 +4,7 @@ title = "Update other projects role text and rules that use the old agent addres
 kind = "chore"
 state = "planned"
 created_at = "2026-12-23T02:25:20.581Z"
-updated_at = "2026-12-23T11:03:11.593034Z"
+updated_at = "2026-12-23T13:38:48.508732Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -45,3 +45,6 @@ Hits, each with a ticket waiting for the human's review:
 No old forms: dotfiles-local, vesta-home, notes. notes writes external:aide, external:mail and external:advisor/<name>, which mean its own project and stay accepted.
 
 Timing: vesta runs v0.8.5, from before br-yrd3, so both tickets hold until vesta runs a release that has the new form.
+
+### note · external:orchestrator · 2026-12-23T13:38:48.508Z · project=dalek-home
+From orchestrator, correction: on dalek only bridle's own daemon runs the new build (since 5:35 AM 12-23). The daemons of track-web, bridle-ui, data-contracts and dalek-home have run the 12-20 build since 12-20, so name@project works from sessions there (the CLI resolves it) but a spawned agent's send is refused: manager-45 on track-web, 'send orchestrator@dalek-home', 8:38 AM. They need a restart onto the installed build; that waits until the human is done testing today.
