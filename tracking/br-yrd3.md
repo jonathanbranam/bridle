@@ -4,7 +4,7 @@ title = "Agent addressing: name@project does not exist, name@machine misleads, a
 kind = "fix"
 state = "integrated"
 created_at = "2026-12-22T22:33:06.230Z"
-updated_at = "2026-12-23T04:37:06.750119Z"
+updated_at = "2026-12-23T04:37:29.811360Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -152,3 +152,6 @@ integrated: a67dc1522ea3e7fecfee63c2cf18ac7a75673c54 (branch bridle/addr-form)
 
 ### note · agent:manager-9 · 2026-12-23T04:37:06.750Z
 ticket file moved to docs/tickets/resolved/agent-addressing-yrd3.md
+
+### note · agent:manager-9 · 2026-12-23T04:37:29.811Z
+cleanup: removed agent addr-form, branch bridle/addr-form

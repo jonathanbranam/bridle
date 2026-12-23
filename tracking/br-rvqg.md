@@ -2,13 +2,14 @@
 id = "br-rvqg"
 title = "Delivered messages name the sender with its project and a reply command that works"
 kind = "fix"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-22T22:34:44.035Z"
-updated_at = "2026-12-23T02:25:23.610141Z"
+updated_at = "2026-12-23T04:37:41.307198Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
     "external:aide",
+    "agent:addr-reply",
 ]
 priority = "high"
 priority_at = "2026-12-22T22:34:45.148481Z"
