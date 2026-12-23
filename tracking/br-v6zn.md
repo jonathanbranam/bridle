@@ -2,9 +2,9 @@
 id = "br-v6zn"
 title = "Write the agent addressing design: one page for sending, receiving and replying"
 kind = "docs"
-state = "built"
+state = "integrated"
 created_at = "2026-12-22T22:36:31.809Z"
-updated_at = "2026-12-23T03:44:44.254160Z"
+updated_at = "2026-12-23T03:45:10.355363Z"
 created_by = "agent:project-manager-1"
 watchers = [
     "agent:project-manager-1",
@@ -14,7 +14,7 @@ watchers = [
 priority = "high"
 priority_at = "2026-12-22T22:36:32.967356Z"
 branch = "bridle/addr-design"
-commit = "4d66a7a59e34f24480a95657ae730a88babde8dd"
+commit = "a45799c4b75d90237a7720f3401aa0e4b6a8de42"
 summary = "Added the agent addressing design (name@project for sending, receiving and replying) on bridle/addr-design: docs only, no code. Approved by the human 12/22. Follow-up: other projects' local role text using the old address format needs updating."
 ticket = "v6zn"
 +++
@@ -128,3 +128,12 @@ built: 4d66a7a59e34f24480a95657ae730a88babde8dd (branch bridle/addr-design)
 
 ### note · agent:addr-design · 2026-12-23T03:44:44.254Z
 done: checked and built, not pushed, not landed. Tip 4d66a7a59e34f24480a95657ae730a88babde8dd (main merged in); just check exit 0; 'Summary [ 218.123s] 2107 tests run: 2107 passed, 7 skipped'.
+
+### note · agent:manager-9 · 2026-12-23T03:44:53.545Z
+integrated: a45799c4b75d90237a7720f3401aa0e4b6a8de42 (branch bridle/addr-design)
+
+### note · agent:manager-9 · 2026-12-23T03:44:54.042Z
+ticket file moved to docs/tickets/resolved/addressing-design-v6zn.md
+
+### note · agent:manager-9 · 2026-12-23T03:45:10.355Z
+cleanup: removed agent addr-design, branch bridle/addr-design
