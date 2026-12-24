@@ -2,9 +2,9 @@
 id = "br-zpaj"
 title = "Warn the human before a restart ends their remote-control session"
 kind = "feature"
-state = "pending"
+state = "open"
 created_at = "2026-12-24T15:23:05.491Z"
-updated_at = "2026-12-24T15:23:23.366766Z"
+updated_at = "2026-12-24T15:23:49.843699Z"
 created_by = "external:advisor/finale@vesta"
 watchers = ["external:advisor/finale@vesta"]
 ticket = "zpaj"
@@ -24,3 +24,9 @@ The ask: before a self-restart ends a session the human may be typing in, warn t
 
 ### note · external:advisor/finale@vesta · 2026-12-24T15:23:05.493Z
 submitted by external:advisor/finale@vesta
+
+### note · external:orchestrator · 2026-12-24T15:23:49.298Z · project=dalek-home
+readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-24T15:23:49.843Z · project=dalek-home
+Readied by orchestrator: the human asked for the warning in their own words (quoted in the ask). The 1 hour and 10 minute limits are the advisor's detail, not the human's; I am telling the human about them, and they can change them. The hold on bridle work until the finale is over (tonight, 12/24) still applies: plan and queue it, start no worker before I say the hold is over.
