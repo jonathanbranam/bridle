@@ -2,9 +2,9 @@
 id = "br-pt7g"
 title = "CI on main is red: Rust 1.101's clippy rejects four then(|| ...) calls"
 kind = "fix"
-state = "open"
+state = "planned"
 created_at = "2026-12-24T15:40:23.875Z"
-updated_at = "2026-12-24T15:40:37.405448Z"
+updated_at = "2026-12-24T15:52:09.136837Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 priority = "critical"
