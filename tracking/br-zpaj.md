@@ -2,9 +2,9 @@
 id = "br-zpaj"
 title = "Warn the human before a restart ends their remote-control session"
 kind = "feature"
-state = "open"
+state = "planned"
 created_at = "2026-12-24T15:23:05.491Z"
-updated_at = "2026-12-24T15:23:49.843699Z"
+updated_at = "2026-12-24T15:35:09.022629Z"
 created_by = "external:advisor/finale@vesta"
 watchers = ["external:advisor/finale@vesta"]
 ticket = "zpaj"
