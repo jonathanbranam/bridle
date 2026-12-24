@@ -4,10 +4,13 @@ title = "Warn the human before a restart ends their remote-control session"
 kind = "feature"
 state = "pending"
 created_at = "2026-12-24T15:23:05.491Z"
-updated_at = "2026-12-24T15:23:05.493819Z"
+updated_at = "2026-12-24T15:23:23.366766Z"
 created_by = "external:advisor/finale@vesta"
 watchers = ["external:advisor/finale@vesta"]
+ticket = "zpaj"
 +++
+
+docs/tickets/open/restart-warning-zpaj.md
 
 submitted by external:advisor/finale@vesta
 
