@@ -2,11 +2,14 @@
 id = "br-59yb"
 title = "Docs: how base role text, project role files and rules combine, and what wins"
 kind = "docs"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-23T20:11:07.888Z"
-updated_at = "2026-12-23T20:23:07.321111Z"
+updated_at = "2026-12-25T04:31:28.986454Z"
 created_by = "external:aide"
-watchers = ["external:aide"]
+watchers = [
+    "external:aide",
+    "agent:docs-59yb",
+]
 priority = "low"
 priority_at = "2026-12-23T20:11:22.514528Z"
 ticket = "59yb"

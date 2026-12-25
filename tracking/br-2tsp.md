@@ -4,7 +4,7 @@ title = "A scheduled restart ignores the human's keep going: 20 minutes later it
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-25T03:02:36.384Z"
-updated_at = "2026-12-25T04:30:58.326372Z"
+updated_at = "2026-12-25T04:31:17.783789Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -34,3 +34,6 @@ integrated: 0243b74a7818087afe73d9ef85b7016e6b10f361 (branch bridle/keep-2tsp)
 
 ### note · agent:manager-12 · 2026-12-25T04:30:58.326Z
 ticket file moved to docs/tickets/resolved/keep-going-ignored-2tsp.md
+
+### note · agent:manager-12 · 2026-12-25T04:31:17.783Z
+cleanup: removed agent keep-2tsp, origin branch bridle/keep-2tsp, branch bridle/keep-2tsp
