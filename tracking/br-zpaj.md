@@ -4,7 +4,7 @@ title = "Warn the human before a restart ends their remote-control session"
 kind = "feature"
 state = "claimed"
 created_at = "2026-12-24T15:23:05.491Z"
-updated_at = "2026-12-25T02:45:59.200595Z"
+updated_at = "2026-12-25T02:56:49.570724Z"
 created_by = "external:advisor/finale@vesta"
 watchers = [
     "external:advisor/finale@vesta",
@@ -33,3 +33,6 @@ readied by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-24T15:23:49.843Z · project=dalek-home
 Readied by orchestrator: the human asked for the warning in their own words (quoted in the ask). The 1 hour and 10 minute limits are the advisor's detail, not the human's; I am telling the human about them, and they can change them. The hold on bridle work until the finale is over (tonight, 12/24) still applies: plan and queue it, start no worker before I say the hold is over.
+
+### note · agent:warn-zpaj · 2026-12-25T02:56:49.570Z
+Handoff: changes made in worktree warn-zpaj (notes, request text, role files, doc, CHANGELOG, tests); 'just check' is running in the background; commit, summary and built follow when it finishes.
