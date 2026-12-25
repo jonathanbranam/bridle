@@ -4533,7 +4533,7 @@ mod sync {
                 cache_write: row.get::<_, i64>(5)? as u64,
             };
             let denom = tokens.input + tokens.cache_read + tokens.cache_write;
-            let cache_hit_ratio = (denom > 0).then(|| tokens.cache_read as f64 / denom as f64);
+            let cache_hit_ratio = (denom > 0).then_some(tokens.cache_read as f64 / denom as f64);
             let key: String = row.get(0)?;
             let stats = time_stats.get(&key);
             let wall_seconds = (by == UsageGroupBy::Agent)
@@ -4563,7 +4563,7 @@ mod sync {
             total_cost += g.cost_usd_total;
         }
         let denom = total_tokens.input + total_tokens.cache_read + total_tokens.cache_write;
-        let cache_hit_ratio = (denom > 0).then(|| total_tokens.cache_read as f64 / denom as f64);
+        let cache_hit_ratio = (denom > 0).then_some(total_tokens.cache_read as f64 / denom as f64);
 
         Ok(UsageBreakdown {
             by,

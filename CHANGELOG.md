@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- CI on main is green again on Rust 1.101 clippy: the `then(|| ...)` calls on cheap f64 divisions are `then_some`, and the unused `tokio-stream` dependency is gone (br-pt7g)
+
 ### Changed
 
 - A visitor that listens on a project and the local principal of the same name now share one inbox: the local session gets the mail when both wait, else whichever opens a waiter first (br-x6s4)

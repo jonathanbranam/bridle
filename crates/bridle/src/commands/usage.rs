@@ -278,7 +278,8 @@ pub(super) fn share_over_machine(g: &mut UsageGroups, others_cost: f64, unreacha
     let machine_cost = g.total_cost_usd + others_cost;
     if machine_cost > 0.0 {
         scale(&mut g.roles, g.total_cost_usd / machine_cost);
-        g.points_per_dollar = (g.seven_day_points > 0.0).then(|| g.seven_day_points / machine_cost);
+        g.points_per_dollar =
+            (g.seven_day_points > 0.0).then_some(g.seven_day_points / machine_cost);
     }
     g.share_note = format!(
         "{} Shares and points per dollar are over every project's cost on this machine \

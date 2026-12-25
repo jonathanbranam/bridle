@@ -345,7 +345,7 @@ pub(crate) async fn account_usage_from(
         until: params.until.map(rfc),
         total_cost_usd: total_cost,
         seven_day_points: points,
-        points_per_dollar: (total_cost > 0.0 && points > 0.0).then(|| points / total_cost),
+        points_per_dollar: (total_cost > 0.0 && points > 0.0).then_some(points / total_cost),
         share_note: SHARE_NOTE.to_string(),
         roles,
         periods: account_periods,
