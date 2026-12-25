@@ -4,7 +4,7 @@ title = "Warn the human before a restart ends their remote-control session"
 kind = "feature"
 state = "integrated"
 created_at = "2026-12-24T15:23:05.491Z"
-updated_at = "2026-12-25T03:01:46.585820Z"
+updated_at = "2026-12-25T03:02:02.574824Z"
 created_by = "external:advisor/finale@vesta"
 watchers = [
     "external:advisor/finale@vesta",
@@ -48,3 +48,6 @@ integrated: 04f58ad69899f86409c92c8ff94d766384038d32 (branch bridle/warn-zpaj)
 
 ### note · agent:manager-12 · 2026-12-25T03:01:46.585Z
 ticket file moved to docs/tickets/resolved/restart-warning-zpaj.md
+
+### note · agent:manager-12 · 2026-12-25T03:02:02.574Z
+cleanup: removed agent warn-zpaj, origin branch bridle/warn-zpaj, branch bridle/warn-zpaj
