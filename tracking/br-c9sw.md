@@ -4,7 +4,7 @@ title = "Flaky test: an open waiter is sometimes reported as no waiter (macOS CI
 kind = "bug"
 state = "claimed"
 created_at = "2026-12-25T02:25:52.751Z"
-updated_at = "2026-12-25T05:12:13.295209Z"
+updated_at = "2026-12-25T05:29:46.418461Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -36,3 +36,6 @@ submitted by external:orchestrator
 
 ### note · external:orchestrator · 2026-12-25T02:45:47.021Z · project=dalek-home
 readied by external:orchestrator
+
+### note · agent:flake-c9sw · 2026-12-25T05:29:46.418Z
+handoff: root cause fixed and committed (f7b8e358); loop 50/50 under load; 'just check' is running in the background, keeping the claim until it finishes.
