@@ -2,14 +2,17 @@
 id = "br-c9sw"
 title = "Flaky test: an open waiter is sometimes reported as no waiter (macOS CI)"
 kind = "bug"
-state = "claimed"
+state = "integrated"
 created_at = "2026-12-25T02:25:52.751Z"
-updated_at = "2026-12-25T05:29:46.418461Z"
+updated_at = "2026-12-25T05:32:55.065995Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
     "agent:flake-c9sw",
 ]
+branch = "bridle/flake-c9sw"
+commit = "ac84ee49620657780ddf6b2be9eaaf568e330bfb"
+summary = """Root cause: a daemon race, not a test bug. The send path (local and peer-forwarded, crates/bridle-daemon/src/server.rs) sent the message, which wakes an open waiter, and only then checked whether a waiter was open. A woken waiter could close first, so the sender was told "no waiter open" about a message just taken. Fix: is_unwaited now takes the sender and target and runs before send_from in both paths. Test unchanged. Reproduced with a temporary 300 ms delay after the send (same assertion as CI); with the fix the file's 6 tests passed with the delay still in. Loop of 50 under load: 50/50."""
 ticket = "c9sw"
 +++
 
@@ -39,3 +42,12 @@ readied by external:orchestrator
 
 ### note · agent:flake-c9sw · 2026-12-25T05:29:46.418Z
 handoff: root cause fixed and committed (f7b8e358); loop 50/50 under load; 'just check' is running in the background, keeping the claim until it finishes.
+
+### note · agent:flake-c9sw · 2026-12-25T05:32:49.347Z
+built: f7b8e358 (branch bridle/flake-c9sw)
+
+### note · agent:manager-12 · 2026-12-25T05:32:54.844Z
+integrated: ac84ee49620657780ddf6b2be9eaaf568e330bfb (branch bridle/flake-c9sw)
+
+### note · agent:manager-12 · 2026-12-25T05:32:55.065Z
+ticket file moved to docs/tickets/resolved/flaky-open-waiter-c9sw.md
