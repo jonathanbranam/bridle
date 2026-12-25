@@ -1292,12 +1292,16 @@ async fn no_waiter_for(state: &AppState, to: &str) -> Result<bool, ApiError> {
     Ok(!inbox.iter().any(|a| state.waiters.is_waiting(a)))
 }
 
-/// Whether `msg`, just sent here, reached a session address with no waiter open.
-async fn is_unwaited(state: &AppState, msg: &Message) -> Result<bool, ApiError> {
-    Ok(!msg.from.starts_with("system")
-        && msg.from != msg.to
-        && is_session_address(&msg.to)
-        && no_waiter_for(state, &msg.to).await?)
+/// Whether mail from `from` to `target` would reach a session address with no waiter open.
+/// Ask before sending: the message wakes an open waiter, which then closes (br-c9sw).
+async fn is_unwaited(state: &AppState, from: &str, target: &ToTarget) -> Result<bool, ApiError> {
+    let ToTarget::External(to) = target else {
+        return Ok(false);
+    };
+    Ok(!from.starts_with("system")
+        && from != to
+        && is_session_address(to)
+        && no_waiter_for(state, to).await?)
 }
 
 /// One round of the stall watch (br-446k): diagnose, then alert the human and tell senders.
@@ -2886,6 +2890,7 @@ async fn send_message(
             msgs.push(msg);
             continue;
         }
+        let no_waiter = is_unwaited(&state, &principal.id, &target).await?;
         let msg = state
             .manager
             .send_from(
@@ -2898,7 +2903,7 @@ async fn send_message(
                 req.reply_to.clone(),
             )
             .await?;
-        if is_unwaited(&state, &msg).await? {
+        if no_waiter {
             unwaited.push(msgs.len());
         }
         let mut msg = msg;
@@ -3392,6 +3397,7 @@ async fn forward(
             message_ids.push(msg.id);
             continue;
         }
+        let waiterless = is_unwaited(&state, &req.from, &target).await?;
         let msg = state
             .manager
             .send_from(
@@ -3405,15 +3411,13 @@ async fn forward(
             )
             .await?;
         message_ids.push(msg.id.clone());
-        unwaited.push(msg);
+        if waiterless {
+            unwaited.push(msg.to);
+        }
     }
     state.store.forwarded_record(&origin, &message_ids).await?;
     if matches!(req.kind, MessageKind::Note | MessageKind::Question) {
-        for msg in unwaited {
-            if is_unwaited(&state, &msg).await? {
-                no_waiter.push(msg.to);
-            }
-        }
+        no_waiter.extend(unwaited);
     }
     Ok(Json(ForwardAck {
         message_ids,
