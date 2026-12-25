@@ -4,7 +4,7 @@ title = "Flaky test: an open waiter is sometimes reported as no waiter (macOS CI
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-25T02:25:52.751Z"
-updated_at = "2026-12-25T05:32:55.065995Z"
+updated_at = "2026-12-25T05:33:11.124359Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -51,3 +51,6 @@ integrated: ac84ee49620657780ddf6b2be9eaaf568e330bfb (branch bridle/flake-c9sw)
 
 ### note · agent:manager-12 · 2026-12-25T05:32:55.065Z
 ticket file moved to docs/tickets/resolved/flaky-open-waiter-c9sw.md
+
+### note · agent:manager-12 · 2026-12-25T05:33:11.124Z
+cleanup: removed agent flake-c9sw, origin branch bridle/flake-c9sw, branch bridle/flake-c9sw
