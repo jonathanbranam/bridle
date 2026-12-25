@@ -4,11 +4,6 @@ claimed_by = "human"
 claimed_at = "2026-10-15T03:25:37.139Z"
 
 [[claim]]
-task = "br-pt7g"
-claimed_by = "agent:clippy-pt7g"
-claimed_at = "2026-12-25T01:59:16.797893Z"
-
-[[claim]]
 task = "br-9667"
 claimed_by = "human"
 claimed_at = "2026-10-03T11:04:49.804Z"
