@@ -2762,6 +2762,7 @@ pub enum SessionRole {
     },
     /// Carry on past a session's context warning: `bridle session keep advisor/alice` records the
     /// human's override of the planned handover (none at the hard limit) and tells the session.
+    /// It also cancels a scheduled restart that is waiting for its handover note.
     Keep {
         /// The session's identifier as `bridle status` lists it.
         identifier: String,

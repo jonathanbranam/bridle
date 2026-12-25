@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A scheduled restart can be declined: on "keep going" the session runs `bridle session keep <identity>`, and it is not restarted with `--fresh` 20 minutes later (br-2tsp)
 - CI on main is green again on Rust 1.101 clippy: the `then(|| ...)` calls on cheap f64 divisions are `then_some`, and the unused `tokio-stream` dependency is gone (br-pt7g)
 
 ### Changed

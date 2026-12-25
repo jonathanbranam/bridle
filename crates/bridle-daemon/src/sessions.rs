@@ -12,7 +12,9 @@
 //! reading that jumps several steps announces only the highest. The human's override
 //! ([`Sessions::keep`]) is recorded and the next step asks again; the hard limit has none: it
 //! runs `bridle session restart` (a handover first, a fresh start if the note never comes).
+//! The same override declines a scheduled restart that is waiting for its note (br-2tsp).
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -22,6 +24,7 @@ use bridle_api::types::{
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use tokio::sync::oneshot;
 
 use crate::config::{SessionSteps, SessionsConfig};
 use crate::events::Emitter;
@@ -62,6 +65,16 @@ pub struct Sessions {
     store: Store,
     restarter: Option<std::sync::Arc<Restarter>>,
     entries: Mutex<Vec<Entry>>,
+    /// The scheduled restarts waiting for a handover note, by identity; sending declines one.
+    scheduled: Mutex<HashMap<String, oneshot::Sender<()>>>,
+}
+
+/// How a scheduled restart ended.
+pub enum Scheduled {
+    /// Whether a handover note came, and the command's output.
+    Restarted { note: bool, out: String },
+    /// The session declined it ([`Sessions::keep`]): nothing was restarted.
+    Declined,
 }
 
 /// A step a session just reached.
@@ -96,6 +109,7 @@ impl Sessions {
             store,
             restarter: None,
             entries: Mutex::new(entries),
+            scheduled: Mutex::default(),
         }
     }
 
@@ -334,8 +348,9 @@ impl Sessions {
 
     /// The human's override: carry on past the step the session is at. Recorded as an event and
     /// told to the session; the next step asks again. There is none at the hard limit.
+    /// A scheduled restart waiting for its note is cancelled, at any step below that or none.
     pub async fn keep(&self, identity: &str) -> Result<(), String> {
-        let (tokens, step) = {
+        let (tokens, step, declined) = {
             let mut entries = self.entries.lock().expect("sessions lock");
             let e = entries
                 .iter_mut()
@@ -346,11 +361,21 @@ impl Sessions {
                     "at the hard limit the handover is forced; there is no override".into(),
                 );
             }
-            let step = e.fired.iter().rposition(|f| *f).ok_or_else(|| {
-                format!("{identity} hasn't reached a warning step yet; nothing to override")
-            })?;
-            e.kept = true;
-            let out = (e.info.tokens.unwrap_or_default(), step);
+            let step = e.fired.iter().rposition(|f| *f);
+            let declined = self
+                .scheduled
+                .lock()
+                .expect("scheduled lock")
+                .remove(identity)
+                .is_some_and(|tx| tx.send(()).is_ok());
+            if step.is_none() && !declined {
+                return Err(format!(
+                    "{identity} hasn't reached a warning step yet and no scheduled restart is \
+                     waiting; nothing to override"
+                ));
+            }
+            e.kept = step.is_some();
+            let out = (e.info.tokens.unwrap_or_default(), step, declined);
             self.persist(&entries);
             out
         };
@@ -364,11 +389,16 @@ impl Sessions {
             )
             .await;
         let hard = self.steps(identity)[3] / 1000;
+        let next = if declined {
+            "The scheduled restart is cancelled until its next scheduled time."
+        } else {
+            "You'll be asked again at the next step."
+        };
         self.tell(
             &format!("external:{identity}"),
             format!(
-                "The human says to carry on: no handover now. You'll be asked again at the next \
-                 step; at {hard}k the handover is forced."
+                "The human says to carry on: no handover now. {next} At {hard}k the handover is \
+                 forced."
             ),
         )
         .await;
@@ -441,16 +471,32 @@ impl Sessions {
     }
 
     /// A `[[restart]]` entry fired: the same handover-then-restart as the hard limit, with the
-    /// reason in the request. `None` when the session is not running or there is no binary to
-    /// restart with; else whether a handover note came, and the command's output.
-    pub async fn scheduled_restart(&self, identity: &str, reason: &str) -> Option<(bool, String)> {
+    /// reason in the request, except that the session may decline it while it waits for the note.
+    /// `None` when the session is not running or there is no binary to restart with.
+    pub async fn scheduled_restart(&self, identity: &str, reason: &str) -> Option<Scheduled> {
         let rs = self.restarter.clone()?;
         let project = self
             .list()
             .into_iter()
             .find(|s| s.identity == identity)?
             .project;
-        Some(run_restart(&rs, project.as_deref(), identity, Some(reason)).await)
+        let (tx, rx) = oneshot::channel();
+        self.scheduled
+            .lock()
+            .expect("scheduled lock")
+            .insert(identity.to_string(), tx);
+        // Declining drops the restart, which kills the waiting command: no `--fresh` follows.
+        let ended = tokio::select! {
+            Ok(()) = rx => Scheduled::Declined,
+            (note, out) = run_restart(&rs, project.as_deref(), identity, Some(reason)) => {
+                Scheduled::Restarted { note, out }
+            }
+        };
+        self.scheduled
+            .lock()
+            .expect("scheduled lock")
+            .remove(identity);
+        Some(ended)
     }
 
     pub fn has_restarter(&self) -> bool {
@@ -493,7 +539,8 @@ async fn run_restart(
         cmd.args(["session", "restart", identity])
             .current_dir(&rs.cwd)
             .env_remove("BRIDLE_AGENT_ID")
-            .env_remove("BRIDLE_AS");
+            .env_remove("BRIDLE_AS")
+            .kill_on_drop(true);
         if fresh {
             cmd.arg("--fresh");
         } else if let Some(r) = reason {

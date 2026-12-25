@@ -1019,6 +1019,7 @@ bridle ticket comment <id> [TEXT | --text-file FILE] [--notify AGENT]  plain com
   For the orchestrator it also holds the supervisor (`bridle orchestrator hold`). It prints how to
   start again: `bridle session advisor <name>` / `session aide` (each reads the note), or
   `bridle orchestrator release` (br-fpqy); `bridle session keep <identifier>` carries on past a context warning
+  or declines a waiting scheduled restart
   (orchestrator-supervision.md, section 6). The hidden
   `bridle session note` is the advisor's SessionStart hook. `events --kind session.context`
   has the threshold crossings.

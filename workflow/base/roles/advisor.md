@@ -136,6 +136,9 @@ Then tell the human you've handed it over.
   after 10 minutes with no answer (schedule a wake for it, rule `scheduled-wakes`); if they say
   keep going, carry on. With no human in the conversation, restart at once. At the hard context
   limit, warn at once and don't wait.
+- If they say keep going to a scheduled restart, run `bridle session keep advisor/<your name>`: it
+  cancels that restart until its next scheduled time. Without it you are restarted with no
+  handover.
 - Times to the human are US Eastern (`workflow/base/rules/human-timezone.md`).
 - Link each ticket, document or spec you name to the human with `bridle link <id|path>` (`workflow/base/rules/link-ids-for-the-human.md`).
 - KISS, YAGNI and "what's the worst if we don't?" (`workflow/base/rules/`).

@@ -190,7 +190,7 @@ pub async fn run(cli: &Cli, role: &SessionRole) -> Result<(), CliError> {
     if let SessionRole::Keep { identifier } = role {
         let client = crate::commands::client_for(cli).await?;
         client.session_keep(&session_identity(identifier)).await?;
-        println!("{identifier} will carry on; it is asked again at the next step");
+        println!("{identifier} will carry on");
         return Ok(());
     }
     if let SessionRole::Stop { identifier } = role {
@@ -660,21 +660,33 @@ fn handover_request(
     reason: Option<&str>,
     stopping: bool,
 ) -> String {
+    // Only a scheduled restart (it has a reason) falls back to `--fresh`, so only it needs
+    // declining (br-2tsp).
+    let decline = match reason {
+        Some(_) => format!(
+            " and run `bridle session keep {identity}`, which cancels this restart until its next \
+             scheduled time"
+        ),
+        None => String::new(),
+    };
     let (why, after) = if stopping {
         (
             "The human is stopping this session until it is started again.",
             "Record it with `bridle handover write --no-restart --file -` (no restart: the session \
-             is ended for you). Say nothing more once it is written.",
+             is ended for you). Say nothing more once it is written."
+                .to_string(),
         )
     } else {
         (
             "The human is restarting this session.",
-            "Before you write it (writing it restarts you), tell the human in this conversation \
-             that you are about to restart and to copy anything they are typing. If they have \
-             typed in the last hour, write it only when they say go or after 10 minutes with no \
-             answer; if they say keep going, don't write it. At the hard context limit, or with no \
-             human in the conversation, don't wait. Say nothing more once it is written; the \
-             restart follows when the note is recorded.",
+            format!(
+                "Before you write it (writing it restarts you), tell the human in this \
+                 conversation that you are about to restart and to copy anything they are typing. \
+                 If they have typed in the last hour, write it only when they say go or after 10 \
+                 minutes with no answer; if they say keep going, don't write it{decline}. At the \
+                 hard context limit, or with no human in the conversation, don't wait. Say nothing \
+                 more once it is written; the restart follows when the note is recorded."
+            ),
         )
     };
     format!(

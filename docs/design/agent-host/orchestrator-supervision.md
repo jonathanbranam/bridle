@@ -327,8 +327,11 @@ has configured your session to hand over at 4:00 AM every day; it is time to han
 reason is the first sentence of the handover request), and if no note comes by the handover
 deadline (20 minutes), again with `--fresh`: forced, never deferred for a busy human. The request
 and the step 1-3 notes tell the session to warn the human in its conversation first, and to wait
-up to 10 minutes if they typed in the last hour (br-zpaj; text only, so a "keep going" does not
-stop the `--fresh` fallback of a scheduled restart). Each firing writes
+up to 10 minutes if they typed in the last hour (br-zpaj). On "keep going" the session runs
+`bridle session keep <identity>` (br-2tsp; the request says so): the daemon kills the waiting
+command, so there is no `--fresh` and no retry until the next scheduled time, and writes
+`session.restart.skipped` (`reason: declined`). A session that never answers still gets
+`--fresh`. Each firing writes
 `session.restart.completed` (`project`, `session`, `at`, `note`) or, for a session not running,
 `session.restart.skipped` (`reason: not running`); a restart without a note also notes
 `external:aide` for the morning list. A bad `[[restart]]` entry is ignored with a log warning and
@@ -351,7 +354,8 @@ unnamed advisor or an aide and its visitors from other machines) still see each 
 
 `bridle session keep <identifier>` (`POST /v1/sessions/keep`) is the override: recorded as
 `session.override`, told to the session, and the next step says so and asks again. It is refused
-before the first step and at step 3. The session has the authority to act on step 1 itself (gq9r), so it no longer waits on the human;
+before the first step (unless a scheduled restart is waiting, which it cancels) and at step 3. The
+session has the authority to act on step 1 itself (gq9r), so it no longer waits on the human;
 the prompts in `workflow/base/roles/aide.md` and `advisor.md` say the same. Role prompts are read
 from the workflow dir when a session launches (`docs/design/workflow-layers.md`), so existing
 projects get them at the next launch with no per-project change, unless a project sets its own

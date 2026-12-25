@@ -1,7 +1,8 @@
 //! Scheduled restart of an interactive session at a clock time (ticket cbbn). Each tick reads the
 //! machine config's `[[restart]]` entries for this project and, once a day at `at` on its
 //! `days`, runs the normal handover and restart ([`Sessions::scheduled_restart`]): forced, with
-//! no deferring when the human is active; no note by the handover deadline restarts anyway.
+//! no deferring when the human is active; no note by the handover deadline restarts anyway,
+//! unless the session declined with `bridle session keep`.
 //! Every firing writes `session.restart.completed` or `.skipped`. A daemon that was down at
 //! the time does not catch up: an entry fires only within [`WINDOW`] after `at`.
 
@@ -15,7 +16,7 @@ use serde_json::json;
 
 use crate::config::{RestartEntry, restart_entries};
 use crate::events::Emitter;
-use crate::sessions::{AIDE, Sessions, insert_note, session_identity};
+use crate::sessions::{AIDE, Scheduled, Sessions, insert_note, session_identity};
 use crate::store::Store;
 
 /// How long after `at` an entry may still fire (a tick late, a slow predecessor).
@@ -105,8 +106,17 @@ impl RestartAt {
             return;
         }
         let reason = request_reason(entry);
-        let Some((note, out)) = self.sessions.scheduled_restart(&identity, &reason).await else {
+        let Some(ended) = self.sessions.scheduled_restart(&identity, &reason).await else {
             tracing::warn!("scheduled restart of {identity}: nothing to restart it with");
+            return;
+        };
+        let Scheduled::Restarted { note, out } = ended else {
+            tracing::info!("scheduled restart of {identity} at {at}: declined, skipped");
+            self.emit(
+                event_kind::SESSION_RESTART_SKIPPED,
+                data(json!({ "reason": "declined" })),
+            )
+            .await;
             return;
         };
         if note {
@@ -310,6 +320,24 @@ mod tests {
         };
         let notes = f.store.list_messages(q).await.expect("notes");
         assert!(notes.iter().any(|m| m.body.contains("no handover note")));
+    }
+
+    #[tokio::test]
+    async fn a_declined_restart_is_not_tried_again() {
+        let waits = "case \"$*\" in *--fresh*) echo restarted;; *) exec sleep 60;; esac";
+        let f = fixture(CONFIG, waits, true).await;
+        tokio::join!(f.sched.tick(at(12, 4, 0)), async {
+            while calls(&f).is_empty() {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+            f.sessions.keep("advisor/alice").await.expect("keep");
+        });
+        f.sched.tick(at(12, 4, 5)).await;
+        let c = calls(&f);
+        assert_eq!(c.len(), 1, "{c:?}");
+        let skipped = kinds(&f, event_kind::SESSION_RESTART_SKIPPED).await;
+        assert_eq!(skipped[0]["reason"], "declined");
+        assert!(f.sessions.keep("advisor/alice").await.is_err(), "spent");
     }
 
     #[tokio::test]
