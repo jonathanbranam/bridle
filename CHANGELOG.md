@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
+- Docs: `docs/design/workflow-layers.md` says how base role text, a project's role files and the rules combine, and what wins (br-59yb).
 - Design for agent addressing (planned): one `name@project` form for sending, receiving, replying and notices, in `docs/design/agent-addressing.md`; new base rule `addressing` says how to message other projects today (br-v6zn).
 - Scratch files go in the system temp folder (`$TMPDIR`, else `/tmp`), named after the agent, never in `.bridle/tmp/` or the clone; new base rule `scratch-files`, and the role and skill texts that said otherwise (including check logs) now agree. Projects get it through the normal workflow sync; no project files change (br-f7ca).
 

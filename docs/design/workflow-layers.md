@@ -74,7 +74,8 @@ silently drifting behind.
 
 ## What a layer contains
 
-Every layer has the same shape, so an override is a file at the same path:
+Layers share one shape, so an override of a rule, skill, agent or hook is a file at the same path
+(role prompts don't layer this way; see "What an agent reads, and what wins"):
 
 ```
 workflow.toml        lifecycle, gates, roles, models (see roles-and-lifecycle, gates)
@@ -96,13 +97,60 @@ and guide paths when they exist, but the spawn-time system prompt carries rules 
 `agents/<role>.md` and `roles/<role>.md` are easy to confuse but not the same thing:
 `agents/` is Claude Code's own subagent mechanism (the `Agent` tool, `.claude/agents/`);
 `roles/` is bridle's driver-facing role prompt, appended after bridle's own preamble to
-the `claude` process's system prompt for a whole bridle role (worker, manager,
-project-manager, orchestrator, advisor, prototyper, designer) — see
+the `claude` process's system prompt for a daemon-spawned role (worker, manager,
+project-manager and so on), or printed by `bridle prime <role>` for an interactive one
+(orchestrator, advisor, aide) — see
 [[docs/design/agent-host/roles-and-config|roles and config]]. `bridle workflow sync` renders
 `agents/` into `.claude/agents/*.md` (below); it does nothing with `roles/`. Instead, a
 role with no `system_prompt` in `.bridle/config.toml` defaults to
 `<workflow>/base/roles/<role>.md` when that file exists, and a project's own `system_prompt`
-wins. There is no layer overlay of role prompts.
+wins. There is no layer overlay of role prompts: packs' and the project's role files are not
+layers.
+
+## What an agent reads, and what wins
+
+Checked against the code 2026-12-24 (ticket br-59yb, from br-6p6r). There are two kinds of text:
+
+- **Role text** (prose: "you are the aide, do this") is **stacked, not merged**. Nothing marks a
+  later part as replacing an earlier one, and nothing checks the parts for contradictions. If two
+  disagree, the model has both, and the later, more specific one tends to win.
+- **Rules** are **merged by id** before the agent sees them, with explicit overrides
+  (next section).
+
+What an agent gets, in order:
+
+| Agent | Reads |
+|---|---|
+| aide, advisor (`bridle prime <role>`) | base role file, then `.bridle/roles/<role>.md`, then rules |
+| orchestrator (`bridle prime orchestrator`) | base role file, then `.bridle/roles/orchestrator.md`, then rules, then the handover note (or state file) and startup steps |
+| spawned worker, manager, project-manager and others | bridle's preamble, then the role's `system_prompt` file (default: the base role file), then rules |
+| prototyper, designer, document-reviewer | as their row above (spawned or `prime`), with `.bridle/roles/<role>.md` after the base or `system_prompt` file and before rules |
+
+Claude Code also loads the project's `CLAUDE.md`, which none of this orders or checks. Spawn-time
+details (the other sentences bridle adds, `{{commands.check}}` substitution, the default prompt)
+are in [[docs/design/agent-host/roles-and-config|roles and config]].
+
+So, what overrides what:
+
+- **For the aide** (and the advisor): nothing overrides anything. The project's `aide.md` is
+  printed after the base one. `system_prompt` in config has no effect on `bridle prime`, which
+  always reads `<workflow>/base/roles/<role>.md` and prints it as written, with no
+  `{{...}}` substitution.
+- **For a manager** (and worker, project-manager): `[roles.manager] system_prompt` in
+  `.bridle/config.toml` replaces the base file, whole. `.bridle/roles/manager.md` is not read
+  unless `system_prompt` names it, and then it is the only role file. To add to the base text,
+  write a rule with `roles: [manager]` instead.
+- **For a rule**: a later layer (base, then packs in listed order, then the project) wins, and
+  only if it says how (`override:`). A `locked` rule can't be overridden at all.
+
+**Writing a project role file: only add. Never restate what base says.** A restated line goes
+stale or says it differently, and then two instructions compete. That happened in the notes
+project: its `aide.md` hard-coded an address for the orchestrator that was not a recipient on its
+daemon, and it came after base `aide.md`'s correct form (`--project <host>-home`), so the agent
+followed it.
+
+Rules that matter most are also enforced by a hook or a deny list (e.g. `no-kill-by-name`), since
+text alone can be ignored.
 
 ## Rules have ids, and overrides are explicit
 
@@ -133,9 +181,15 @@ reason: otters has no browser path; the CLI harness is the verification surface
 Verify with `npm run cli -- …` against the fixture world, not playwright.
 ```
 
+- `replace` swaps the body, and keeps the earlier `severity`, `roles` and `locked` where the new
+  file states none. `append` adds its body to the earlier one and keeps the earlier `severity`,
+  `roles` and `locked`, whatever the new file says.
 - `disable` requires a `reason`. Silent drops are how the current system lost
   rules.
-- A base rule may be `locked: true` (e.g. *only the human accepts work*). A
+- Redefining an id with no `override` is an error, as is `override` on an id no earlier layer
+  has. `bridle workflow rules explain` reports it; a spawn or `bridle prime` does not fail, but
+  leaves out **all** the rules and logs a warning.
+- A rule may be `locked: true` (e.g. `no-kill-by-name`, `memory.none`). A
   project can't override a locked rule; it has to be changed in base.
 - `bridle workflow rules explain <id>` shows which layer won and what it shadowed.
   `bridle workflow rules diff --project-layer` (run in the project) shows everything that
