@@ -2,9 +2,9 @@
 id = "br-brjp"
 title = "bridle ci shows which job and test failed, and re-runs a job GitHub cancelled before any step ran"
 kind = "feature"
-state = "claimed"
+state = "integrated"
 created_at = "2026-11-17T22:01:49.708Z"
-updated_at = "2026-12-25T03:02:13.131202Z"
+updated_at = "2026-12-25T04:08:58.801334Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -12,6 +12,12 @@ watchers = [
 ]
 priority = "low"
 priority_at = "2026-12-23T20:00:25.469500Z"
+branch = "bridle/ci-brjp"
+commit = "d99b9bfb5c1c079bbff0e5c7608ba6f70c5db758"
+summary = """
+`bridle ci` (a second line, and `CiStatus.failures`) and the `ci_failed` wake now add, for each `failure` job, the failing nextest test names (first 5, then "+N more") and the first `panicked at` line with its message. The daemon reads them from `gh run view --job <id> --log-failed` (`gh api .../jobs/<id>/logs` is refused by gh 2.101 because of the colour codes). Code: `crates/bridle-daemon/src/ci.rs` (`parse_log`). A job that failed outside the tests (e.g. clippy) reports only step and annotation, as before. A result taken as history after a daemon restart has no failure text. No auto re-run was built (br-yuf7 has it).
+
+br-8xas is fixed: the daemon log shows 219a9cb2 reported failure at 02:25Z and success at 02:45Z after its re-run. A "stale" failure seen between those times was before attempt 2 finished; a failed older commit also stays the status while newer runs are still queued."""
 ticket = "brjp"
 +++
 
@@ -36,3 +42,12 @@ readied by external:aide
 
 ### note · agent:project-manager-1 · 2026-12-23T20:01:00.875Z
 PM: build only what is left after br-yuf7: bridle ci and the ci_failed wake name the failing test names and the first panic or assert line (check what br-yuf7 already does first). The auto re-run is not part of this. Low priority: not under the current hold on heavy work.
+
+### note · agent:ci-brjp · 2026-12-25T04:08:51.310Z
+built: 307488afb089478c86c5945fd21ccc5f332ece02 (branch bridle/ci-brjp)
+
+### note · agent:manager-12 · 2026-12-25T04:08:58.561Z
+integrated: d99b9bfb5c1c079bbff0e5c7608ba6f70c5db758 (branch bridle/ci-brjp)
+
+### note · agent:manager-12 · 2026-12-25T04:08:58.801Z
+ticket file moved to docs/tickets/resolved/bridle-ci-shows-which-job-and-test-failed-and-re-runs-a-job-brjp.md
