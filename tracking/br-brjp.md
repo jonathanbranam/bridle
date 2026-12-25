@@ -4,7 +4,7 @@ title = "bridle ci shows which job and test failed, and re-runs a job GitHub can
 kind = "feature"
 state = "integrated"
 created_at = "2026-11-17T22:01:49.708Z"
-updated_at = "2026-12-25T04:08:58.801334Z"
+updated_at = "2026-12-25T04:09:20.171019Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -51,3 +51,6 @@ integrated: d99b9bfb5c1c079bbff0e5c7608ba6f70c5db758 (branch bridle/ci-brjp)
 
 ### note · agent:manager-12 · 2026-12-25T04:08:58.801Z
 ticket file moved to docs/tickets/resolved/bridle-ci-shows-which-job-and-test-failed-and-re-runs-a-job-brjp.md
+
+### note · agent:manager-12 · 2026-12-25T04:09:20.171Z
+cleanup: removed agent ci-brjp, origin branch bridle/ci-brjp, branch bridle/ci-brjp
