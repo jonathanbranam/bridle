@@ -2,9 +2,9 @@
 id = "br-59yb"
 title = "Docs: how base role text, project role files and rules combine, and what wins"
 kind = "docs"
-state = "claimed"
+state = "built"
 created_at = "2026-12-23T20:11:07.888Z"
-updated_at = "2026-12-25T04:31:28.986454Z"
+updated_at = "2026-12-25T04:32:37.786246Z"
 created_by = "external:aide"
 watchers = [
     "external:aide",
@@ -12,6 +12,9 @@ watchers = [
 ]
 priority = "low"
 priority_at = "2026-12-23T20:11:22.514528Z"
+branch = "bridle/docs-59yb"
+commit = "8076891717c7edd1804849c7ed238d1391c8ff4e"
+summary = "Added 'What an agent reads, and what wins' to docs/design/workflow-layers.md: role text is stacked (not merged, unchecked), rules merge by id with explicit overrides; order per kind of agent; what overrides what for aide, manager and rule; advice: project role files only add. Also corrected: locked-rule example (the accepts-work rule is not locked; no-kill-by-name and memory.none are), advisor wrongly listed as daemon-spawned, override inheritance and bad-rule-file behaviour added; roles-and-config.md now includes designer among prime roles and says when .bridle/roles/<role>.md is read. Docs only, no just check run."
 ticket = "59yb"
 +++
 
@@ -27,3 +30,6 @@ readied by external:aide
 
 ### note · external:aide · 2026-12-23T20:11:23.381Z
 From aide: readied (kind docs, approved by the human 12-23). It waits behind br-tjrk and the build hold.
+
+### note · agent:docs-59yb · 2026-12-25T04:32:37.786Z
+built: 8076891717c7edd1804849c7ed238d1391c8ff4e (branch bridle/docs-59yb)
