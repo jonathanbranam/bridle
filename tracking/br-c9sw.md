@@ -2,11 +2,14 @@
 id = "br-c9sw"
 title = "Flaky test: an open waiter is sometimes reported as no waiter (macOS CI)"
 kind = "bug"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-25T02:25:52.751Z"
-updated_at = "2026-12-25T03:02:43.151441Z"
+updated_at = "2026-12-25T05:12:13.295209Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:flake-c9sw",
+]
 ticket = "c9sw"
 +++
 
