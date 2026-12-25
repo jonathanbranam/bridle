@@ -669,7 +669,12 @@ fn handover_request(
     } else {
         (
             "The human is restarting this session.",
-            "Say nothing more once it is written; the restart follows when the note is recorded.",
+            "Before you write it (writing it restarts you), tell the human in this conversation \
+             that you are about to restart and to copy anything they are typing. If they have \
+             typed in the last hour, write it only when they say go or after 10 minutes with no \
+             answer; if they say keep going, don't write it. At the hard context limit, or with no \
+             human in the conversation, don't wait. Say nothing more once it is written; the \
+             restart follows when the note is recorded.",
         )
     };
     format!(
@@ -1237,6 +1242,14 @@ mod tests {
         assert!(
             aide.starts_with("The human is restarting") && aide.contains("cannot be summarised")
         );
+        for text in [&advisor, &aide] {
+            assert!(
+                text.contains("copy anything they are typing") && text.contains("10 minutes"),
+                "{text}"
+            );
+        }
+        let stop = handover_request(d.path(), "aide", None, true);
+        assert!(!stop.contains("about to restart"), "{stop}");
     }
 
     #[test]

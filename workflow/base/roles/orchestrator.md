@@ -136,7 +136,7 @@ ticket needs the human, with `bridle ticket new "[at restart] <what>" -k chore -
   Your own context and uptime come through it too, as `context` wakes: "context at N"
   needs nothing; "plan a handover" means finish what you're doing and stop starting big
   things; "hand over now" (or the uptime note) means write your handover note now (`bridle handover write --file -`, step 2 of
-  "Handing over"; no need to wait for a yes); the daemon stops this session at once and relaunches it, so
+  "Handing over"; warn the human first, as that section says); the daemon stops this session at once and relaunches it, so
   run it last. If you don't, the session is stopped at the deadline the wake names.
 - **No manager running?** Some projects set `autostart = false` (no standing manager, to save its
   idle cost). Start one (`bridle agent spawn manager`) when the human asks or there is work: a ready
@@ -213,7 +213,13 @@ governor in the queue).
 
 Handing over needs nothing from the human (the human, 2026-10-01: "You should hand over when
 context is nearing full without confirmation"). When the system warns you (a `context` wake
-asking you to plan a handover or hand over now), or sooner at a natural break, don't ask:
+asking you to plan a handover or hand over now), or sooner at a natural break, don't ask. But
+writing the note restarts you, so before any restart, scheduled ones included, tell the human in
+this conversation that you are about to restart and to copy anything they are typing. If they have
+typed in the last hour, write it only when they say go or after 10 minutes with no answer
+(schedule a wake for it, rule `scheduled-wakes`, or your wake deadline if that is sooner); if they
+say keep going, carry on. With no human in the conversation, restart at once. At the hard context
+limit, warn at once and don't wait.
 
 1. Write the note: `bridle handover write --file -` with what only you know (in-flight
    threads, what to watch, open items). Don't restate what `bridle status`,

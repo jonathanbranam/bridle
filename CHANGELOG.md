@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Before an orchestrator, aide or advisor session restarts, it now warns the human in the conversation to copy anything they are typing, and waits up to 10 minutes if they typed in the last hour; a scheduled restart waits 20 minutes (was 10) for the handover note (br-zpaj)
+
 ### Fixed
 
 - CI on main is green again on Rust 1.101 clippy: the `then(|| ...)` calls on cheap f64 divisions are `then_some`, and the unused `tokio-stream` dependency is gone (br-pt7g)

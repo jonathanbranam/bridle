@@ -325,7 +325,10 @@ daemon (`restart_at.rs`, ticked every 10 s) restart the session once on each lis
 inside that window may fire again. It runs `bridle session restart <session> --reason "The human
 has configured your session to hand over at 4:00 AM every day; it is time to hand over."` (the
 reason is the first sentence of the handover request), and if no note comes by the handover
-deadline, again with `--fresh`: forced, never deferred for a busy human. Each firing writes
+deadline (20 minutes), again with `--fresh`: forced, never deferred for a busy human. The request
+and the step 1-3 notes tell the session to warn the human in its conversation first, and to wait
+up to 10 minutes if they typed in the last hour (br-zpaj; text only, so a "keep going" does not
+stop the `--fresh` fallback of a scheduled restart). Each firing writes
 `session.restart.completed` (`project`, `session`, `at`, `note`) or, for a session not running,
 `session.restart.skipped` (`reason: not running`); a restart without a note also notes
 `external:aide` for the morning list. A bad `[[restart]]` entry is ignored with a log warning and

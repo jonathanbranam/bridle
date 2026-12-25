@@ -129,7 +129,13 @@ Then tell the human you've handed it over.
   `bridle session stop`, write it with `--no-restart`: the human is ending the session until they
   start it again.
 - Context: the system sends you a warning when you are reaching your context limits; respond to
-  it, without waiting for the human.
+  it, without waiting for the human, except as the next point says.
+- Before you restart, for any reason including a scheduled restart (writing the handover note
+  restarts you), tell the human in this conversation that you are about to restart and to copy
+  anything they are typing. If they have typed in the last hour, restart only when they say go or
+  after 10 minutes with no answer (schedule a wake for it, rule `scheduled-wakes`); if they say
+  keep going, carry on. With no human in the conversation, restart at once. At the hard context
+  limit, warn at once and don't wait.
 - Times to the human are US Eastern (`workflow/base/rules/human-timezone.md`).
 - Link each ticket, document or spec you name to the human with `bridle link <id|path>` (`workflow/base/rules/link-ids-for-the-human.md`).
 - KISS, YAGNI and "what's the worst if we don't?" (`workflow/base/rules/`).

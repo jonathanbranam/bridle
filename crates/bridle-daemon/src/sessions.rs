@@ -388,6 +388,14 @@ impl Sessions {
         } else {
             ""
         };
+        // br-zpaj: a restart ends Remote Control and loses what the human is typing.
+        let tell = "tell the human in this conversation that you are about to restart and to \
+                    copy anything they are typing";
+        let ask = format!(
+            "Before you restart, or write the note that restarts you, {tell}. If they have typed \
+             in the last hour, go on only when they say go or after 10 minutes with no answer; if \
+             they say keep going, carry on. With no human in the conversation, restart at once."
+        );
         let body = match r.step {
             0 => format!(
                 "Your context is {k}k tokens. Nothing to do yet; you'll be told again at {}k.",
@@ -397,19 +405,18 @@ impl Sessions {
                 "Your context is {k}k tokens. You have the authority to restart yourself: run \
                  `bridle session restart {id}`. It asks you for a handover note (what you were \
                  doing, open threads, what the next session needs): write it with {write} and the \
-                 restart follows. If the human is mid-conversation and says keep going, carry on; \
-                 they can override with `bridle session keep`.{kept}"
+                 restart follows. {ask} They can also override with `bridle session keep`.{kept}"
             ),
             2 => format!(
                 "Your context is {k}k tokens: the normal ceiling, and you should have restarted \
                  already. Run `bridle session restart {id}` and write the handover note it asks \
-                 for ({write}), unless the human says otherwise. At {hard}k the restart is \
+                 for ({write}), unless the human says otherwise. {ask} At {hard}k the restart is \
                  forced.{kept}"
             ),
             _ => format!(
-                "Your context is {k}k tokens: the hard limit. Write your handover note with \
-                 {write} now; the session is restarted when it is recorded, and in any case \
-                 within minutes. No override."
+                "Your context is {k}k tokens: the hard limit. At once, {tell}; don't wait for \
+                 an answer. Then write your handover note with {write}; the session is restarted \
+                 when it is recorded, and in any case within minutes. No override."
             ),
         };
         self.tell(&format!("external:{id}"), body).await;
@@ -467,6 +474,8 @@ impl Sessions {
     }
 }
 
+const SCHEDULED_NOTE_WAIT_SECS: &str = "1200";
+
 /// `bridle session restart <identity>` (a handover first, with `reason` in the request); if the
 /// note never comes, again with `--fresh`. Whether the note came, and the last output.
 async fn run_restart(
@@ -488,7 +497,9 @@ async fn run_restart(
         if fresh {
             cmd.arg("--fresh");
         } else if let Some(r) = reason {
-            cmd.args(["--reason", r]);
+            // The session may wait 10 minutes for the human before writing the note (br-zpaj).
+            cmd.args(["--reason", r])
+                .env("BRIDLE_HANDOVER_WAIT_SECS", SCHEDULED_NOTE_WAIT_SECS);
         }
         match cmd.output().await {
             Ok(o) if o.status.success() => {
@@ -690,6 +701,9 @@ mod tests {
         );
         assert!(note.contains("bridle handover write --file -"), "{note}");
         assert!(!note.contains("Plan a handover"), "{note}");
+        assert!(note.contains("copy anything they are typing"), "{note}");
+        assert!(note.contains("10 minutes"), "{note}");
+        assert!(note.contains("keep going"), "{note}");
     }
 
     #[tokio::test]
@@ -711,6 +725,11 @@ mod tests {
         assert_eq!(to_session.len(), 1);
         assert!(notes_to(&store, AIDE).await.is_empty());
         assert!(to_session[0].contains("normal ceiling"), "{to_session:?}");
+        assert!(
+            to_session[0].contains("copy anything they are typing")
+                && to_session[0].contains("10 minutes"),
+            "{to_session:?}"
+        );
         assert!(
             to_session[0].contains("bridle handover write --file -")
                 && !to_session[0].contains(".md"),
@@ -822,6 +841,11 @@ mod tests {
         assert!(s.keep("advisor/alice").await.is_err());
         let to_session = notes_to(&store, "external:advisor/alice").await;
         assert!(to_session[0].contains("hard limit"), "{to_session:?}");
+        assert!(
+            to_session[0].contains("copy anything they are typing")
+                && to_session[0].contains("don't wait for an answer"),
+            "{to_session:?}"
+        );
         for _ in 0..300 {
             if !notes_to(&store, AIDE).await.is_empty() {
                 break;
