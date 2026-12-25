@@ -2,12 +2,15 @@
 id = "br-c9sw"
 title = "Flaky test: an open waiter is sometimes reported as no waiter (macOS CI)"
 kind = "bug"
-state = "pending"
+state = "open"
 created_at = "2026-12-25T02:25:52.751Z"
-updated_at = "2026-12-25T02:25:52.753550Z"
+updated_at = "2026-12-25T02:45:47.021261Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+ticket = "c9sw"
 +++
+
+docs/tickets/open/flaky-open-waiter-c9sw.md
 
 submitted by external:orchestrator
 
@@ -27,3 +30,6 @@ Check: the test passes in a loop of 50 under load. Model: Sonnet. Priority: norm
 
 ### note · external:orchestrator · 2026-12-25T02:25:52.753Z · project=dalek-home
 submitted by external:orchestrator
+
+### note · external:orchestrator · 2026-12-25T02:45:47.021Z · project=dalek-home
+readied by external:orchestrator

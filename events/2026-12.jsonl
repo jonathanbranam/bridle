@@ -268,3 +268,4 @@
 {"actor":"agent:clippy-pt7g","at":"2026-12-25T02:17:11.578726Z","from":"claimed","task":"br-pt7g","to":"built"}
 {"actor":"agent:manager-12","at":"2026-12-25T02:17:24.806376Z","from":"built","task":"br-pt7g","to":"integrated"}
 {"actor":"human","at":"2026-12-25T02:25:52.751Z","from":"","task":"br-c9sw","to":"pending"}
+{"actor":"external:orchestrator","at":"2026-12-25T02:45:47.021261Z","from":"pending","task":"br-c9sw","to":"open"}
