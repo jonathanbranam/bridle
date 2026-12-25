@@ -21,6 +21,9 @@ pub(super) async fn ci(cli: &Cli) -> Result<(), CliError> {
                     age,
                     ci.url.as_deref().unwrap_or("")
                 );
+                if let Some(failures) = &ci.failures {
+                    println!("{failures}");
+                }
             }
             if ci.conclusion == "success" {
                 Ok(())

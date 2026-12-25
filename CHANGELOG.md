@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `bridle ci` and the `ci_failed` wake name a failed test job's failing tests and its first panic or assert line (br-brjp)
 - Before an orchestrator, aide or advisor session restarts, it now warns the human in the conversation to copy anything they are typing, and waits up to 10 minutes if they typed in the last hour; a scheduled restart waits 20 minutes (was 10) for the handover note (br-zpaj)
 
 ### Fixed

@@ -129,7 +129,11 @@ human if none): "CI failed on <sha>: <failures>; <url>. Don't merge until it's g
 `ci_failed` wake carries the same `failures` text. It names each job that did not succeed
 (`cancelled` ones too), its failed step or "no steps run", and its failure annotations, so no
 reader needs `gh`; they come from `gh run view <id> --json jobs` and
-`gh api repos/{owner}/{repo}/check-runs/<job id>/annotations`.
+`gh api repos/{owner}/{repo}/check-runs/<job id>/annotations`. For a `failure` job it also reads
+the log of its failed steps (`gh run view --job <id> --log-failed`) and adds the tests nextest
+reported as failed (the first 5) and the first `panicked at` line with its message (br-brjp).
+`bridle ci` prints the same text under its status line (`CiStatus.failures`; absent for a result
+taken as history after a restart).
 
 **No-runner re-run** (br-yuf7). GitHub sometimes cancels a job it never gave a hosted runner
 (macOS arm64 capacity), and the run concludes `failure`. If every non-success job of a commit's

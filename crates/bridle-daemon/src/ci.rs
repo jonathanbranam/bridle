@@ -51,9 +51,13 @@ pub struct Run {
     pub updated_at: Option<DateTime<Utc>>,
 }
 
+/// How many failing test names a report lists.
+const MAX_TESTS: usize = 5;
+
 /// A job of a run that did not succeed.
 #[derive(Debug, Clone)]
 pub struct Job {
+    pub id: u64,
     pub name: String,
     pub conclusion: String,
     /// Whether any step ran; a job that never got a runner has none.
@@ -62,6 +66,79 @@ pub struct Job {
     pub failed_step: Option<String>,
     /// Messages of the job's failure annotations.
     pub annotations: Vec<String>,
+    /// The tests nextest reported as failed, from the job's log.
+    pub failed_tests: Vec<String>,
+    /// The log's first panic (or failed assert): where, and its message.
+    pub panic: Option<String>,
+}
+
+/// The failing tests and first panic in a job's log, as `gh run view
+/// --log-failed` prints it: `job\tstep\ttimestamp text`, coloured.
+fn parse_log(log: &str) -> (Vec<String>, Option<String>) {
+    let lines: Vec<String> = log
+        .lines()
+        .map(|l| {
+            let l = strip_ansi(l.splitn(3, '\t').last().unwrap_or(l));
+            match l.split_once(' ') {
+                Some((time, text)) if time.ends_with('Z') && time.contains('T') => text.to_string(),
+                _ => l,
+            }
+        })
+        .collect();
+    let mut tests: Vec<String> = Vec::new();
+    for line in &lines {
+        // "FAIL [ 0.04s] ( 12/2014) crate module::test"; nextest repeats it in its summary.
+        let Some((status, rest)) = line.trim_start().split_once(" [") else {
+            continue;
+        };
+        let status = status.rsplit(' ').next().unwrap_or("");
+        if !(matches!(status, "FAIL" | "TIMEOUT") || status.starts_with("SIG")) {
+            continue;
+        }
+        let Some((_, name)) = rest.split_once(']') else {
+            continue;
+        };
+        let name = name.trim_start();
+        let name = match name.strip_prefix('(').and_then(|n| n.split_once(')')) {
+            Some((_, after)) => after,
+            None => name,
+        };
+        let name = name.trim().to_string();
+        if !tests.contains(&name) {
+            tests.push(name);
+        }
+    }
+    let panic = lines
+        .iter()
+        .position(|l| l.contains("panicked at "))
+        .map(|i| {
+            let message = lines.get(i + 1).map_or("", |l| l.trim());
+            let message = if message.starts_with("note:") {
+                ""
+            } else {
+                message
+            };
+            format!("{} {message}", lines[i].trim())
+                .trim()
+                .chars()
+                .take(300)
+                .collect()
+        });
+    (tests, panic)
+}
+
+/// Drops terminal colour sequences (`ESC [ ... letter`).
+fn strip_ansi(line: &str) -> String {
+    let mut out = String::new();
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
+        if c == '\u{1b}' {
+            chars.find(|c| c.is_ascii_alphabetic());
+        } else if c != '\u{feff}' {
+            out.push(c);
+        }
+    }
+    out
 }
 
 impl Job {
@@ -87,13 +164,26 @@ impl Job {
                 .collect();
             s.push_str(&format!(" ({})", notes.join(" | ")));
         }
+        if !self.failed_tests.is_empty() {
+            let shown = self.failed_tests.len().min(MAX_TESTS);
+            s.push_str(&format!(
+                ", failed tests: {}",
+                self.failed_tests[..shown].join(", ")
+            ));
+            if self.failed_tests.len() > shown {
+                s.push_str(&format!(" +{} more", self.failed_tests.len() - shown));
+            }
+        }
+        if let Some(panic) = &self.panic {
+            s.push_str(&format!(", first panic: {panic}"));
+        }
         s
     }
 }
 
-/// The non-success jobs in `gh run view --json jobs` output, each with its id
-/// (which is also its check run's, for the annotations).
-fn parse_jobs(out: &str) -> Result<Vec<(u64, Job)>, String> {
+/// The non-success jobs in `gh run view --json jobs` output. A job's id is
+/// also its check run's, for the annotations.
+fn parse_jobs(out: &str) -> Result<Vec<Job>, String> {
     #[derive(Deserialize)]
     struct Jobs {
         jobs: Vec<RawJob>,
@@ -125,14 +215,16 @@ fn parse_jobs(out: &str) -> Result<Vec<(u64, Job)>, String> {
                 .or_else(|| step_with("timed_out"))
                 .or_else(|| step_with("cancelled"))
                 .map(|s| s.name.clone());
-            let job = Job {
+            Job {
+                id: j.database_id,
                 ran_steps: j.steps.iter().any(|s| s.conclusion != "skipped"),
                 failed_step,
                 name: j.name,
                 conclusion: j.conclusion,
                 annotations: Vec::new(),
-            };
-            (j.database_id, job)
+                failed_tests: Vec::new(),
+                panic: None,
+            }
         })
         .collect())
 }
@@ -164,6 +256,10 @@ pub trait Gh: Send + Sync + 'static {
     fn runs(&self, sha: &str) -> Result<Vec<Run>, String>;
     /// The jobs of one run that did not succeed.
     fn failed_jobs(&self, run_id: u64) -> Result<Vec<Job>, String>;
+    /// The log of one job's failed steps. Defaulted: only the watcher's own tests need one.
+    fn job_log(&self, _job_id: u64) -> Result<String, String> {
+        Err("no job log".to_string())
+    }
     /// Starts another attempt of one run's non-success jobs.
     fn rerun_failed(&self, run_id: u64) -> Result<(), String>;
 }
@@ -228,7 +324,8 @@ impl Gh for RealGh {
         )?;
         Ok(parse_jobs(&out)?
             .into_iter()
-            .map(|(id, mut job)| {
+            .map(|mut job| {
+                let id = job.id;
                 // gh fills {owner}/{repo} from the clone it runs in.
                 let path = format!("repos/{{owner}}/{{repo}}/check-runs/{id}/annotations");
                 // The job and step are still worth reporting without them.
@@ -242,6 +339,14 @@ impl Gh for RealGh {
                 job
             })
             .collect())
+    }
+
+    fn job_log(&self, job_id: u64) -> Result<String, String> {
+        // `gh api .../logs` refuses the log's colour codes; this doesn't.
+        self.run(
+            "gh",
+            &["run", "view", "--job", &job_id.to_string(), "--log-failed"],
+        )
     }
 
     fn rerun_failed(&self, run_id: u64) -> Result<(), String> {
@@ -372,7 +477,7 @@ impl CiWatcher {
                 // History from the first look is never announced, but it answers
                 // `bridle ci` while newer runs are still going (br-tksz).
                 Some(None) => {
-                    self.remember(&sha, &group);
+                    self.remember(&sha, &group, None);
                     continue;
                 }
                 Some(Some(prev)) if *prev == conclusion => continue,
@@ -407,7 +512,16 @@ impl CiWatcher {
         for run in failed {
             let id = run.database_id;
             match self.blocking(move |gh| gh.failed_jobs(id)).await {
-                Ok(jobs) => {
+                Ok(mut jobs) => {
+                    for job in jobs.iter_mut().filter(|j| j.conclusion == "failure") {
+                        let job_id = job.id;
+                        match self.blocking(move |gh| gh.job_log(job_id)).await {
+                            Ok(log) => (job.failed_tests, job.panic) = parse_log(&log),
+                            Err(e) => {
+                                tracing::warn!(job = job_id, error = %e, "CI watch: no job log")
+                            }
+                        }
+                    }
                     no_runner &= !jobs.is_empty() && jobs.iter().all(Job::got_no_runner);
                     if jobs.is_empty() {
                         parts.push(format!("run {id} {}, no failed job", run.conclusion));
@@ -483,7 +597,12 @@ impl CiWatcher {
 
     /// Makes a finished commit's result the status, unless a newer commit's is
     /// held: an older one can finish, or pass a re-run, after a newer one.
-    fn remember(&self, sha: &str, runs: &[Run]) -> (&'static str, Option<String>) {
+    fn remember(
+        &self,
+        sha: &str,
+        runs: &[Run],
+        failures: Option<&str>,
+    ) -> (&'static str, Option<String>) {
         let conclusion = conclude(runs);
         let url = runs
             .iter()
@@ -497,6 +616,7 @@ impl CiWatcher {
                 sha: sha.to_string(),
                 conclusion: conclusion.to_string(),
                 url: url.clone(),
+                failures: failures.map(str::to_string),
                 completed_at: runs
                     .iter()
                     .filter_map(|r| r.updated_at)
@@ -509,7 +629,7 @@ impl CiWatcher {
     }
 
     async fn finish(&self, sha: &str, runs: Vec<Run>, failures: Option<String>) {
-        let (conclusion, url) = self.remember(sha, &runs);
+        let (conclusion, url) = self.remember(sha, &runs, failures.as_deref());
         let _ = self
             .0
             .emitter
@@ -575,6 +695,8 @@ mod tests {
         /// What `failed_jobs` answers; empty means two plain failures.
         jobs: Vec<Job>,
         reruns: Mutex<Vec<u64>>,
+        /// What `job_log` answers for every job.
+        log: &'static str,
     }
 
     fn pop<T: Clone>(q: &Mutex<VecDeque<T>>) -> T {
@@ -603,6 +725,9 @@ mod tests {
             }
             Ok(self.jobs.clone())
         }
+        fn job_log(&self, _: u64) -> Result<String, String> {
+            Ok(self.log.to_string())
+        }
         fn rerun_failed(&self, id: u64) -> Result<(), String> {
             self.reruns.lock().unwrap().push(id);
             Ok(())
@@ -611,6 +736,9 @@ mod tests {
 
     fn real_failure(name: &str) -> Job {
         Job {
+            id: 1,
+            failed_tests: Vec::new(),
+            panic: None,
             name: name.to_string(),
             conclusion: "failure".to_string(),
             ran_steps: true,
@@ -621,6 +749,9 @@ mod tests {
 
     fn no_runner_job() -> Job {
         Job {
+            id: 2,
+            failed_tests: Vec::new(),
+            panic: None,
             name: "check (macos-latest)".to_string(),
             conclusion: "cancelled".to_string(),
             ran_steps: false,
@@ -1051,6 +1182,36 @@ mod tests {
         );
     }
 
+    /// Cut from the log of a real failed run.
+    const TEST_LOG: &str = concat!(
+        "check\tRun just test\t2026-11-17T17:58:48.90Z \x1b[31;1m        FAIL\x1b[0m [   0.042s] (1364/2014) ",
+        "\x1b[35;1mbridle-daemon\x1b[0m \x1b[36mticket_file::tests\x1b[0m\x1b[36m::\x1b[0m\x1b[34;1mintegrating\x1b[0m\n",
+        "check\tRun just test\t2026-11-17T17:58:48.90Z     \x1b[31;1mthread 'ticket_file::tests::integrating' (40582) ",
+        "panicked at crates/bridle-daemon/src/ticket_file.rs:196:9:\x1b[0m\n",
+        "check\tRun just test\t2026-11-17T17:58:48.90Z     \x1b[31;1massertion failed: note.is_empty()\x1b[0m\n",
+        "check\tRun just test\t2026-11-17T17:59:41.07Z \x1b[31;1m        FAIL\x1b[0m [   0.042s] (1364/2014) ",
+        "bridle-daemon ticket_file::tests::integrating\n",
+    );
+
+    #[tokio::test]
+    async fn a_failed_test_run_names_the_job_test_and_first_panic() {
+        let mut gh = script(vec![attempt(1, "completed", "failure")]);
+        gh.jobs = vec![real_failure("check (ubuntu-latest)")];
+        gh.log = TEST_LOG;
+        let f = fixture(true, gh).await;
+        f.watcher.tick().await;
+        let expected = "check (ubuntu-latest) failure at step 'Run just test' \
+            (Process completed with exit code 101.), \
+            failed tests: bridle-daemon ticket_file::tests::integrating, \
+            first panic: thread 'ticket_file::tests::integrating' (40582) panicked at \
+            crates/bridle-daemon/src/ticket_file.rs:196:9: assertion failed: note.is_empty()";
+        assert_eq!(
+            f.watcher.last().unwrap().failures.as_deref(),
+            Some(expected)
+        );
+        assert!(human_messages(&f.store).await[0].contains(expected));
+    }
+
     #[test]
     fn parses_gh_job_and_annotation_replies() {
         let jobs = parse_jobs(
@@ -1062,7 +1223,7 @@ mod tests {
                     {"name":"test","conclusion":"failure"}]}]}"#,
         )
         .unwrap();
-        let [(2, mac), (3, linux)] = jobs.as_slice() else {
+        let [mac @ Job { id: 2, .. }, linux @ Job { id: 3, .. }] = jobs.as_slice() else {
             panic!("{jobs:?}");
         };
         assert!(!mac.ran_steps && mac.failed_step.is_none());

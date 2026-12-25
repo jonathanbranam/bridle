@@ -463,6 +463,9 @@ pub struct CiStatus {
     pub conclusion: String,
     #[serde(default)]
     pub url: Option<String>,
+    /// On a failure, what failed: jobs, steps, tests and the first panic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failures: Option<String>,
     pub completed_at: DateTime<Utc>,
 }
 
