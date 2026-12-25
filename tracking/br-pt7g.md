@@ -2,11 +2,14 @@
 id = "br-pt7g"
 title = "CI on main is red: Rust 1.101's clippy rejects four then(|| ...) calls"
 kind = "fix"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-24T15:40:23.875Z"
-updated_at = "2026-12-24T15:52:09.136837Z"
+updated_at = "2026-12-25T01:59:16.797893Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:clippy-pt7g",
+]
 priority = "critical"
 priority_at = "2026-12-24T15:40:29.549759Z"
 ticket = "pt7g"
@@ -48,3 +51,6 @@ priority: normal -> critical
 
 ### note · external:orchestrator · 2026-12-24T15:40:37.405Z · project=dalek-home
 readied by external:orchestrator
+
+### note · external:orchestrator · 2026-12-25T01:58:56.945Z · project=dalek-home
+From orchestrator: the finale is over (8:57 PM ET, 12/24), so the hold on bridle work is lifted. Start this one first; nothing else lands while main is red.
