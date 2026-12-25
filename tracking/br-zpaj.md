@@ -2,11 +2,14 @@
 id = "br-zpaj"
 title = "Warn the human before a restart ends their remote-control session"
 kind = "feature"
-state = "planned"
+state = "claimed"
 created_at = "2026-12-24T15:23:05.491Z"
-updated_at = "2026-12-24T15:35:09.022629Z"
+updated_at = "2026-12-25T02:45:59.200595Z"
 created_by = "external:advisor/finale@vesta"
-watchers = ["external:advisor/finale@vesta"]
+watchers = [
+    "external:advisor/finale@vesta",
+    "agent:warn-zpaj",
+]
 ticket = "zpaj"
 +++
 
