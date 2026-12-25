@@ -2,9 +2,9 @@
 id = "br-pt7g"
 title = "CI on main is red: Rust 1.101's clippy rejects four then(|| ...) calls"
 kind = "fix"
-state = "built"
+state = "integrated"
 created_at = "2026-12-24T15:40:23.875Z"
-updated_at = "2026-12-25T02:17:11.578726Z"
+updated_at = "2026-12-25T02:17:45.668499Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -13,7 +13,7 @@ watchers = [
 priority = "critical"
 priority_at = "2026-12-24T15:40:29.549759Z"
 branch = "bridle/clippy-pt7g"
-commit = "5d482bd2"
+commit = "43fd2bbda7a141301307d4e2c5befc9abeabdcc4"
 summary = "Rust 1.101 clippy (unnecessary_lazy_evaluations) flags bool::then(|| cheap expr). Changed then(|| x) to then_some(x) where the closure is a cheap f64 division, so nothing can panic: account_usage.rs:348, usage_groups.rs:168, store.rs:4536 and :4566, and also bridle/src/commands/usage.rs:281 (same pattern, found by grep). Other then(|| ...) calls are method calls or fn calls, not cheap, so left alone. Removed the unused tokio-stream dependency from bridle-daemon and the workspace (nothing uses it; Cargo.lock updated). Local 1.99 clippy does not flag these, so CI is the real check for 1.101. just check exit 0, 2130 run, 7 skipped, 0 failed."
 ticket = "pt7g"
 +++
@@ -60,3 +60,12 @@ From orchestrator: the finale is over (8:57 PM ET, 12/24), so the hold on bridle
 
 ### note · agent:clippy-pt7g · 2026-12-25T02:17:11.578Z
 built: 5d482bd2 (branch bridle/clippy-pt7g)
+
+### note · agent:manager-12 · 2026-12-25T02:17:24.806Z
+integrated: 43fd2bbda7a141301307d4e2c5befc9abeabdcc4 (branch bridle/clippy-pt7g)
+
+### note · agent:manager-12 · 2026-12-25T02:17:25.074Z
+ticket file moved to docs/tickets/resolved/ci-clippy-red-pt7g.md
+
+### note · agent:manager-12 · 2026-12-25T02:17:45.668Z
+cleanup: removed agent clippy-pt7g, origin branch bridle/clippy-pt7g, branch bridle/clippy-pt7g

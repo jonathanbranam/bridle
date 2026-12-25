@@ -266,3 +266,4 @@
 {"actor":"agent:project-manager-1","at":"2026-12-24T15:52:09.136837Z","from":"open","task":"br-pt7g","to":"planned"}
 {"actor":"agent:project-manager-1","at":"2026-12-24T15:52:10.713826Z","queue":"reprioritized"}
 {"actor":"agent:clippy-pt7g","at":"2026-12-25T02:17:11.578726Z","from":"claimed","task":"br-pt7g","to":"built"}
+{"actor":"agent:manager-12","at":"2026-12-25T02:17:24.806376Z","from":"built","task":"br-pt7g","to":"integrated"}
