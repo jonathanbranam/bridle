@@ -2,11 +2,14 @@
 id = "br-h2mh"
 title = "CI watcher announces weeks-old runs as new: false 'CI failed' alerts while main is green"
 kind = "bug"
-state = "open"
+state = "claimed"
 created_at = "2026-12-30T15:01:53.838Z"
-updated_at = "2026-12-30T15:02:00.319441Z"
+updated_at = "2026-12-30T15:13:22.733090Z"
 created_by = "external:orchestrator"
-watchers = ["external:orchestrator"]
+watchers = [
+    "external:orchestrator",
+    "agent:ci-replay",
+]
 ticket = "h2mh"
 +++
 
