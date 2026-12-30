@@ -4,7 +4,7 @@ title = "CI watcher announces weeks-old runs as new: false 'CI failed' alerts wh
 kind = "bug"
 state = "integrated"
 created_at = "2026-12-30T15:01:53.838Z"
-updated_at = "2026-12-30T15:27:30.881492Z"
+updated_at = "2026-12-30T15:27:48.701192Z"
 created_by = "external:orchestrator"
 watchers = [
     "external:orchestrator",
@@ -34,3 +34,6 @@ integrated: 1c2cb359ef4377a923b86a99ec8570fc66365d52 (branch bridle/ci-replay)
 
 ### note · agent:manager-13 · 2026-12-30T15:27:30.881Z
 ticket file moved to docs/tickets/resolved/ci-old-runs-replayed-h2mh.md
+
+### note · agent:manager-13 · 2026-12-30T15:27:48.701Z
+cleanup: removed agent ci-replay, origin branch bridle/ci-replay, branch bridle/ci-replay
