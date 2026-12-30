@@ -117,7 +117,9 @@ all `completed` and not yet reported is reported, oldest first, so several pushe
 ticks each get their own result and the first red one wakes the manager at once (ticket ysmu:
 the old watcher followed only the newest tip, so commits pushed while it polled one were never
 reported). A commit with no runs yet is not in the list and appears on a later tick. On its
-first look (daemon start) only the newest commit is news; older ones are history. For each
+first look (daemon start) only the newest commit is news; older ones are history, and the first
+look's newest push order is a floor: a later unseen commit below it is history too, never news
+(br-h2mh: `gh` once returned weeks-old runs, which had been announced as new). For each
 reported commit it emits `ci.completed` (`{sha, conclusion,
 url, failures}`; `conclusion` is `success`, `failure` or `cancelled`; `failures` is text on a
 failure, else null) and remembers the result for

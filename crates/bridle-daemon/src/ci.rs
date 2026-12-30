@@ -390,6 +390,10 @@ struct State {
     rerun: HashSet<(u64, u32)>,
     /// The first successful look has happened.
     started: bool,
+    /// The newest [`pushed_order`] of the first look (`None` if it saw no runs).
+    /// A later unseen commit below it is history: `gh` can list older runs
+    /// than usual, and run ids only grow, so a real new push is above it.
+    floor: Option<u64>,
     /// A `gh` failure was already logged; cleared by the next success,
     /// so an outage is one warning, not one per tick.
     warned: bool,
@@ -464,6 +468,7 @@ impl CiWatcher {
             // Only the newest commit is news on the first look (a restart or
             // a new project); the rest is history.
             st.started = true;
+            st.floor = commits.first().map(|(_, group)| pushed_order(group));
             st.seen
                 .extend(commits.iter().skip(1).map(|(sha, _)| (sha.clone(), None)));
         }
@@ -471,6 +476,11 @@ impl CiWatcher {
         for (sha, group) in commits.into_iter().rev() {
             if !group.iter().all(|r| r.status == "completed") {
                 continue;
+            }
+            // An unseen commit older than the first look's newest was never news
+            // (br-h2mh): a stale list must not replay it.
+            if !st.seen.contains_key(&sha) && st.floor.is_some_and(|f| pushed_order(&group) < f) {
+                st.seen.insert(sha.clone(), None);
             }
             let conclusion = conclude(&group);
             match st.seen.get(&sha) {
@@ -1055,6 +1065,34 @@ mod tests {
         f.watcher.tick().await;
         assert_eq!(f.watcher.last().unwrap().sha, "new");
         assert_eq!(ci_events(&f.store).await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_older_list_never_replays_history_after_the_first_look() {
+        // br-h2mh: the first look sees runs 10 and 11; a later list, which
+        // `gh` sometimes returns with older runs, adds two failed runs, 1 and 2.
+        let f = fixture(
+            true,
+            script(vec![
+                Ok(vec![
+                    run_for("c11", 11, "completed", "success"),
+                    run_for("c10", 10, "completed", "success"),
+                ]),
+                Ok(vec![
+                    run_for("c11", 11, "completed", "success"),
+                    run_for("c10", 10, "completed", "success"),
+                    run_for("c1", 2, "completed", "failure"),
+                    run_for("c0", 1, "completed", "failure"),
+                ]),
+            ]),
+        )
+        .await;
+        f.watcher.tick().await;
+        assert_eq!(ci_events(&f.store).await.len(), 1);
+        f.watcher.tick().await;
+        assert_eq!(ci_events(&f.store).await.len(), 1);
+        assert!(human_messages(&f.store).await.is_empty());
+        assert_eq!(f.watcher.last().unwrap().sha, "c11");
     }
 
     #[tokio::test]
