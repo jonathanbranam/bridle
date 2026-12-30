@@ -19,11 +19,6 @@ claimed_by = "human"
 claimed_at = "2026-10-21T12:41:50.447Z"
 
 [[claim]]
-task = "br-h2mh"
-claimed_by = "agent:ci-replay"
-claimed_at = "2026-12-30T15:13:22.733090Z"
-
-[[claim]]
 task = "br-mru4"
 claimed_by = "human"
 claimed_at = "2026-10-15T03:25:37.139Z"
